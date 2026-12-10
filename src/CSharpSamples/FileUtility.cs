@@ -7,8 +7,15 @@ namespace CSharpSamples
     /// <summary>
     /// ファイルを扱うメソッドを提供します。
     /// </summary>
-    public static class FileUtility
+    public class FileUtility
     {
+        /// <summary>
+        /// 派生クラスから呼び出される初期化処理です。このクラスは静的メソッドだけを持つため、インスタンスは作りません。
+        /// </summary>
+        protected FileUtility()
+        {
+        }
+
         /// <summary>
         /// ファイルのあるフォルダが無ければ作成します。
         /// </summary>

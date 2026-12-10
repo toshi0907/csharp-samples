@@ -65,5 +65,35 @@ namespace CSharpSamples.Tests
         {
             Assert.Throws<ArgumentOutOfRangeException>(() => DateTimeUtility.GetAge(new DateTime(2000, 1, 2), new DateTime(2000, 1, 1)));
         }
+
+        [Test]
+        public void CanBeInheritedButNotInstantiated()
+        {
+            // static class は継承できないため、protected コンストラクターを持つ通常のクラスにしている
+            Assert.IsInheritable(typeof(DateTimeUtility));
+            Assert.IsFalse(typeof(DateTimeUtility).IsAbstract);
+            Assert.AreEqual(0, typeof(DateTimeUtility).GetConstructors().Length);
+        }
+
+        [Test]
+        public void DerivedClass_CanUseProtectedMembers()
+        {
+            Assert.AreEqual(DateTimeUtility.FromUnixTimeSeconds(0), DerivedDateTimeUtility.GetUnixEpoch());
+            Assert.AreEqual(new DateTime(2024, 3, 1), DerivedDateTimeUtility.StartOfNextMonth(new DateTime(2024, 2, 15)));
+        }
+
+        /// <summary>継承できることを確認するための派生クラス。</summary>
+        private sealed class DerivedDateTimeUtility : DateTimeUtility
+        {
+            public static DateTime GetUnixEpoch()
+            {
+                return UnixEpoch;
+            }
+
+            public static DateTime StartOfNextMonth(DateTime value)
+            {
+                return StartOfMonth(value).AddMonths(1);
+            }
+        }
     }
 }

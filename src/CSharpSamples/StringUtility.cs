@@ -5,9 +5,16 @@ namespace CSharpSamples
     /// <summary>
     /// 文字列を扱うメソッドを提供します。
     /// </summary>
-    public static class StringUtility
+    public class StringUtility
     {
         private static readonly string[] LineSeparators = { "\r\n", "\r", "\n" };
+
+        /// <summary>
+        /// 派生クラスから呼び出される初期化処理です。このクラスは静的メソッドだけを持つため、インスタンスは作りません。
+        /// </summary>
+        protected StringUtility()
+        {
+        }
 
         /// <summary>
         /// 文字列の先頭から指定した文字数を取り出します。文字列が短い場合はそのまま返します。

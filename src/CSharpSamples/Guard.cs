@@ -5,8 +5,15 @@ namespace CSharpSamples
     /// <summary>
     /// 引数の検証を行い、条件を満たさない場合に例外を投げるメソッドを提供します。
     /// </summary>
-    public static class Guard
+    public class Guard
     {
+        /// <summary>
+        /// 派生クラスから呼び出される初期化処理です。このクラスは静的メソッドだけを持つため、インスタンスは作りません。
+        /// </summary>
+        protected Guard()
+        {
+        }
+
         /// <summary>
         /// 値が null でないことを確認します。
         /// </summary>

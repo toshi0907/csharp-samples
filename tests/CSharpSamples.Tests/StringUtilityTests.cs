@@ -69,5 +69,30 @@ namespace CSharpSamples.Tests
         {
             Assert.AreEqual(expected, StringUtility.DefaultIfEmpty(value, "x"));
         }
+
+        [Test]
+        public void CanBeInheritedButNotInstantiated()
+        {
+            // static class は継承できないため、protected コンストラクターを持つ通常のクラスにしている
+            Assert.IsInheritable(typeof(StringUtility));
+            Assert.IsFalse(typeof(StringUtility).IsAbstract);
+            Assert.AreEqual(0, typeof(StringUtility).GetConstructors().Length);
+        }
+
+        [TestCase("abcdef", 3, "abc")]
+        [TestCase(null, 3, "")]
+        public void DerivedClass_CanCallBaseMethods(string value, int length, string expected)
+        {
+            Assert.AreEqual(expected, DerivedStringUtility.LeftOrEmpty(value, length));
+        }
+
+        /// <summary>継承できることを確認するための派生クラス。</summary>
+        private sealed class DerivedStringUtility : StringUtility
+        {
+            public static string LeftOrEmpty(string value, int length)
+            {
+                return DefaultIfEmpty(Left(value, length), string.Empty);
+            }
+        }
     }
 }

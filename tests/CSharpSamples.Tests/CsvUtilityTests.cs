@@ -50,5 +50,29 @@ namespace CSharpSamples.Tests
             var fields = new[] { "1", "東京, 日本", "\"引用\"", "" };
             Assert.SequenceEqual(fields, CsvUtility.ParseLine(CsvUtility.FormatLine(fields)));
         }
+
+        [Test]
+        public void CanBeInheritedButNotInstantiated()
+        {
+            // static class は継承できないため、protected コンストラクターを持つ通常のクラスにしている
+            Assert.IsInheritable(typeof(CsvUtility));
+            Assert.IsFalse(typeof(CsvUtility).IsAbstract);
+            Assert.AreEqual(0, typeof(CsvUtility).GetConstructors().Length);
+        }
+
+        [Test]
+        public void DerivedClass_CanCallBaseMethods()
+        {
+            Assert.AreEqual("a,\"b,c\"", DerivedCsvUtility.Normalize("a,\"b,c\""));
+        }
+
+        /// <summary>継承できることを確認するための派生クラス。</summary>
+        private sealed class DerivedCsvUtility : CsvUtility
+        {
+            public static string Normalize(string line)
+            {
+                return FormatLine(ParseLine(line));
+            }
+        }
     }
 }
