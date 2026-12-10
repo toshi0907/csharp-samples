@@ -1,0 +1,8 @@
+* text=auto
+
+# Visual Studio 2013 で扱うファイルは CRLF で取り出す
+*.cs      text eol=crlf
+*.csproj  text eol=crlf
+*.sln     text eol=crlf
+*.config  text eol=crlf
+*.ps1     text eol=crlf
