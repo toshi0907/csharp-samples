@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections;
+using System.Globalization;
 
 namespace CSharpSamples.Tests
 {
@@ -26,7 +27,7 @@ namespace CSharpSamples.Tests
         /// <param name="message">失敗したときに表示するメッセージ。</param>
         public static void AreEqual(object expected, object actual, string message)
         {
-            if (!object.Equals(expected, actual))
+            if (!AreValuesEqual(expected, actual))
             {
                 Fail(string.Format("期待値: {0}、実際: {1}", Format(expected), Format(actual)), message);
             }
@@ -39,7 +40,7 @@ namespace CSharpSamples.Tests
         /// <param name="actual">実際の値。</param>
         public static void AreNotEqual(object notExpected, object actual)
         {
-            if (object.Equals(notExpected, actual))
+            if (AreValuesEqual(notExpected, actual))
             {
                 Fail(string.Format("{0} 以外を期待しましたが、等しい値でした。", Format(actual)), null);
             }
@@ -118,7 +119,7 @@ namespace CSharpSamples.Tests
 
             for (int i = 0; i < expectedItems.Count; i++)
             {
-                if (!object.Equals(expectedItems[i], actualItems[i]))
+                if (!AreValuesEqual(expectedItems[i], actualItems[i]))
                 {
                     Fail(string.Format("[{0}] 番目の要素が違います。期待値: {1}、実際: {2}", i, Format(expectedItems[i]), Format(actualItems[i])), null);
                 }
@@ -183,6 +184,34 @@ namespace CSharpSamples.Tests
             {
                 Fail(string.Format("例外を期待しませんでしたが、{0} が投げられました: {1}", ex.GetType().FullName, ex.Message), null);
             }
+        }
+
+        private static bool AreValuesEqual(object expected, object actual)
+        {
+            if (object.Equals(expected, actual))
+            {
+                return true;
+            }
+
+            // 1 と 1L のように型だけが違う数値は等しいとみなす
+            if (IsNumeric(expected) && IsNumeric(actual))
+            {
+                if (expected is float || expected is double || actual is float || actual is double)
+                {
+                    return Convert.ToDouble(expected, CultureInfo.InvariantCulture) == Convert.ToDouble(actual, CultureInfo.InvariantCulture);
+                }
+
+                return Convert.ToDecimal(expected, CultureInfo.InvariantCulture) == Convert.ToDecimal(actual, CultureInfo.InvariantCulture);
+            }
+
+            return false;
+        }
+
+        private static bool IsNumeric(object value)
+        {
+            return value is sbyte || value is byte || value is short || value is ushort
+                || value is int || value is uint || value is long || value is ulong
+                || value is float || value is double || value is decimal;
         }
 
         private static void Fail(string detail, string message)

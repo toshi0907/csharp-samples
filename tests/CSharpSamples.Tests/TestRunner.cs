@@ -46,6 +46,16 @@ namespace CSharpSamples.Tests
 
             foreach (Type type in assembly.GetTypes().Where(t => t.IsClass && !t.IsAbstract).OrderBy(t => t.FullName, StringComparer.Ordinal))
             {
+                // public のインスタンス メソッド以外に付いた属性は実行できないので、見落とさないよう失敗として報告する
+                foreach (MethodInfo invalid in type.GetMethods(BindingFlags.Static | BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly)
+                    .Where(m => (m.IsStatic || !m.IsPublic) && (m.IsDefined(typeof(TestAttribute), false) || m.IsDefined(typeof(TestCaseAttribute), false)))
+                    .Where(m => Matches(type.Name + "." + m.Name, filters)))
+                {
+                    failed++;
+                    output.WriteLine("FAIL " + type.Name + "." + invalid.Name);
+                    output.WriteLine("     テスト メソッドは public のインスタンス メソッドにしてください。");
+                }
+
                 MethodInfo[] methods = type.GetMethods(BindingFlags.Instance | BindingFlags.Public);
                 MethodInfo setUp = methods.FirstOrDefault(m => m.IsDefined(typeof(SetUpAttribute), false));
                 MethodInfo tearDown = methods.FirstOrDefault(m => m.IsDefined(typeof(TearDownAttribute), false));
@@ -55,7 +65,7 @@ namespace CSharpSamples.Tests
                     foreach (object[] arguments in GetArgumentSets(method))
                     {
                         string name = type.Name + "." + method.Name;
-                        if (filters != null && filters.Count > 0 && !filters.Any(f => name.IndexOf(f, StringComparison.OrdinalIgnoreCase) >= 0))
+                        if (!Matches(name, filters))
                         {
                             continue;
                         }
@@ -91,6 +101,11 @@ namespace CSharpSamples.Tests
             }
 
             return failed;
+        }
+
+        private static bool Matches(string name, IList<string> filters)
+        {
+            return filters == null || filters.Count == 0 || filters.Any(f => name.IndexOf(f, StringComparison.OrdinalIgnoreCase) >= 0);
         }
 
         private static IEnumerable<object[]> GetArgumentSets(MethodInfo method)
