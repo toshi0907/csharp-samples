@@ -13,6 +13,13 @@
 - NuGet パッケージは使わない（ライブラリ本体もテストも）。CI（GitHub Actions）での参照アセンブリの取得にだけ NuGet を使ってよい。
 - テストは `tests/CSharpSamples.Tests/<クラス名>Tests.cs` に書き、`CSharpSamples.Tests.csproj` にも登録する。NUnit ではなく、同じプロジェクトにある自前の簡易テストランナー（`[Test]`、`[TestCase]`、`[SetUp]`、`[TearDown]`、`Assert`）を使う。テスト クラスは public にする。使えるアサーションは `Assert.cs` にあるものだけ。足りなければ `Assert.cs` に追加する。
 - Windows フォームのコントロールも同じライブラリにフラットに置く。テストはすべて STA スレッドで実行される。保護メンバーはテスト内の派生クラスから呼ぶ。
+- クラスは継承して使うことを前提にする（詳細は README.md の「継承を前提にした設計」）。
+  - `sealed` と `static class` は使わない。静的メソッドだけのクラスは `public class` + 引数なしの `protected` コンストラクターにし、メソッドは `public static` のままにする。
+  - 公開するインスタンス メソッド・プロパティは `virtual`。派生クラスで使う・差し替える内部処理は `protected`（インスタンスなら `protected virtual`）、補助の静的メソッドは `protected static`。フィールドは `private` のまま、必要なら `protected` プロパティで公開する。
+  - コンストラクターから `virtual` メンバーを呼ばない。
+  - 静的ファクトリ メソッドを持つクラスは `protected` コンストラクターと、派生クラスを作れる `protected static` のジェネリック版を用意する。
+  - `IDisposable` は Dispose パターン（`protected virtual void Dispose(bool disposing)`、`protected bool IsDisposed`、`protected void ThrowIfDisposed()`）。
+  - 継承できることを確認するテスト（テスト内の派生クラス）を書く。
 - 公開メンバーには日本語の XML ドキュメントコメントを書く。
 - 新しいクラスを追加したら README.md の「収録クラス」の表に追記する。
 - `.cs` ファイルは BOM 付き UTF-8。
