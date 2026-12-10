@@ -1,13 +1,9 @@
 ﻿using System;
 using System.Runtime.InteropServices;
-using System.Threading;
 using System.Windows.Forms;
-using NUnit.Framework;
 
 namespace CSharpSamples.Tests
 {
-    [TestFixture]
-    [Apartment(ApartmentState.STA)]
     public class NoWheelNumericUpDownTests
     {
         private const int WheelDelta = 120;

@@ -24,18 +24,23 @@ jobs:
         shell: powershell
         run: ./scripts/Test-CompileItems.ps1
 
-      - name: Restore packages and tools
-        run: |
-          nuget restore CSharpSamples.sln
-          nuget install Microsoft.NETFramework.ReferenceAssemblies.net45 -Version 1.0.3 -OutputDirectory .tools -ExcludeVersion
-          nuget install NUnit.ConsoleRunner -Version 3.17.0 -OutputDirectory .tools -ExcludeVersion
+      # ランナーに .NET Framework 4.5 の Targeting Pack が無いため、NuGet の参照アセンブリを使う。
+      # NuGet を使うのは CI のこの手順だけで、ソリューション自体は NuGet パッケージに依存しない
+      - name: Install reference assemblies
+        run: nuget install Microsoft.NETFramework.ReferenceAssemblies.net45 -Version 1.0.3 -OutputDirectory .tools -ExcludeVersion
 
-      # ランナーに .NET Framework 4.5 の Targeting Pack が無いため、NuGet の参照アセンブリを使う
       - name: Build
         run: msbuild CSharpSamples.sln /m /p:Configuration=Release /p:TreatWarningsAsErrors=true "/p:TargetFrameworkRootPath=${{ github.workspace }}\.tools\Microsoft.NETFramework.ReferenceAssemblies.net45\build"
 
+      # テストは自前の簡易テストランナー（コンソール アプリ）で実行する。失敗があると終了コードが 1 になる
       - name: Test
-        run: .tools\NUnit.ConsoleRunner\tools\nunit3-console.exe tests\CSharpSamples.Tests\bin\Release\CSharpSamples.Tests.dll --result=TestResults\TestResult.xml
+        shell: powershell
+        run: |
+          # 日本語のメッセージが文字化けしないよう、コンソールの文字コードを UTF-8 にする
+          [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+          New-Item -ItemType Directory -Force TestResults | Out-Null
+          tests\CSharpSamples.Tests\bin\Release\CSharpSamples.Tests.exe | Tee-Object -FilePath TestResults\TestResult.txt
+          exit $LASTEXITCODE
 
       - uses: actions/upload-artifact@v4
         if: always()

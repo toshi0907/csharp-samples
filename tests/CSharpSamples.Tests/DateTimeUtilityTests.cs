@@ -1,9 +1,7 @@
 ﻿using System;
-using NUnit.Framework;
 
 namespace CSharpSamples.Tests
 {
-    [TestFixture]
     public class DateTimeUtilityTests
     {
         [Test]

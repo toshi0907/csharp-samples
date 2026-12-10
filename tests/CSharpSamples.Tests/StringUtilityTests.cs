@@ -1,9 +1,7 @@
 ﻿using System;
-using NUnit.Framework;
 
 namespace CSharpSamples.Tests
 {
-    [TestFixture]
     public class StringUtilityTests
     {
         [TestCase("abcdef", 3, "abc")]
@@ -52,7 +50,7 @@ namespace CSharpSamples.Tests
         [Test]
         public void SplitLines_MixedNewLines()
         {
-            CollectionAssert.AreEqual(
+            Assert.SequenceEqual(
                 new[] { "a", "b", "c", "" },
                 StringUtility.SplitLines("a\r\nb\rc\n"));
         }

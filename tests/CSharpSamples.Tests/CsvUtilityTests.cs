@@ -1,21 +1,19 @@
 ﻿using System;
-using NUnit.Framework;
 
 namespace CSharpSamples.Tests
 {
-    [TestFixture]
     public class CsvUtilityTests
     {
         [Test]
         public void ParseLine_SimpleFields()
         {
-            CollectionAssert.AreEqual(new[] { "a", "b", "c" }, CsvUtility.ParseLine("a,b,c"));
+            Assert.SequenceEqual(new[] { "a", "b", "c" }, CsvUtility.ParseLine("a,b,c"));
         }
 
         [Test]
         public void ParseLine_QuotedFieldsWithCommaAndQuote()
         {
-            CollectionAssert.AreEqual(
+            Assert.SequenceEqual(
                 new[] { "a,b", "say \"hi\"", "" },
                 CsvUtility.ParseLine("\"a,b\",\"say \"\"hi\"\"\",\"\""));
         }
@@ -23,13 +21,13 @@ namespace CSharpSamples.Tests
         [Test]
         public void ParseLine_EmptyFields()
         {
-            CollectionAssert.AreEqual(new[] { "", "", "" }, CsvUtility.ParseLine(",,"));
+            Assert.SequenceEqual(new[] { "", "", "" }, CsvUtility.ParseLine(",,"));
         }
 
         [Test]
         public void ParseLine_EmptyLine_ReturnsOneEmptyField()
         {
-            CollectionAssert.AreEqual(new[] { "" }, CsvUtility.ParseLine(""));
+            Assert.SequenceEqual(new[] { "" }, CsvUtility.ParseLine(""));
         }
 
         [Test]
@@ -50,7 +48,7 @@ namespace CSharpSamples.Tests
         public void FormatLine_ThenParseLine_RoundTrips()
         {
             var fields = new[] { "1", "東京, 日本", "\"引用\"", "" };
-            CollectionAssert.AreEqual(fields, CsvUtility.ParseLine(CsvUtility.FormatLine(fields)));
+            Assert.SequenceEqual(fields, CsvUtility.ParseLine(CsvUtility.FormatLine(fields)));
         }
     }
 }
