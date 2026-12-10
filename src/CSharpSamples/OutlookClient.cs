@@ -330,8 +330,45 @@ namespace CSharpSamples
             return folderPath.Split(new[] { '\\' }, StringSplitOptions.RemoveEmptyEntries);
         }
 
-        private void SearchFolder(
+        private static void SearchFolder(
             object folder, string filter, string keyword, bool exactMatch, bool includeSubFolders, int maxCount, List<OutlookMailInfo> results)
+        {
+            // 予定表や連絡先など、メール以外を入れるフォルダは検索しない（サブフォルダは検索する）
+            if (Convert.ToInt32(GetProperty(folder, "DefaultItemType"), CultureInfo.InvariantCulture) == OlMailItem)
+            {
+                SearchItems(folder, filter, keyword, exactMatch, maxCount, results);
+            }
+
+            if (!includeSubFolders)
+            {
+                return;
+            }
+
+            object subFolders = GetProperty(folder, "Folders");
+            try
+            {
+                int count = Convert.ToInt32(GetProperty(subFolders, "Count"), CultureInfo.InvariantCulture);
+                for (int i = 1; i <= count; i++)
+                {
+                    object subFolder = Invoke(subFolders, "Item", i);
+                    try
+                    {
+                        SearchFolder(subFolder, filter, keyword, exactMatch, true, maxCount, results);
+                    }
+                    finally
+                    {
+                        ReleaseComObject(subFolder);
+                    }
+                }
+            }
+            finally
+            {
+                ReleaseComObject(subFolders);
+            }
+        }
+
+        private static void SearchItems(
+            object folder, string filter, string keyword, bool exactMatch, int maxCount, List<OutlookMailInfo> results)
         {
             string folderPath = (string)GetProperty(folder, "FolderPath");
             string storeId = (string)GetProperty(folder, "StoreID");
@@ -376,33 +413,6 @@ namespace CSharpSamples
             {
                 ReleaseComObject(found);
                 ReleaseComObject(items);
-            }
-
-            if (!includeSubFolders)
-            {
-                return;
-            }
-
-            object subFolders = GetProperty(folder, "Folders");
-            try
-            {
-                int count = Convert.ToInt32(GetProperty(subFolders, "Count"), CultureInfo.InvariantCulture);
-                for (int i = 1; i <= count; i++)
-                {
-                    object subFolder = Invoke(subFolders, "Item", i);
-                    try
-                    {
-                        SearchFolder(subFolder, filter, keyword, exactMatch, true, maxCount, results);
-                    }
-                    finally
-                    {
-                        ReleaseComObject(subFolder);
-                    }
-                }
-            }
-            finally
-            {
-                ReleaseComObject(subFolders);
             }
         }
 

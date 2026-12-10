@@ -274,7 +274,7 @@ namespace CSharpSamples
         /// <param name="sheetName">ワークシート名。</param>
         /// <param name="row">行番号（1 から）。</param>
         /// <param name="column">列番号（1 から）。</param>
-        /// <returns>セルの値。空のセルは null。日付は <see cref="DateTime"/>、数値は <see cref="double"/> になります。</returns>
+        /// <returns>セルの値。空のセルは null。日付は <see cref="DateTime"/>、数値は <see cref="double"/>（通貨の書式の場合は <see cref="decimal"/>）になります。</returns>
         /// <exception cref="ArgumentNullException"><paramref name="sheetName"/> が null の場合。</exception>
         /// <exception cref="ArgumentException">ワークシートが無い場合。</exception>
         /// <exception cref="ArgumentOutOfRangeException">行番号または列番号が範囲外の場合。</exception>
@@ -468,7 +468,14 @@ namespace CSharpSamples
             object last = null;
             try
             {
-                bottom = GetCellOf(sheet, GetMaxRow(sheet), column);
+                int maxRow = GetMaxRow(sheet);
+                bottom = GetCellOf(sheet, maxRow, column);
+                if (GetProperty(bottom, "Value") != null)
+                {
+                    // 最終行に値がある場合、End(xlUp) はさらに上へ移動してしまうため、そのまま返す
+                    return maxRow;
+                }
+
                 last = GetProperty(bottom, "End", XlUp);
                 int row = (int)GetProperty(last, "Row");
                 if (row == 1 && GetProperty(last, "Value") == null)
@@ -838,20 +845,27 @@ namespace CSharpSamples
         {
             Guard.NotNullOrEmpty(sheetName, "sheetName");
             ThrowIfDisposed();
-            if (!SheetExists(sheetName))
-            {
-                throw new ArgumentException("ワークシートが見つかりません: " + sheetName, "sheetName");
-            }
-
             object sheets = GetProperty(workbook, "Worksheets");
             try
             {
-                return GetProperty(sheets, "Item", sheetName);
+                int count = (int)GetProperty(sheets, "Count");
+                for (int i = 1; i <= count; i++)
+                {
+                    object sheet = GetProperty(sheets, "Item", i);
+                    if (string.Equals((string)GetProperty(sheet, "Name"), sheetName, StringComparison.OrdinalIgnoreCase))
+                    {
+                        return sheet;
+                    }
+
+                    ReleaseComObject(sheet);
+                }
             }
             finally
             {
                 ReleaseComObject(sheets);
             }
+
+            throw new ArgumentException("ワークシートが見つかりません: " + sheetName, "sheetName");
         }
 
         private object GetCell(string sheetName, int row, int column)
