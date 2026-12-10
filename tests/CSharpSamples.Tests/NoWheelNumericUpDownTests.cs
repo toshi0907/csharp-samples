@@ -74,6 +74,7 @@ namespace CSharpSamples.Tests
                 parent.Controls.Add(control);
                 control.Value = 5;
 
+                CreateHandles(parent, control);
                 SendMouseWheel(control.Handle, WheelDelta);
 
                 Assert.AreEqual(1, parent.WheelCount);
@@ -90,10 +91,19 @@ namespace CSharpSamples.Tests
             {
                 parent.Controls.Add(control);
 
+                CreateHandles(parent, control);
                 SendMouseWheel(control.Handle, WheelDelta);
 
                 Assert.AreEqual(0, parent.WheelCount);
             }
+        }
+
+        private static void CreateHandles(Control parent, Control child)
+        {
+            // 親のハンドルを先に作らないと、子は WinForms の仮置き用ウィンドウの子として作られ、
+            // ホイールの転送先が親にならない
+            IntPtr parentHandle = parent.Handle;
+            Assert.AreEqual(parentHandle, GetParent(child.Handle), "子コントロールのウィンドウが親の子になっていません。");
         }
 
         private static void SendMouseWheel(IntPtr handle, int delta)
@@ -102,6 +112,9 @@ namespace CSharpSamples.Tests
             var wParam = new IntPtr(delta << 16);
             SendMessage(handle, WM_MOUSEWHEEL, wParam, IntPtr.Zero);
         }
+
+        [DllImport("user32.dll")]
+        private static extern IntPtr GetParent(IntPtr hWnd);
 
         [DllImport("user32.dll")]
         private static extern IntPtr SendMessage(IntPtr hWnd, int msg, IntPtr wParam, IntPtr lParam);
