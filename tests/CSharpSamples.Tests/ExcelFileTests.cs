@@ -152,5 +152,197 @@ namespace CSharpSamples.Tests
             string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".xlsx");
             Assert.Throws<FileNotFoundException>(() => ExcelFile.Open(path, true));
         }
+
+        [Test]
+        public void CanBeInherited()
+        {
+            Assert.IsInheritable(typeof(ExcelFile));
+        }
+
+        [Test]
+        public void ProtectedConstructor_NullArguments_Throws()
+        {
+            Assert.Throws<ArgumentNullException>(() => new DerivedExcelFile(null, new FakeWorkbook()));
+            Assert.Throws<ArgumentNullException>(() => new DerivedExcelFile(new FakeApplication(), null));
+        }
+
+        [Test]
+        public void DerivedClass_UsesBaseImplementationWithGivenObjects()
+        {
+            // COM オブジェクトの代わりに通常のオブジェクトを渡し、基底クラスの処理がそれを使うことを確認する
+            var workbook = new FakeWorkbook();
+            using (ExcelFile excel = new DerivedExcelFile(new FakeApplication(), workbook))
+            {
+                Assert.AreEqual(@"C:\data\book.xlsx", excel.FullName);
+            }
+        }
+
+        [Test]
+        public void DerivedClass_CanOverridePublicMethods()
+        {
+            var workbook = new FakeWorkbook();
+            using (var derived = new DerivedExcelFile(new FakeApplication(), workbook))
+            {
+                ExcelFile excel = derived;
+                excel.Save();
+                Assert.AreEqual(1, derived.SaveCount);
+                Assert.AreEqual(1, workbook.SaveCount);
+            }
+        }
+
+        [Test]
+        public void DerivedClass_CanUseProtectedMembers()
+        {
+            var workbook = new FakeWorkbook();
+            using (var excel = new DerivedExcelFile(new FakeApplication(), workbook))
+            {
+                Assert.AreEqual(workbook, excel.GetWorkbook());
+                Assert.AreEqual("C:\\data", excel.GetWorkbookPath());
+            }
+        }
+
+        [Test]
+        public void Dispose_CallsOverrideAndClosesWorkbookAndQuitsApplication()
+        {
+            var application = new FakeApplication();
+            var workbook = new FakeWorkbook();
+            var excel = new DerivedExcelFile(application, workbook);
+
+            excel.Dispose();
+
+            Assert.AreEqual(1, excel.DisposeCount);
+            Assert.IsTrue(excel.IsDisposedForTest);
+            Assert.AreEqual(1, workbook.CloseCount);
+            Assert.AreEqual(1, application.QuitCount);
+            Assert.Throws<ObjectDisposedException>(() => excel.GetWorkbook());
+            Assert.Throws<ObjectDisposedException>(() => { string name = excel.FullName; });
+        }
+
+        [Test]
+        public void Dispose_Twice_ReleasesOnce()
+        {
+            var application = new FakeApplication();
+            var workbook = new FakeWorkbook();
+            var excel = new DerivedExcelFile(application, workbook);
+
+            excel.Dispose();
+            excel.Dispose();
+
+            Assert.AreEqual(1, workbook.CloseCount);
+            Assert.AreEqual(1, application.QuitCount);
+        }
+
+        [Test]
+        public void GenericOpen_NullFactory_Throws()
+        {
+            Assert.Throws<ArgumentNullException>(() => DerivedExcelFile.OpenWithFactory("a.xlsx", null));
+        }
+
+        [Test]
+        public void GenericOpen_MissingFile_ThrowsBeforeStartingExcel()
+        {
+            string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".xlsx");
+            Assert.Throws<FileNotFoundException>(() => DerivedExcelFile.Open(path, true));
+        }
+
+        [Test]
+        public void GenericCreate_NullFactory_Throws()
+        {
+            Assert.Throws<ArgumentNullException>(() => DerivedExcelFile.CreateWithFactory(null));
+        }
+
+        /// <summary>継承できることを確認するための派生クラス。</summary>
+        private sealed class DerivedExcelFile : ExcelFile
+        {
+            public DerivedExcelFile(object application, object workbook)
+                : base(application, workbook)
+            {
+            }
+
+            public int SaveCount { get; private set; }
+
+            public int DisposeCount { get; private set; }
+
+            public bool IsDisposedForTest
+            {
+                get { return IsDisposed; }
+            }
+
+            public static new DerivedExcelFile Open(string path, bool readOnly)
+            {
+                return Open(path, readOnly, (app, book) => new DerivedExcelFile(app, book));
+            }
+
+            public static DerivedExcelFile OpenWithFactory(string path, Func<object, object, DerivedExcelFile> factory)
+            {
+                return Open(path, true, factory);
+            }
+
+            public static DerivedExcelFile CreateWithFactory(Func<object, object, DerivedExcelFile> factory)
+            {
+                return Create(factory);
+            }
+
+            public object GetWorkbook()
+            {
+                return Workbook;
+            }
+
+            public string GetWorkbookPath()
+            {
+                return (string)GetProperty(Workbook, "Path");
+            }
+
+            public override void Save()
+            {
+                SaveCount++;
+                base.Save();
+            }
+
+            protected override void Dispose(bool disposing)
+            {
+                DisposeCount++;
+                base.Dispose(disposing);
+            }
+        }
+
+        /// <summary>Excel.Application の代わりに使うオブジェクト。</summary>
+        private sealed class FakeApplication
+        {
+            public int QuitCount { get; private set; }
+
+            public void Quit()
+            {
+                QuitCount++;
+            }
+        }
+
+        /// <summary>Workbook の代わりに使うオブジェクト。</summary>
+        private sealed class FakeWorkbook
+        {
+            public int SaveCount { get; private set; }
+
+            public int CloseCount { get; private set; }
+
+            public string FullName
+            {
+                get { return @"C:\data\book.xlsx"; }
+            }
+
+            public string Path
+            {
+                get { return @"C:\data"; }
+            }
+
+            public void Save()
+            {
+                SaveCount++;
+            }
+
+            public void Close(bool saveChanges)
+            {
+                CloseCount++;
+            }
+        }
     }
 }

@@ -65,5 +65,31 @@ namespace CSharpSamples.Tests
                 Assert.AreEqual("ログ", FileUtility.ReadAllTextShared(path, Encoding.UTF8));
             }
         }
+
+        [Test]
+        public void CanBeInheritedButNotInstantiated()
+        {
+            // static class は継承できないため、protected コンストラクターを持つ通常のクラスにしている
+            Assert.IsInheritable(typeof(FileUtility));
+            Assert.IsFalse(typeof(FileUtility).IsAbstract);
+            Assert.AreEqual(0, typeof(FileUtility).GetConstructors().Length);
+        }
+
+        [Test]
+        public void DerivedClass_CanCallBaseMethods()
+        {
+            string path = Path.Combine(workDirectory, "derived.txt");
+            DerivedFileUtility.WriteUtf8(path, "派生クラス");
+            Assert.AreEqual("派生クラス", FileUtility.ReadAllTextShared(path, Encoding.UTF8));
+        }
+
+        /// <summary>継承できることを確認するための派生クラス。</summary>
+        private sealed class DerivedFileUtility : FileUtility
+        {
+            public static void WriteUtf8(string path, string contents)
+            {
+                WriteAllTextAtomic(path, contents, Encoding.UTF8);
+            }
+        }
     }
 }

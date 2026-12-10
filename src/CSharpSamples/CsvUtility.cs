@@ -7,9 +7,16 @@ namespace CSharpSamples
     /// <summary>
     /// CSV（RFC 4180 形式）の 1 行を分割、組み立てするメソッドを提供します。
     /// </summary>
-    public static class CsvUtility
+    public class CsvUtility
     {
         private static readonly char[] CharsToQuote = { ',', '"', '\r', '\n' };
+
+        /// <summary>
+        /// 派生クラスから呼び出される初期化処理です。このクラスは静的メソッドだけを持つため、インスタンスは作りません。
+        /// </summary>
+        protected CsvUtility()
+        {
+        }
 
         /// <summary>
         /// CSV の 1 行を項目に分割します。ダブルクォートで囲まれた項目と、その中の "" に対応します。

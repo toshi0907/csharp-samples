@@ -25,6 +25,8 @@
 
 名前空間はすべて `CSharpSamples` です。Windows フォームのコントロールも同じライブラリに含めています（`System.Windows.Forms` を参照）。
 
+すべてのクラスは継承して使えます（「継承を前提にした設計」を参照）。`ExcelFile` と `OutlookClient` は、COM オブジェクトや COM の呼び出し、内部の処理（シートやフォルダの取得、メールの情報の作成など）を `protected` で公開しています。
+
 Excel・Outlook を操作するクラスは COM の遅延バインディング（`Type.GetTypeFromProgID` とリフレクション）で実装しており、Office の相互運用アセンブリ（PIA）は参照しません。利用するコンピューターに Excel・Outlook がインストールされている必要があります。CI には Office が無いため、テストは Office を起動せずに確認できる部分（引数の検証、列名の変換、検索条件の組み立てなど）だけです。
 
 | クラス | 内容 |
@@ -49,6 +51,65 @@ Excel・Outlook を操作するクラスは COM の遅延バインディング�
 - 公開するメンバーには XML ドキュメントコメントを書きます（無いとビルドが警告になり、CI ではエラーになります）。
 - 他のクラスへの依存は最小限にし、ファイル単体でもコピーして使えるようにします。依存する場合は `Guard` など本ライブラリ内のクラスに限ります。
 - 文字コードは BOM 付き UTF-8、改行コードは CRLF です。
+- クラスは**継承して使うことを前提**に作ります（下の「継承を前提にした設計」を参照）。
+
+## 継承を前提にした設計
+
+ライブラリのクラスは、利用者がそのまま使うだけでなく、派生クラスを作って機能を追加したり動作を変えたりできるようにします。
+
+| 対象 | ルール |
+| --- | --- |
+| クラス | `sealed` にしない。`static class` にもしない（静的クラスは継承できないため） |
+| 静的メソッドだけのクラス | `public class` にし、引数なしの `protected` コンストラクターを置く（インスタンスは作らせず、継承だけできるようにする）。メソッドは `public static` のままにし、呼び出し方（`StringUtility.Left(...)` など）は変えない。派生クラスでは基底クラスのメソッドをクラス名なしで呼べ、メソッドを追加できる |
+| 公開するインスタンス メンバー | メソッドとプロパティは `virtual` にし、派生クラスで `override` できるようにする |
+| 内部の処理 | 派生クラスで使いたい・差し替えたい処理は `private` ではなく `protected`（インスタンス メソッドなら `protected virtual`）にする。補助的な静的メソッド（COM の呼び出しなど）は `protected static` にする |
+| フィールド | `private` のままにし、派生クラスに必要なものは `protected` のプロパティで公開する |
+| 定数 | 派生クラスで使うものは `protected const` にする |
+| コンストラクター | `virtual` メンバーをコンストラクターから呼ばない（派生クラスの初期化前に呼ばれるため） |
+| ファクトリ メソッド | `Create()` や `Open()` のように静的メソッドでインスタンスを作るクラスは、`protected` コンストラクターと、派生クラスのインスタンスを作れる `protected static` のジェネリック版（例: `Open<T>(path, readOnly, factory)`）を用意する |
+| `IDisposable` | Dispose パターンにする。`public void Dispose()` は `Dispose(true)` と `GC.SuppressFinalize(this)` を呼ぶだけにし、解放処理は `protected virtual void Dispose(bool disposing)` に書く。派生クラスは `override` して最後に `base.Dispose(disposing)` を呼ぶ。破棄済みかどうかは `protected` の `IsDisposed` と `ThrowIfDisposed()` で確認できるようにする |
+| テスト | 継承できることを確認するテストを書く（テスト内に派生クラスを作り、`protected` のメンバーや `override` が使えることを確認する） |
+
+静的メソッドは `override` できません。インスタンスの処理の中で使う部分を派生クラスで差し替えられるようにしたい場合は、その部分を `protected virtual` のインスタンス メソッドに分けます。
+
+例: `StringUtility` を継承してメソッドを追加する
+
+```csharp
+public class MyStringUtility : StringUtility
+{
+    protected MyStringUtility()
+    {
+    }
+
+    public static string LeftOrEmpty(string value, int length)
+    {
+        return DefaultIfEmpty(Left(value, length), string.Empty);
+    }
+}
+```
+
+例: `ExcelFile` を継承して、派生クラスのインスタンスを開く
+
+```csharp
+public class MyExcelFile : ExcelFile
+{
+    protected MyExcelFile(object application, object workbook)
+        : base(application, workbook)
+    {
+    }
+
+    public static new MyExcelFile Open(string path, bool readOnly)
+    {
+        return Open(path, readOnly, (app, book) => new MyExcelFile(app, book));
+    }
+
+    public override void Save()
+    {
+        // 保存前の処理を追加する
+        base.Save();
+    }
+}
+```
 
 ## ローカルでのビルド（Windows）
 
@@ -68,6 +129,7 @@ NUnit に似た書き方の簡易テストランナーを `tests/CSharpSamples.T
 | `Assert.AreEqual` / `AreNotEqual` / `IsTrue` / `IsFalse` / `IsEmpty` | 値の確認 |
 | `Assert.SequenceEqual` | コレクションの要素を順に比較 |
 | `Assert.Throws<T>` / `DoesNotThrow` | 例外の確認（`Throws<T>` は型が完全に一致する場合だけ成功） |
+| `Assert.IsInheritable` | クラスが継承を前提にした作りか（sealed・static class でなく、公開するインスタンス メンバーが virtual か）の確認 |
 
 テストはすべて STA スレッドで実行するので、Windows フォームのコントロールもそのまま扱えます。Visual Studio のテスト エクスプローラーには表示されません。
 

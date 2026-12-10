@@ -50,6 +50,12 @@ namespace CSharpSamples.Tests
         }
 
         [Test]
+        public void CanBeInherited()
+        {
+            Assert.IsInheritable(typeof(NoWheelNumericUpDown));
+        }
+
+        [Test]
         public void UpButton_StillChangesValue()
         {
             using (var control = new NoWheelNumericUpDown())

@@ -5,9 +5,17 @@ namespace CSharpSamples
     /// <summary>
     /// 日付と時刻を扱うメソッドを提供します。
     /// </summary>
-    public static class DateTimeUtility
+    public class DateTimeUtility
     {
-        private static readonly DateTime UnixEpoch = new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+        /// <summary>Unix 時間の基準日時（1970-01-01 00:00:00 UTC）。</summary>
+        protected static readonly DateTime UnixEpoch = new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+
+        /// <summary>
+        /// 派生クラスから呼び出される初期化処理です。このクラスは静的メソッドだけを持つため、インスタンスは作りません。
+        /// </summary>
+        protected DateTimeUtility()
+        {
+        }
 
         /// <summary>
         /// 指定した日付の月の初日（時刻は 0 時）を返します。

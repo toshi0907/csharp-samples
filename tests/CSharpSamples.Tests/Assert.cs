@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections;
 using System.Globalization;
+using System.Reflection;
 
 namespace CSharpSamples.Tests
 {
@@ -55,6 +56,51 @@ namespace CSharpSamples.Tests
             if (!condition)
             {
                 Fail("true を期待しましたが、false でした。", null);
+            }
+        }
+
+        /// <summary>
+        /// 条件が true であることを確認する。
+        /// </summary>
+        /// <param name="condition">確認する条件。</param>
+        /// <param name="message">失敗したときに表示するメッセージ。</param>
+        public static void IsTrue(bool condition, string message)
+        {
+            if (!condition)
+            {
+                Fail("true を期待しましたが、false でした。", message);
+            }
+        }
+
+        /// <summary>
+        /// クラスが継承を前提にした作りになっていることを確認する。sealed（static class を含む）でないこと、
+        /// そのクラスで宣言しているパブリックなインスタンス メソッドとプロパティが virtual（sealed override でない）であることを確認する。
+        /// Dispose パターンの Dispose() は対象外とする。
+        /// </summary>
+        /// <param name="type">確認するクラス。</param>
+        public static void IsInheritable(Type type)
+        {
+            if (type == null)
+            {
+                throw new ArgumentNullException("type");
+            }
+
+            if (type.IsSealed)
+            {
+                Fail(type.FullName + " は sealed（または static class）です。", null);
+            }
+
+            foreach (MethodInfo method in type.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly))
+            {
+                if (method.Name == "Dispose" && method.GetParameters().Length == 0)
+                {
+                    continue;
+                }
+
+                if (!method.IsVirtual || method.IsFinal)
+                {
+                    Fail(string.Format("{0}.{1} が virtual ではありません。", type.FullName, method.Name), null);
+                }
             }
         }
 
