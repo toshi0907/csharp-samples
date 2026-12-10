@@ -1,0 +1,71 @@
+﻿using System;
+using NUnit.Framework;
+
+namespace CSharpSamples.Tests
+{
+    [TestFixture]
+    public class DateTimeUtilityTests
+    {
+        [Test]
+        public void StartOfMonth_ReturnsFirstDay()
+        {
+            Assert.AreEqual(new DateTime(2024, 2, 1), DateTimeUtility.StartOfMonth(new DateTime(2024, 2, 15, 13, 45, 0)));
+        }
+
+        [TestCase(2024, 2, 29)]
+        [TestCase(2023, 2, 28)]
+        [TestCase(2024, 12, 31)]
+        public void EndOfMonth_ReturnsLastDay(int year, int month, int expectedDay)
+        {
+            Assert.AreEqual(new DateTime(year, month, expectedDay), DateTimeUtility.EndOfMonth(new DateTime(year, month, 10, 8, 0, 0)));
+        }
+
+        [Test]
+        public void StartOfMonth_KeepsKind()
+        {
+            Assert.AreEqual(DateTimeKind.Utc, DateTimeUtility.StartOfMonth(new DateTime(2024, 2, 15, 0, 0, 0, DateTimeKind.Utc)).Kind);
+        }
+
+        [Test]
+        public void ToUnixTimeSeconds_Utc()
+        {
+            Assert.AreEqual(1700000000L, DateTimeUtility.ToUnixTimeSeconds(new DateTime(2023, 11, 14, 22, 13, 20, DateTimeKind.Utc)));
+        }
+
+        [Test]
+        public void ToUnixTimeSeconds_BeforeEpoch_RoundsDown()
+        {
+            Assert.AreEqual(-1L, DateTimeUtility.ToUnixTimeSeconds(new DateTime(1969, 12, 31, 23, 59, 59, 500, DateTimeKind.Utc)));
+        }
+
+        [Test]
+        public void FromUnixTimeSeconds_ReturnsUtc()
+        {
+            DateTime result = DateTimeUtility.FromUnixTimeSeconds(1700000000L);
+            Assert.AreEqual(new DateTime(2023, 11, 14, 22, 13, 20), result);
+            Assert.AreEqual(DateTimeKind.Utc, result.Kind);
+        }
+
+        [Test]
+        public void ToUnixTimeSeconds_Local_RoundTrips()
+        {
+            DateTime local = new DateTime(2024, 5, 1, 9, 0, 0, DateTimeKind.Local);
+            Assert.AreEqual(local, DateTimeUtility.FromUnixTimeSeconds(DateTimeUtility.ToUnixTimeSeconds(local)).ToLocalTime());
+        }
+
+        [TestCase("2000-04-10", "2024-04-09", 23)]
+        [TestCase("2000-04-10", "2024-04-10", 24)]
+        [TestCase("2000-02-29", "2023-02-28", 22)]
+        [TestCase("2000-02-29", "2023-03-01", 23)]
+        public void GetAge(string birthDate, string today, int expected)
+        {
+            Assert.AreEqual(expected, DateTimeUtility.GetAge(DateTime.Parse(birthDate), DateTime.Parse(today)));
+        }
+
+        [Test]
+        public void GetAge_TodayBeforeBirthDate_Throws()
+        {
+            Assert.Throws<ArgumentOutOfRangeException>(() => DateTimeUtility.GetAge(new DateTime(2000, 1, 2), new DateTime(2000, 1, 1)));
+        }
+    }
+}

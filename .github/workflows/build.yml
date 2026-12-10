@@ -16,19 +16,34 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Build and test
-        run: dotnet test tests/HelloForms.Tests -c Release
+      - uses: microsoft/setup-msbuild@v2
 
-      - name: Capture screenshots
+      - uses: nuget/setup-nuget@v2
+
+      - name: Check csproj compile items
         shell: powershell
-        run: ./scripts/Capture-Screenshot.ps1
+        run: ./scripts/Test-CompileItems.ps1
+
+      - name: Restore packages and tools
+        run: |
+          nuget restore CSharpSamples.sln
+          nuget install Microsoft.NETFramework.ReferenceAssemblies.net45 -Version 1.0.3 -OutputDirectory .tools -ExcludeVersion
+          nuget install NUnit.ConsoleRunner -Version 3.17.0 -OutputDirectory .tools -ExcludeVersion
+
+      # ランナーに .NET Framework 4.5 の Targeting Pack が無いため、NuGet の参照アセンブリを使う
+      - name: Build
+        run: msbuild CSharpSamples.sln /m /p:Configuration=Release /p:TreatWarningsAsErrors=true "/p:TargetFrameworkRootPath=${{ github.workspace }}\.tools\Microsoft.NETFramework.ReferenceAssemblies.net45\build"
+
+      - name: Test
+        run: .tools\NUnit.ConsoleRunner\tools\nunit3-console.exe tests\CSharpSamples.Tests\bin\Release\CSharpSamples.Tests.dll --result=TestResults\TestResult.xml
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: TestResults
+          path: TestResults/
 
       - uses: actions/upload-artifact@v4
         with:
-          name: screenshots
-          path: screenshots/
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: HelloForms
-          path: src/HelloForms/bin/Release/net48/
+          name: CSharpSamples
+          path: src/CSharpSamples/bin/Release/
