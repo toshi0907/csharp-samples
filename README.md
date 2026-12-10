@@ -23,7 +23,7 @@
 
 ## 収録クラス
 
-名前空間はすべて `CSharpSamples` です。
+名前空間はすべて `CSharpSamples` です。Windows フォームのコントロールも同じライブラリに含めています（`System.Windows.Forms` を参照）。
 
 | クラス | 内容 |
 | --- | --- |
@@ -32,6 +32,7 @@
 | `DateTimeUtility` | 月初・月末、Unix 時間との変換、満年齢 |
 | `FileUtility` | フォルダ作成、共有モードでの読み込み、一時ファイル経由の安全な保存 |
 | `CsvUtility` | CSV の 1 行の分割と組み立て |
+| `NoWheelNumericUpDown` | マウスホイールで値が変わらない数値入力（Windows フォームのコントロール）。ホイールは親に渡すので、スクロール中に誤って値を変えない |
 
 ## 運用ルール
 

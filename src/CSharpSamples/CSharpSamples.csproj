@@ -34,12 +34,15 @@
   <ItemGroup>
     <Reference Include="System" />
     <Reference Include="System.Core" />
+    <Reference Include="System.Drawing" />
+    <Reference Include="System.Windows.Forms" />
   </ItemGroup>
   <ItemGroup>
     <Compile Include="CsvUtility.cs" />
     <Compile Include="DateTimeUtility.cs" />
     <Compile Include="FileUtility.cs" />
     <Compile Include="Guard.cs" />
+    <Compile Include="NoWheelNumericUpDown.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
     <Compile Include="StringUtility.cs" />
   </ItemGroup>
