@@ -1,11 +1,9 @@
 ﻿using System;
 using System.IO;
 using System.Text;
-using NUnit.Framework;
 
 namespace CSharpSamples.Tests
 {
-    [TestFixture]
     public class FileUtilityTests
     {
         private string workDirectory;

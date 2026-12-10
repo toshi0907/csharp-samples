@@ -3,5 +3,4 @@ obj/
 .vs/
 *.user
 TestResults/
-packages/
 .tools/

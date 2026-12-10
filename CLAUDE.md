@@ -10,12 +10,13 @@
   - csproj と sln は旧形式（ToolsVersion 12.0）のまま。SDK 形式にしない。
 - 1 クラス 1 ファイル。ファイル名 = クラス名。`src/CSharpSamples` 直下に置き（フラット）、名前空間は `CSharpSamples`。
 - クラスを追加・削除したら `src/CSharpSamples/CSharpSamples.csproj` の `<Compile Include>` を更新する（アルファベット順）。
-- テストは `tests/CSharpSamples.Tests/<クラス名>Tests.cs` に NUnit 3 で書き、`CSharpSamples.Tests.csproj` にも登録する。
-- Windows フォームのコントロールも同じライブラリにフラットに置く。テストクラスには `[Apartment(ApartmentState.STA)]` を付け、保護メンバーはテスト内の派生クラスから呼ぶ。
+- NuGet パッケージは使わない（ライブラリ本体もテストも）。CI（GitHub Actions）での参照アセンブリの取得にだけ NuGet を使ってよい。
+- テストは `tests/CSharpSamples.Tests/<クラス名>Tests.cs` に書き、`CSharpSamples.Tests.csproj` にも登録する。NUnit ではなく、同じプロジェクトにある自前の簡易テストランナー（`[Test]`、`[TestCase]`、`[SetUp]`、`[TearDown]`、`Assert`）を使う。テスト クラスは public にする。使えるアサーションは `Assert.cs` にあるものだけ。足りなければ `Assert.cs` に追加する。
+- Windows フォームのコントロールも同じライブラリにフラットに置く。テストはすべて STA スレッドで実行される。保護メンバーはテスト内の派生クラスから呼ぶ。
 - 公開メンバーには日本語の XML ドキュメントコメントを書く。
 - 新しいクラスを追加したら README.md の「収録クラス」の表に追記する。
 - `.cs` ファイルは BOM 付き UTF-8。
 
 ## ビルドとテスト
 
-CI（`.github/workflows/build.yml`、Windows）で msbuild によるビルドと nunit3-console によるテストを行う。
+CI（`.github/workflows/build.yml`、Windows）で msbuild によるビルドを行い、テスト プロジェクトのコンソール アプリ（`CSharpSamples.Tests.exe`）を実行してテストする。失敗があると終了コードが 1 になる。

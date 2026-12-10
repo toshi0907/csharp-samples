@@ -9,7 +9,7 @@
 | 開発環境 | Visual Studio 2013 以降 |
 | 言語 | C# 5.0（`?.`、`$""`、`nameof` などの C# 6 以降の構文は使えません） |
 | フレームワーク | .NET Framework 4.5 |
-| テスト | NUnit 3（NuGet、packages.config） |
+| テスト | 自前の簡易テストランナー（コンソール アプリ）。NuGet パッケージは使いません |
 
 ## 構成
 
@@ -17,7 +17,7 @@
 | --- | --- |
 | `CSharpSamples.sln` | ソリューション（VS2013 形式） |
 | `src/CSharpSamples` | ライブラリ本体。クラスはすべてこのフォルダ直下に置く |
-| `tests/CSharpSamples.Tests` | 単体テスト |
+| `tests/CSharpSamples.Tests` | 単体テストと簡易テストランナー（コンソール アプリ） |
 | `scripts/Test-CompileItems.ps1` | `.cs` ファイルが csproj に登録されているかの確認 |
 | `.github/workflows/build.yml` | ビルドとテスト |
 
@@ -39,15 +39,33 @@
 - **1 クラス 1 ファイル**。ファイル名はクラス名と同じにします（例: `StringUtility.cs`）。
 - クラスは `src/CSharpSamples` の直下に置きます（フォルダ分けはしない）。名前空間は `CSharpSamples` に統一します。
 - 旧形式の csproj なので、ファイルを追加したら `CSharpSamples.csproj` の `<Compile Include>` にも追加します。Visual Studio から追加すれば自動で登録されます。登録漏れは CI で検出します。
-- テストは `tests/CSharpSamples.Tests` に `クラス名Tests.cs` として 1 対 1 で作ります。
+- テストは `tests/CSharpSamples.Tests` に `クラス名Tests.cs` として 1 対 1 で作ります（書き方は下の「テスト」を参照）。
+- NuGet パッケージは使いません。外部のライブラリが必要な場合も、まずは標準ライブラリで実現できないか検討します。
 - 公開するメンバーには XML ドキュメントコメントを書きます（無いとビルドが警告になり、CI ではエラーになります）。
 - 他のクラスへの依存は最小限にし、ファイル単体でもコピーして使えるようにします。依存する場合は `Guard` など本ライブラリ内のクラスに限ります。
 - 文字コードは BOM 付き UTF-8、改行コードは CRLF です。
 
 ## ローカルでのビルド（Windows）
 
-Visual Studio 2013 以降で `CSharpSamples.sln` を開き、ビルドとテスト エクスプローラーからのテスト実行ができます。NuGet パッケージはビルド時に復元されます。
+Visual Studio 2013 以降で `CSharpSamples.sln` を開いてビルドします。NuGet パッケージの復元は不要です。
+
+テストは、`CSharpSamples.Tests` をスタートアップ プロジェクトにして「デバッグなしで開始」（Ctrl+F5）で実行します。結果はコンソールに `PASS` / `FAIL` で表示され、失敗があると終了コードが 1 になります。ビルド後に `tests\CSharpSamples.Tests\bin\Debug\CSharpSamples.Tests.exe` を直接実行してもかまいません。引数に名前の一部（例: `GuardTests`、`StringUtilityTests.Left`）を渡すと、名前にその文字列を含むテストだけを実行します。
+
+## テスト
+
+NUnit に似た書き方の簡易テストランナーを `tests/CSharpSamples.Tests` に用意しています。テスト クラスは public にし、引数なしのコンストラクターを持たせます。
+
+| 書き方 | 内容 |
+| --- | --- |
+| `[Test]` | 引数なしのテスト メソッド（public） |
+| `[TestCase(引数...)]` | 引数付きのテスト メソッド。付けた数だけ実行する |
+| `[SetUp]` / `[TearDown]` | 各テストの前と後（失敗時も）に呼ぶメソッド |
+| `Assert.AreEqual` / `AreNotEqual` / `IsTrue` / `IsFalse` / `IsEmpty` | 値の確認 |
+| `Assert.SequenceEqual` | コレクションの要素を順に比較 |
+| `Assert.Throws<T>` / `DoesNotThrow` | 例外の確認（`Throws<T>` は型が完全に一致する場合だけ成功） |
+
+テストはすべて STA スレッドで実行するので、Windows フォームのコントロールもそのまま扱えます。Visual Studio のテスト エクスプローラーには表示されません。
 
 ## GitHub Actions
 
-プルリクエストと `main` への push で、ビルド（C# 5.0、警告はエラー扱い）とテストを実行します。実行結果の Artifacts から、ビルドしたライブラリ（`CSharpSamples`）とテスト結果（`TestResults`）をダウンロードできます。
+プルリクエストと `main` への push で、ビルド（C# 5.0、警告はエラー扱い）とテストを実行します。ランナーに .NET Framework 4.5 の Targeting Pack が無いため、CI でだけ NuGet から参照アセンブリを取得しています。実行結果の Artifacts から、ビルドしたライブラリ（`CSharpSamples`）とテスト結果（`TestResults`）をダウンロードできます。
