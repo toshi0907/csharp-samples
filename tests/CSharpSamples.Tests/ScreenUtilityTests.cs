@@ -39,7 +39,7 @@ namespace CSharpSamples.Tests
             {
                 ScreenInfo screen = current[i];
                 Assert.AreEqual(i, screen.Index);
-                Assert.IsFalse(string.IsNullOrEmpty(screen.DeviceName), "デバイス名が空です。");
+                Assert.IsTrue(!string.IsNullOrEmpty(screen.DeviceName), "デバイス名が空です。");
                 Assert.IsTrue(screen.Width > 0 && screen.Height > 0, "解像度が 0 です。");
                 Assert.IsTrue(screen.Bounds.Contains(screen.WorkingArea), "作業領域がモニターの範囲を超えています。");
                 Assert.IsTrue(ScreenUtility.GetVirtualScreenBounds().Contains(screen.Bounds), "モニターが仮想画面を超えています。");
