@@ -8,7 +8,7 @@ namespace CSharpSamples
     public class OutlookMailInfo
     {
         /// <summary>
-        /// メールの EntryID を取得または設定します。<see cref="StoreId"/> と組み合わせてメールを特定します。
+        /// メールの EntryID を取得または設定します。
         /// </summary>
         public virtual string EntryId { get; set; }
 
@@ -33,7 +33,7 @@ namespace CSharpSamples
         public virtual string SenderName { get; set; }
 
         /// <summary>
-        /// 差出人のメール アドレスを取得または設定します。Exchange のユーザーの場合は取得できれば SMTP アドレスです。
+        /// 差出人のメール アドレスを取得または設定します。
         /// </summary>
         public virtual string SenderEmailAddress { get; set; }
 

@@ -9,13 +9,6 @@ namespace CSharpSamples
     /// <summary>
     /// 画面（モニター）の情報を取得するメソッドと、マルチモニターでのウィンドウ配置を助けるメソッドを提供します。
     /// </summary>
-    /// <remarks>
-    /// <para>モニターの数、解像度、作業領域、リフレッシュレートなどを <see cref="ScreenInfo"/> で取得できます。</para>
-    /// <para>座標はすべて仮想画面（複数のモニターを並べた全体）上の座標です。プライマリ モニターの左上が (0, 0) で、
-    /// その左や上にあるモニターは座標が負になります。</para>
-    /// <para>位置の判定や配置の計算をするメソッドには、モニターの一覧を引数で渡す版があります。
-    /// 保存しておいた一覧や、テスト用に作った一覧で計算できます。引数で渡さない版は、現在のモニターの一覧を使います。</para>
-    /// </remarks>
     public class ScreenUtility
     {
         /// <summary>
@@ -24,7 +17,7 @@ namespace CSharpSamples
         private const int EnumCurrentSettings = -1;
 
         /// <summary>
-        /// 派生クラスから呼び出される初期化処理です。このクラスは静的メソッドだけを持つため、インスタンスは作りません。
+        /// 派生クラスから呼び出される初期化処理です。
         /// </summary>
         protected ScreenUtility()
         {
@@ -51,7 +44,7 @@ namespace CSharpSamples
         /// <summary>
         /// 接続されているすべてのモニターの情報を取得します。
         /// </summary>
-        /// <returns>モニターの情報の一覧。<see cref="ScreenInfo.Index"/> は一覧での位置です。</returns>
+        /// <returns>モニターの情報の一覧。</returns>
         public static IList<ScreenInfo> GetScreens()
         {
             Screen[] screens = Screen.AllScreens;
@@ -67,7 +60,7 @@ namespace CSharpSamples
         /// <summary>
         /// プライマリ モニターの情報を取得します。
         /// </summary>
-        /// <returns>プライマリ モニターの情報。モニターが無い場合は null。</returns>
+        /// <returns>プライマリ モニターの情報。</returns>
         public static ScreenInfo GetPrimaryScreen()
         {
             return GetPrimaryScreen(GetScreens());
@@ -77,8 +70,7 @@ namespace CSharpSamples
         /// 一覧からプライマリ モニターを探します。
         /// </summary>
         /// <param name="screens">モニターの一覧。</param>
-        /// <returns>プライマリ モニター。プライマリが無い場合は一覧の先頭、一覧が空の場合は null。</returns>
-        /// <exception cref="ArgumentNullException"><paramref name="screens"/> が null の場合。</exception>
+        /// <returns>プライマリ モニター。</returns>
         public static ScreenInfo GetPrimaryScreen(IEnumerable<ScreenInfo> screens)
         {
             Guard.NotNull(screens, "screens");
@@ -118,8 +110,7 @@ namespace CSharpSamples
         /// 一覧のすべてのモニターを含む最小の範囲を求めます。
         /// </summary>
         /// <param name="screens">モニターの一覧。</param>
-        /// <returns>すべてのモニターを含む範囲。一覧が空の場合は <see cref="Rectangle.Empty"/>。</returns>
-        /// <exception cref="ArgumentNullException"><paramref name="screens"/> が null の場合。</exception>
+        /// <returns>すべてのモニターを含む範囲。</returns>
         public static Rectangle GetVirtualScreenBounds(IEnumerable<ScreenInfo> screens)
         {
             Guard.NotNull(screens, "screens");
@@ -141,22 +132,21 @@ namespace CSharpSamples
         }
 
         /// <summary>
-        /// 指定した点があるモニターを取得します。どのモニターにも無い場合は、最も近いモニターを返します。
+        /// 指定した点があるモニターを取得します。
         /// </summary>
         /// <param name="point">仮想画面上の点（例: <see cref="Cursor.Position"/>）。</param>
-        /// <returns>モニターの情報。モニターが無い場合は null。</returns>
+        /// <returns>モニターの情報。</returns>
         public static ScreenInfo GetScreen(Point point)
         {
             return GetScreen(point, GetScreens());
         }
 
         /// <summary>
-        /// 一覧から、指定した点があるモニターを探します。どのモニターにも無い場合は、最も近いモニターを返します。
+        /// 一覧から、指定した点があるモニターを探します。
         /// </summary>
         /// <param name="point">仮想画面上の点。</param>
         /// <param name="screens">モニターの一覧。</param>
-        /// <returns>モニター。一覧が空の場合は null。</returns>
-        /// <exception cref="ArgumentNullException"><paramref name="screens"/> が null の場合。</exception>
+        /// <returns>モニター。</returns>
         public static ScreenInfo GetScreen(Point point, IEnumerable<ScreenInfo> screens)
         {
             Guard.NotNull(screens, "screens");
@@ -188,10 +178,9 @@ namespace CSharpSamples
 
         /// <summary>
         /// 指定した範囲（ウィンドウの位置と大きさなど）が最も多く重なっているモニターを取得します。
-        /// どのモニターにも重なっていない場合は、最も近いモニターを返します。
         /// </summary>
         /// <param name="bounds">仮想画面上の範囲。</param>
-        /// <returns>モニターの情報。モニターが無い場合は null。</returns>
+        /// <returns>モニターの情報。</returns>
         public static ScreenInfo GetScreen(Rectangle bounds)
         {
             return GetScreen(bounds, GetScreens());
@@ -199,12 +188,10 @@ namespace CSharpSamples
 
         /// <summary>
         /// 一覧から、指定した範囲が最も多く重なっているモニターを探します。
-        /// どのモニターにも重なっていない場合は、最も近いモニターを返します。重なりや距離が同じ場合は一覧で先のモニターを返します。
         /// </summary>
         /// <param name="bounds">仮想画面上の範囲。</param>
         /// <param name="screens">モニターの一覧。</param>
-        /// <returns>モニター。一覧が空の場合は null。</returns>
-        /// <exception cref="ArgumentNullException"><paramref name="screens"/> が null の場合。</exception>
+        /// <returns>モニター。</returns>
         public static ScreenInfo GetScreen(Rectangle bounds, IEnumerable<ScreenInfo> screens)
         {
             Guard.NotNull(screens, "screens");
@@ -242,8 +229,7 @@ namespace CSharpSamples
         /// コントロール（フォームなど）が表示されているモニターを取得します。
         /// </summary>
         /// <param name="control">コントロール。</param>
-        /// <returns>モニターの情報。モニターが無い場合は null。</returns>
-        /// <exception cref="ArgumentNullException"><paramref name="control"/> が null の場合。</exception>
+        /// <returns>モニターの情報。</returns>
         public static ScreenInfo GetScreen(Control control)
         {
             Guard.NotNull(control, "control");
@@ -263,10 +249,9 @@ namespace CSharpSamples
 
         /// <summary>
         /// 指定した範囲の一部でも、いずれかのモニターに表示されるかどうかを判定します。
-        /// 保存しておいたウィンドウの位置が、モニターを外した後も画面内にあるかの確認などに使います。
         /// </summary>
         /// <param name="bounds">仮想画面上の範囲。</param>
-        /// <returns>いずれかのモニターと重なる場合は true。辺が接しているだけの場合は false。</returns>
+        /// <returns>いずれかのモニターと重なる場合は true。</returns>
         public static bool IsOnScreen(Rectangle bounds)
         {
             return IsOnScreen(bounds, GetScreens());
@@ -277,8 +262,7 @@ namespace CSharpSamples
         /// </summary>
         /// <param name="bounds">仮想画面上の範囲。</param>
         /// <param name="screens">モニターの一覧。</param>
-        /// <returns>いずれかのモニターと重なる場合は true。辺が接しているだけの場合は false。</returns>
-        /// <exception cref="ArgumentNullException"><paramref name="screens"/> が null の場合。</exception>
+        /// <returns>いずれかのモニターと重なる場合は true。</returns>
         public static bool IsOnScreen(Rectangle bounds, IEnumerable<ScreenInfo> screens)
         {
             Guard.NotNull(screens, "screens");
@@ -295,25 +279,21 @@ namespace CSharpSamples
         }
 
         /// <summary>
-        /// ウィンドウの範囲が、最も多く重なっている（重なっていなければ最も近い）モニターの作業領域に収まるように、
-        /// 位置を移動し、はみ出す場合は大きさを縮めます。
-        /// 保存しておいたウィンドウの位置を復元するときに、外したモニターや画面外に表示されないようにするために使います。
+        /// ウィンドウの範囲を、最も多く重なっているモニターの作業領域に収めます。
         /// </summary>
         /// <param name="bounds">ウィンドウの範囲（仮想画面上の座標）。</param>
-        /// <returns>作業領域に収めた範囲。モニターが無い場合は <paramref name="bounds"/> のまま。</returns>
+        /// <returns>作業領域に収めた範囲。</returns>
         public static Rectangle FitToScreen(Rectangle bounds)
         {
             return FitToScreen(bounds, GetScreens());
         }
 
         /// <summary>
-        /// ウィンドウの範囲が、一覧のうち最も多く重なっている（重なっていなければ最も近い）モニターの作業領域に収まるように、
-        /// 位置を移動し、はみ出す場合は大きさを縮めます。
+        /// ウィンドウの範囲を、一覧のうち最も多く重なっているモニターの作業領域に収めます。
         /// </summary>
         /// <param name="bounds">ウィンドウの範囲（仮想画面上の座標）。</param>
         /// <param name="screens">モニターの一覧。</param>
-        /// <returns>作業領域に収めた範囲。一覧が空の場合は <paramref name="bounds"/> のまま。</returns>
-        /// <exception cref="ArgumentNullException"><paramref name="screens"/> が null の場合。</exception>
+        /// <returns>作業領域に収めた範囲。</returns>
         public static Rectangle FitToScreen(Rectangle bounds, IEnumerable<ScreenInfo> screens)
         {
             ScreenInfo screen = GetScreen(bounds, screens);
@@ -327,7 +307,6 @@ namespace CSharpSamples
 
         /// <summary>
         /// 範囲が指定した領域に収まるように、位置を移動し、はみ出す場合は大きさを縮めます。
-        /// すでに収まっている場合は、そのまま返します。
         /// </summary>
         /// <param name="bounds">収める範囲。</param>
         /// <param name="area">収める先の領域（モニターの作業領域など）。</param>
@@ -343,7 +322,6 @@ namespace CSharpSamples
 
         /// <summary>
         /// 指定した大きさの範囲を、領域の中央に置いたときの位置と大きさを求めます。
-        /// 領域より大きい場合は、領域の大きさに縮めます。
         /// </summary>
         /// <param name="size">置く範囲の大きさ（ウィンドウの大きさなど）。</param>
         /// <param name="area">置く先の領域（モニターの作業領域など）。</param>
@@ -358,12 +336,11 @@ namespace CSharpSamples
         }
 
         /// <summary>
-        /// <see cref="Screen"/> から <see cref="ScreenInfo"/> を作ります。表示設定（画素数、リフレッシュレート）も取得します。
+        /// <see cref="Screen"/> から <see cref="ScreenInfo"/> を作ります。
         /// </summary>
         /// <param name="screen">モニター。</param>
         /// <param name="index">一覧での位置。</param>
         /// <returns>モニターの情報。</returns>
-        /// <exception cref="ArgumentNullException"><paramref name="screen"/> が null の場合。</exception>
         protected static ScreenInfo CreateScreenInfo(Screen screen, int index)
         {
             Guard.NotNull(screen, "screen");
@@ -393,9 +370,9 @@ namespace CSharpSamples
         /// モニターの現在の表示設定（画素数、リフレッシュレート）を取得します。
         /// </summary>
         /// <param name="deviceName">モニターのデバイス名（例: \\.\DISPLAY1）。</param>
-        /// <param name="width">横の画素数。取得できない場合は 0。</param>
-        /// <param name="height">縦の画素数。取得できない場合は 0。</param>
-        /// <param name="refreshRate">リフレッシュレート（Hz）。取得できない場合や、既定値（0 または 1）の場合は 0。</param>
+        /// <param name="width">横の画素数。</param>
+        /// <param name="height">縦の画素数。</param>
+        /// <param name="refreshRate">リフレッシュレート（Hz）。</param>
         /// <returns>取得できた場合は true。</returns>
         protected static bool TryGetDisplaySettings(string deviceName, out int width, out int height, out int refreshRate)
         {
@@ -434,7 +411,7 @@ namespace CSharpSamples
         }
 
         /// <summary>
-        /// 点と範囲の距離の 2 乗を求めます。点が範囲の中にある場合は 0 です。
+        /// 点と範囲の距離の 2 乗を求めます。
         /// </summary>
         /// <param name="point">点。</param>
         /// <param name="bounds">範囲。</param>
@@ -465,7 +442,7 @@ namespace CSharpSamples
         }
 
         /// <summary>
-        /// 2 つの範囲の距離（間の隙間）の 2 乗を求めます。重なっている場合や、辺が接している場合は 0 です。
+        /// 2 つの範囲の距離（間の隙間）の 2 乗を求めます。
         /// </summary>
         /// <param name="a">1 つ目の範囲。</param>
         /// <param name="b">2 つ目の範囲。</param>
@@ -482,7 +459,7 @@ namespace CSharpSamples
         /// </summary>
         /// <param name="a">1 つ目の範囲。</param>
         /// <param name="b">2 つ目の範囲。</param>
-        /// <returns>重なっている部分の面積。重なっていない場合は 0。</returns>
+        /// <returns>重なっている部分の面積。</returns>
         protected static long GetIntersectionArea(Rectangle a, Rectangle b)
         {
             long width = Math.Min((long)a.Right, b.Right) - Math.Max((long)a.Left, b.Left);
@@ -491,7 +468,7 @@ namespace CSharpSamples
         }
 
         /// <summary>
-        /// 値を最小値と最大値の間に収めます。最大値が最小値より小さい場合は最小値を返します。
+        /// 値を最小値と最大値の間に収めます。
         /// </summary>
         /// <param name="value">値。</param>
         /// <param name="min">最小値。</param>

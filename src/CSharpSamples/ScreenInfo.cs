@@ -5,14 +5,7 @@ namespace CSharpSamples
 {
     /// <summary>
     /// モニター 1 台分の情報（解像度、作業領域、色数、リフレッシュレートなど）を表します。
-    /// <see cref="ScreenUtility"/> で取得します。
     /// </summary>
-    /// <remarks>
-    /// <para><see cref="Bounds"/> と <see cref="WorkingArea"/> は、複数のモニターを並べた仮想画面上の座標です。
-    /// プライマリ モニターの左上が (0, 0) で、その左や上にあるモニターは座標が負になります。</para>
-    /// <para>DPI 対応を宣言していないアプリケーションでは、表示スケール（125% など）を掛けた後の論理的な大きさになります。
-    /// 実際の画素数は <see cref="PhysicalWidth"/> と <see cref="PhysicalHeight"/> で確認できます。</para>
-    /// </remarks>
     public class ScreenInfo
     {
         /// <summary>
@@ -62,17 +55,17 @@ namespace CSharpSamples
         public virtual int BitsPerPixel { get; set; }
 
         /// <summary>
-        /// 表示設定の横の画素数を取得または設定します。表示スケールの影響を受けません。取得できない場合は 0 です。
+        /// 表示設定の横の画素数を取得または設定します。
         /// </summary>
         public virtual int PhysicalWidth { get; set; }
 
         /// <summary>
-        /// 表示設定の縦の画素数を取得または設定します。表示スケールの影響を受けません。取得できない場合は 0 です。
+        /// 表示設定の縦の画素数を取得または設定します。
         /// </summary>
         public virtual int PhysicalHeight { get; set; }
 
         /// <summary>
-        /// リフレッシュレート（Hz）を取得または設定します。取得できない場合は 0 です。
+        /// リフレッシュレート（Hz）を取得または設定します。
         /// </summary>
         public virtual int RefreshRate { get; set; }
 

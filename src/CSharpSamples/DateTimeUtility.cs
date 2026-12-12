@@ -11,7 +11,7 @@ namespace CSharpSamples
         protected static readonly DateTime UnixEpoch = new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc);
 
         /// <summary>
-        /// 派生クラスから呼び出される初期化処理です。このクラスは静的メソッドだけを持つため、インスタンスは作りません。
+        /// 派生クラスから呼び出される初期化処理です。
         /// </summary>
         protected DateTimeUtility()
         {
@@ -21,7 +21,7 @@ namespace CSharpSamples
         /// 指定した日付の月の初日（時刻は 0 時）を返します。
         /// </summary>
         /// <param name="value">基準の日付。</param>
-        /// <returns>月の初日。<see cref="DateTime.Kind"/> は <paramref name="value"/> と同じです。</returns>
+        /// <returns>月の初日。</returns>
         public static DateTime StartOfMonth(DateTime value)
         {
             return new DateTime(value.Year, value.Month, 1, 0, 0, 0, value.Kind);
@@ -31,7 +31,7 @@ namespace CSharpSamples
         /// 指定した日付の月の末日（時刻は 0 時）を返します。
         /// </summary>
         /// <param name="value">基準の日付。</param>
-        /// <returns>月の末日。<see cref="DateTime.Kind"/> は <paramref name="value"/> と同じです。</returns>
+        /// <returns>月の末日。</returns>
         public static DateTime EndOfMonth(DateTime value)
         {
             return new DateTime(value.Year, value.Month, DateTime.DaysInMonth(value.Year, value.Month), 0, 0, 0, value.Kind);
@@ -39,10 +39,9 @@ namespace CSharpSamples
 
         /// <summary>
         /// 日時を Unix 時間（1970-01-01 00:00:00 UTC からの秒数）に変換します。
-        /// <see cref="DateTimeKind.Unspecified"/> の値はローカル時刻として扱います。
         /// </summary>
         /// <param name="value">変換する日時。</param>
-        /// <returns>Unix 時間（秒）。1 秒未満は切り捨てます。</returns>
+        /// <returns>Unix 時間（秒）。</returns>
         public static long ToUnixTimeSeconds(DateTime value)
         {
             DateTime utc = value.Kind == DateTimeKind.Utc ? value : value.ToUniversalTime();
@@ -72,7 +71,6 @@ namespace CSharpSamples
         /// <param name="birthDate">誕生日。</param>
         /// <param name="today">基準日。</param>
         /// <returns>満年齢。</returns>
-        /// <exception cref="ArgumentOutOfRangeException"><paramref name="today"/> が <paramref name="birthDate"/> より前の場合。</exception>
         public static int GetAge(DateTime birthDate, DateTime today)
         {
             if (today.Date < birthDate.Date)
