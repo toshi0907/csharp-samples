@@ -49,6 +49,8 @@
     <Compile Include="PathType.cs" />
     <Compile Include="PathTypeUtility.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
+    <Compile Include="ScreenInfo.cs" />
+    <Compile Include="ScreenUtility.cs" />
     <Compile Include="StringUtility.cs" />
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />

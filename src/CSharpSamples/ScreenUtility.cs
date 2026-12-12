@@ -1,0 +1,558 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.Runtime.InteropServices;
+using System.Windows.Forms;
+
+namespace CSharpSamples
+{
+    /// <summary>
+    /// 画面（モニター）の情報を取得するメソッドと、マルチモニターでのウィンドウ配置を助けるメソッドを提供します。
+    /// </summary>
+    /// <remarks>
+    /// <para>モニターの数、解像度、作業領域、リフレッシュレートなどを <see cref="ScreenInfo"/> で取得できます。</para>
+    /// <para>座標はすべて仮想画面（複数のモニターを並べた全体）上の座標です。プライマリ モニターの左上が (0, 0) で、
+    /// その左や上にあるモニターは座標が負になります。</para>
+    /// <para>位置の判定や配置の計算をするメソッドには、モニターの一覧を引数で渡す版があります。
+    /// 保存しておいた一覧や、テスト用に作った一覧で計算できます。引数で渡さない版は、現在のモニターの一覧を使います。</para>
+    /// </remarks>
+    public class ScreenUtility
+    {
+        /// <summary>
+        /// EnumDisplaySettings で現在の表示設定を取得するときのモード番号です。
+        /// </summary>
+        private const int EnumCurrentSettings = -1;
+
+        /// <summary>
+        /// 派生クラスから呼び出される初期化処理です。このクラスは静的メソッドだけを持つため、インスタンスは作りません。
+        /// </summary>
+        protected ScreenUtility()
+        {
+        }
+
+        /// <summary>
+        /// 接続されているモニターの数を取得します。
+        /// </summary>
+        /// <returns>モニターの数。</returns>
+        public static int GetScreenCount()
+        {
+            return Screen.AllScreens.Length;
+        }
+
+        /// <summary>
+        /// モニターが 2 台以上接続されているかどうかを判定します。
+        /// </summary>
+        /// <returns>2 台以上の場合は true。</returns>
+        public static bool IsMultiScreen()
+        {
+            return GetScreenCount() > 1;
+        }
+
+        /// <summary>
+        /// 接続されているすべてのモニターの情報を取得します。
+        /// </summary>
+        /// <returns>モニターの情報の一覧。<see cref="ScreenInfo.Index"/> は一覧での位置です。</returns>
+        public static IList<ScreenInfo> GetScreens()
+        {
+            Screen[] screens = Screen.AllScreens;
+            var result = new List<ScreenInfo>(screens.Length);
+            for (int i = 0; i < screens.Length; i++)
+            {
+                result.Add(CreateScreenInfo(screens[i], i));
+            }
+
+            return result;
+        }
+
+        /// <summary>
+        /// プライマリ モニターの情報を取得します。
+        /// </summary>
+        /// <returns>プライマリ モニターの情報。モニターが無い場合は null。</returns>
+        public static ScreenInfo GetPrimaryScreen()
+        {
+            return GetPrimaryScreen(GetScreens());
+        }
+
+        /// <summary>
+        /// 一覧からプライマリ モニターを探します。
+        /// </summary>
+        /// <param name="screens">モニターの一覧。</param>
+        /// <returns>プライマリ モニター。プライマリが無い場合は一覧の先頭、一覧が空の場合は null。</returns>
+        /// <exception cref="ArgumentNullException"><paramref name="screens"/> が null の場合。</exception>
+        public static ScreenInfo GetPrimaryScreen(IEnumerable<ScreenInfo> screens)
+        {
+            Guard.NotNull(screens, "screens");
+
+            ScreenInfo first = null;
+            foreach (ScreenInfo screen in screens)
+            {
+                if (screen == null)
+                {
+                    continue;
+                }
+
+                if (screen.IsPrimary)
+                {
+                    return screen;
+                }
+
+                if (first == null)
+                {
+                    first = screen;
+                }
+            }
+
+            return first;
+        }
+
+        /// <summary>
+        /// すべてのモニターを含む仮想画面の範囲を取得します。
+        /// </summary>
+        /// <returns>仮想画面の範囲。</returns>
+        public static Rectangle GetVirtualScreenBounds()
+        {
+            return SystemInformation.VirtualScreen;
+        }
+
+        /// <summary>
+        /// 一覧のすべてのモニターを含む最小の範囲を求めます。
+        /// </summary>
+        /// <param name="screens">モニターの一覧。</param>
+        /// <returns>すべてのモニターを含む範囲。一覧が空の場合は <see cref="Rectangle.Empty"/>。</returns>
+        /// <exception cref="ArgumentNullException"><paramref name="screens"/> が null の場合。</exception>
+        public static Rectangle GetVirtualScreenBounds(IEnumerable<ScreenInfo> screens)
+        {
+            Guard.NotNull(screens, "screens");
+
+            bool found = false;
+            Rectangle result = Rectangle.Empty;
+            foreach (ScreenInfo screen in screens)
+            {
+                if (screen == null)
+                {
+                    continue;
+                }
+
+                result = found ? Rectangle.Union(result, screen.Bounds) : screen.Bounds;
+                found = true;
+            }
+
+            return result;
+        }
+
+        /// <summary>
+        /// 指定した点があるモニターを取得します。どのモニターにも無い場合は、最も近いモニターを返します。
+        /// </summary>
+        /// <param name="point">仮想画面上の点（例: <see cref="Cursor.Position"/>）。</param>
+        /// <returns>モニターの情報。モニターが無い場合は null。</returns>
+        public static ScreenInfo GetScreen(Point point)
+        {
+            return GetScreen(point, GetScreens());
+        }
+
+        /// <summary>
+        /// 一覧から、指定した点があるモニターを探します。どのモニターにも無い場合は、最も近いモニターを返します。
+        /// </summary>
+        /// <param name="point">仮想画面上の点。</param>
+        /// <param name="screens">モニターの一覧。</param>
+        /// <returns>モニター。一覧が空の場合は null。</returns>
+        /// <exception cref="ArgumentNullException"><paramref name="screens"/> が null の場合。</exception>
+        public static ScreenInfo GetScreen(Point point, IEnumerable<ScreenInfo> screens)
+        {
+            Guard.NotNull(screens, "screens");
+
+            ScreenInfo nearest = null;
+            long nearestDistance = long.MaxValue;
+            foreach (ScreenInfo screen in screens)
+            {
+                if (screen == null)
+                {
+                    continue;
+                }
+
+                if (screen.Bounds.Contains(point))
+                {
+                    return screen;
+                }
+
+                long distance = GetDistanceSquared(point, screen.Bounds);
+                if (distance < nearestDistance)
+                {
+                    nearest = screen;
+                    nearestDistance = distance;
+                }
+            }
+
+            return nearest;
+        }
+
+        /// <summary>
+        /// 指定した範囲（ウィンドウの位置と大きさなど）が最も多く重なっているモニターを取得します。
+        /// どのモニターにも重なっていない場合は、最も近いモニターを返します。
+        /// </summary>
+        /// <param name="bounds">仮想画面上の範囲。</param>
+        /// <returns>モニターの情報。モニターが無い場合は null。</returns>
+        public static ScreenInfo GetScreen(Rectangle bounds)
+        {
+            return GetScreen(bounds, GetScreens());
+        }
+
+        /// <summary>
+        /// 一覧から、指定した範囲が最も多く重なっているモニターを探します。
+        /// どのモニターにも重なっていない場合は、最も近いモニターを返します。重なりや距離が同じ場合は一覧で先のモニターを返します。
+        /// </summary>
+        /// <param name="bounds">仮想画面上の範囲。</param>
+        /// <param name="screens">モニターの一覧。</param>
+        /// <returns>モニター。一覧が空の場合は null。</returns>
+        /// <exception cref="ArgumentNullException"><paramref name="screens"/> が null の場合。</exception>
+        public static ScreenInfo GetScreen(Rectangle bounds, IEnumerable<ScreenInfo> screens)
+        {
+            Guard.NotNull(screens, "screens");
+
+            ScreenInfo best = null;
+            long bestArea = 0;
+            ScreenInfo nearest = null;
+            long nearestDistance = long.MaxValue;
+            foreach (ScreenInfo screen in screens)
+            {
+                if (screen == null)
+                {
+                    continue;
+                }
+
+                long area = GetIntersectionArea(bounds, screen.Bounds);
+                if (area > bestArea)
+                {
+                    best = screen;
+                    bestArea = area;
+                }
+
+                long distance = GetDistanceSquared(bounds, screen.Bounds);
+                if (distance < nearestDistance)
+                {
+                    nearest = screen;
+                    nearestDistance = distance;
+                }
+            }
+
+            return best != null ? best : nearest;
+        }
+
+        /// <summary>
+        /// コントロール（フォームなど）が表示されているモニターを取得します。
+        /// </summary>
+        /// <param name="control">コントロール。</param>
+        /// <returns>モニターの情報。モニターが無い場合は null。</returns>
+        /// <exception cref="ArgumentNullException"><paramref name="control"/> が null の場合。</exception>
+        public static ScreenInfo GetScreen(Control control)
+        {
+            Guard.NotNull(control, "control");
+
+            Screen screen = Screen.FromControl(control);
+            IList<ScreenInfo> screens = GetScreens();
+            foreach (ScreenInfo info in screens)
+            {
+                if (string.Equals(info.DeviceName, screen.DeviceName, StringComparison.OrdinalIgnoreCase))
+                {
+                    return info;
+                }
+            }
+
+            return GetScreen(screen.Bounds, screens);
+        }
+
+        /// <summary>
+        /// 指定した範囲の一部でも、いずれかのモニターに表示されるかどうかを判定します。
+        /// 保存しておいたウィンドウの位置が、モニターを外した後も画面内にあるかの確認などに使います。
+        /// </summary>
+        /// <param name="bounds">仮想画面上の範囲。</param>
+        /// <returns>いずれかのモニターと重なる場合は true。辺が接しているだけの場合は false。</returns>
+        public static bool IsOnScreen(Rectangle bounds)
+        {
+            return IsOnScreen(bounds, GetScreens());
+        }
+
+        /// <summary>
+        /// 指定した範囲の一部でも、一覧のいずれかのモニターに表示されるかどうかを判定します。
+        /// </summary>
+        /// <param name="bounds">仮想画面上の範囲。</param>
+        /// <param name="screens">モニターの一覧。</param>
+        /// <returns>いずれかのモニターと重なる場合は true。辺が接しているだけの場合は false。</returns>
+        /// <exception cref="ArgumentNullException"><paramref name="screens"/> が null の場合。</exception>
+        public static bool IsOnScreen(Rectangle bounds, IEnumerable<ScreenInfo> screens)
+        {
+            Guard.NotNull(screens, "screens");
+
+            foreach (ScreenInfo screen in screens)
+            {
+                if (screen != null && GetIntersectionArea(bounds, screen.Bounds) > 0)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>
+        /// ウィンドウの範囲が、最も多く重なっている（重なっていなければ最も近い）モニターの作業領域に収まるように、
+        /// 位置を移動し、はみ出す場合は大きさを縮めます。
+        /// 保存しておいたウィンドウの位置を復元するときに、外したモニターや画面外に表示されないようにするために使います。
+        /// </summary>
+        /// <param name="bounds">ウィンドウの範囲（仮想画面上の座標）。</param>
+        /// <returns>作業領域に収めた範囲。モニターが無い場合は <paramref name="bounds"/> のまま。</returns>
+        public static Rectangle FitToScreen(Rectangle bounds)
+        {
+            return FitToScreen(bounds, GetScreens());
+        }
+
+        /// <summary>
+        /// ウィンドウの範囲が、一覧のうち最も多く重なっている（重なっていなければ最も近い）モニターの作業領域に収まるように、
+        /// 位置を移動し、はみ出す場合は大きさを縮めます。
+        /// </summary>
+        /// <param name="bounds">ウィンドウの範囲（仮想画面上の座標）。</param>
+        /// <param name="screens">モニターの一覧。</param>
+        /// <returns>作業領域に収めた範囲。一覧が空の場合は <paramref name="bounds"/> のまま。</returns>
+        /// <exception cref="ArgumentNullException"><paramref name="screens"/> が null の場合。</exception>
+        public static Rectangle FitToScreen(Rectangle bounds, IEnumerable<ScreenInfo> screens)
+        {
+            ScreenInfo screen = GetScreen(bounds, screens);
+            if (screen == null)
+            {
+                return bounds;
+            }
+
+            return FitToArea(bounds, screen.WorkingArea);
+        }
+
+        /// <summary>
+        /// 範囲が指定した領域に収まるように、位置を移動し、はみ出す場合は大きさを縮めます。
+        /// すでに収まっている場合は、そのまま返します。
+        /// </summary>
+        /// <param name="bounds">収める範囲。</param>
+        /// <param name="area">収める先の領域（モニターの作業領域など）。</param>
+        /// <returns>領域に収めた範囲。</returns>
+        public static Rectangle FitToArea(Rectangle bounds, Rectangle area)
+        {
+            int width = Math.Min(Math.Max(bounds.Width, 0), area.Width);
+            int height = Math.Min(Math.Max(bounds.Height, 0), area.Height);
+            int x = Clamp(bounds.X, area.Left, area.Right - width);
+            int y = Clamp(bounds.Y, area.Top, area.Bottom - height);
+            return new Rectangle(x, y, width, height);
+        }
+
+        /// <summary>
+        /// 指定した大きさの範囲を、領域の中央に置いたときの位置と大きさを求めます。
+        /// 領域より大きい場合は、領域の大きさに縮めます。
+        /// </summary>
+        /// <param name="size">置く範囲の大きさ（ウィンドウの大きさなど）。</param>
+        /// <param name="area">置く先の領域（モニターの作業領域など）。</param>
+        /// <returns>領域の中央に置いた範囲。</returns>
+        public static Rectangle CenterInArea(Size size, Rectangle area)
+        {
+            int width = Math.Min(Math.Max(size.Width, 0), area.Width);
+            int height = Math.Min(Math.Max(size.Height, 0), area.Height);
+            int x = area.Left + ((area.Width - width) / 2);
+            int y = area.Top + ((area.Height - height) / 2);
+            return new Rectangle(x, y, width, height);
+        }
+
+        /// <summary>
+        /// <see cref="Screen"/> から <see cref="ScreenInfo"/> を作ります。表示設定（画素数、リフレッシュレート）も取得します。
+        /// </summary>
+        /// <param name="screen">モニター。</param>
+        /// <param name="index">一覧での位置。</param>
+        /// <returns>モニターの情報。</returns>
+        /// <exception cref="ArgumentNullException"><paramref name="screen"/> が null の場合。</exception>
+        protected static ScreenInfo CreateScreenInfo(Screen screen, int index)
+        {
+            Guard.NotNull(screen, "screen");
+
+            var info = new ScreenInfo();
+            info.Index = index;
+            info.DeviceName = screen.DeviceName;
+            info.IsPrimary = screen.Primary;
+            info.Bounds = screen.Bounds;
+            info.WorkingArea = screen.WorkingArea;
+            info.BitsPerPixel = screen.BitsPerPixel;
+
+            int width;
+            int height;
+            int refreshRate;
+            if (TryGetDisplaySettings(screen.DeviceName, out width, out height, out refreshRate))
+            {
+                info.PhysicalWidth = width;
+                info.PhysicalHeight = height;
+                info.RefreshRate = refreshRate;
+            }
+
+            return info;
+        }
+
+        /// <summary>
+        /// モニターの現在の表示設定（画素数、リフレッシュレート）を取得します。
+        /// </summary>
+        /// <param name="deviceName">モニターのデバイス名（例: \\.\DISPLAY1）。</param>
+        /// <param name="width">横の画素数。取得できない場合は 0。</param>
+        /// <param name="height">縦の画素数。取得できない場合は 0。</param>
+        /// <param name="refreshRate">リフレッシュレート（Hz）。取得できない場合や、既定値（0 または 1）の場合は 0。</param>
+        /// <returns>取得できた場合は true。</returns>
+        protected static bool TryGetDisplaySettings(string deviceName, out int width, out int height, out int refreshRate)
+        {
+            width = 0;
+            height = 0;
+            refreshRate = 0;
+            if (string.IsNullOrEmpty(deviceName))
+            {
+                return false;
+            }
+
+            var mode = new DEVMODE();
+            mode.dmSize = (short)Marshal.SizeOf(typeof(DEVMODE));
+            try
+            {
+                if (!EnumDisplaySettings(deviceName, EnumCurrentSettings, ref mode))
+                {
+                    return false;
+                }
+            }
+            catch (EntryPointNotFoundException)
+            {
+                return false;
+            }
+            catch (DllNotFoundException)
+            {
+                return false;
+            }
+
+            width = mode.dmPelsWidth;
+            height = mode.dmPelsHeight;
+
+            // 0 と 1 は「ハードウェアの既定値」を表すため、取得できなかったものとして扱う
+            refreshRate = mode.dmDisplayFrequency > 1 ? mode.dmDisplayFrequency : 0;
+            return true;
+        }
+
+        /// <summary>
+        /// 点と範囲の距離の 2 乗を求めます。点が範囲の中にある場合は 0 です。
+        /// </summary>
+        /// <param name="point">点。</param>
+        /// <param name="bounds">範囲。</param>
+        /// <returns>距離の 2 乗。</returns>
+        protected static long GetDistanceSquared(Point point, Rectangle bounds)
+        {
+            long dx = 0;
+            if (point.X < bounds.Left)
+            {
+                dx = (long)bounds.Left - point.X;
+            }
+            else if (point.X >= bounds.Right)
+            {
+                dx = (long)point.X - (bounds.Right - 1);
+            }
+
+            long dy = 0;
+            if (point.Y < bounds.Top)
+            {
+                dy = (long)bounds.Top - point.Y;
+            }
+            else if (point.Y >= bounds.Bottom)
+            {
+                dy = (long)point.Y - (bounds.Bottom - 1);
+            }
+
+            return (dx * dx) + (dy * dy);
+        }
+
+        /// <summary>
+        /// 2 つの範囲の距離（間の隙間）の 2 乗を求めます。重なっている場合や、辺が接している場合は 0 です。
+        /// </summary>
+        /// <param name="a">1 つ目の範囲。</param>
+        /// <param name="b">2 つ目の範囲。</param>
+        /// <returns>距離の 2 乗。</returns>
+        protected static long GetDistanceSquared(Rectangle a, Rectangle b)
+        {
+            long dx = Math.Max(0L, Math.Max((long)a.Left - b.Right, (long)b.Left - a.Right));
+            long dy = Math.Max(0L, Math.Max((long)a.Top - b.Bottom, (long)b.Top - a.Bottom));
+            return (dx * dx) + (dy * dy);
+        }
+
+        /// <summary>
+        /// 2 つの範囲が重なっている部分の面積を求めます。
+        /// </summary>
+        /// <param name="a">1 つ目の範囲。</param>
+        /// <param name="b">2 つ目の範囲。</param>
+        /// <returns>重なっている部分の面積。重なっていない場合は 0。</returns>
+        protected static long GetIntersectionArea(Rectangle a, Rectangle b)
+        {
+            long width = Math.Min((long)a.Right, b.Right) - Math.Max((long)a.Left, b.Left);
+            long height = Math.Min((long)a.Bottom, b.Bottom) - Math.Max((long)a.Top, b.Top);
+            return width > 0 && height > 0 ? width * height : 0;
+        }
+
+        /// <summary>
+        /// 値を最小値と最大値の間に収めます。最大値が最小値より小さい場合は最小値を返します。
+        /// </summary>
+        /// <param name="value">値。</param>
+        /// <param name="min">最小値。</param>
+        /// <param name="max">最大値。</param>
+        /// <returns>収めた値。</returns>
+        protected static int Clamp(int value, int min, int max)
+        {
+            if (value > max)
+            {
+                value = max;
+            }
+
+            return value < min ? min : value;
+        }
+
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool EnumDisplaySettings(string lpszDeviceName, int iModeNum, ref DEVMODE lpDevMode);
+
+#pragma warning disable 0169, 0649
+
+        /// <summary>
+        /// Win32 の DEVMODE 構造体（表示設定の部分を使う）です。
+        /// </summary>
+        [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+        private struct DEVMODE
+        {
+            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)]
+            public string dmDeviceName;
+            public short dmSpecVersion;
+            public short dmDriverVersion;
+            public short dmSize;
+            public short dmDriverExtra;
+            public int dmFields;
+            public int dmPositionX;
+            public int dmPositionY;
+            public int dmDisplayOrientation;
+            public int dmDisplayFixedOutput;
+            public short dmColor;
+            public short dmDuplex;
+            public short dmYResolution;
+            public short dmTTOption;
+            public short dmCollate;
+            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)]
+            public string dmFormName;
+            public short dmLogPixels;
+            public int dmBitsPerPel;
+            public int dmPelsWidth;
+            public int dmPelsHeight;
+            public int dmDisplayFlags;
+            public int dmDisplayFrequency;
+            public int dmICMMethod;
+            public int dmICMIntent;
+            public int dmMediaType;
+            public int dmDitherType;
+            public int dmReserved1;
+            public int dmReserved2;
+            public int dmPanningWidth;
+            public int dmPanningHeight;
+        }
+
+#pragma warning restore 0169, 0649
+    }
+}
