@@ -16,14 +16,15 @@
 | パス | 内容 |
 | --- | --- |
 | `CSharpSamples.sln` | ソリューション（VS2013 形式） |
-| `src/CSharpSamples` | ライブラリ本体。クラスはすべてこのフォルダ直下に置く |
+| `src/CSharpSamples` | ライブラリ本体。クラスはすべてこのフォルダ直下に置く。クラスごとのドキュメント（`クラス名.md`）も同じフォルダに置く |
 | `tests/CSharpSamples.Tests` | 単体テストと簡易テストランナー（コンソール アプリ） |
 | `scripts/Test-CompileItems.ps1` | `.cs` ファイルが csproj に登録されているかの確認 |
+| `scripts/Test-Docs.ps1` | クラスごとのドキュメントがあり、README からリンクされているかの確認 |
 | `.github/workflows/build.yml` | ビルドとテスト |
 
 ## 収録クラス
 
-名前空間はすべて `CSharpSamples` です。Windows フォームのコントロールも同じライブラリに含めています（`System.Windows.Forms` を参照）。
+名前空間はすべて `CSharpSamples` です。クラス名のリンク先に、各クラスのドキュメント（メソッドの説明と使用例）があります。Windows フォームのコントロールも同じライブラリに含めています（`System.Windows.Forms` を参照）。
 
 すべてのクラスは継承して使えます（「継承を前提にした設計」を参照）。`ExcelFile` と `OutlookClient` は、COM オブジェクトや COM の呼び出し、内部の処理（シートやフォルダの取得、メールの情報の作成など）を `protected` で公開しています。
 
@@ -31,18 +32,19 @@ Excel・Outlook を操作するクラスは COM の遅延バインディング�
 
 | クラス | 内容 |
 | --- | --- |
-| `Guard` | 引数チェック（null、空文字列、範囲） |
-| `StringUtility` | 先頭・末尾の切り出し、省略記号付きの切り詰め、行分割 |
-| `DateTimeUtility` | 月初・月末、Unix 時間との変換、満年齢 |
-| `FileUtility` | フォルダ作成、共有モードでの読み込み、一時ファイル経由の安全な保存 |
-| `CsvUtility` | CSV の 1 行の分割と組み立て |
-| `PathTypeUtility` | 文字列が URL（http・https・ftp）・ファイル・フォルダのどれに当たるかの判定。ファイルとフォルダは存在するかどうかで判定し、結果は `PathType` 列挙型で返す |
-| `ScreenUtility` | 画面（モニター）の情報の取得（モニターの数、すべてのモニター・プライマリ モニターの情報、仮想画面の範囲）と、マルチモニターでのウィンドウ配置の補助（点・範囲・フォームがあるモニターの判定、画面内に表示されるかの確認、作業領域に収める・中央に置く位置の計算）。判定や計算はモニターの一覧を引数で渡しても使える |
-| `ScreenInfo` | `ScreenUtility` で取得したモニター 1 台分の情報（デバイス名、プライマリかどうか、範囲・作業領域、解像度、色数、表示設定の画素数、リフレッシュレート） |
-| `NoWheelNumericUpDown` | マウスホイールで値が変わらない数値入力（Windows フォームのコントロール）。ホイールは親に渡すので、スクロール中に誤って値を変えない |
-| `ExcelFile` | Excel のブックの操作（作成・開く、シートの追加・削除、セルや範囲の読み書き、最終行の取得、保存、PDF 出力）。列番号と列名の変換も提供。Excel が必要 |
-| `OutlookClient` | Outlook の操作（件名でのメール検索〔部分一致・完全一致、フォルダ指定、サブフォルダを含む検索〕、メールの送信・下書き保存、添付ファイルの保存）。Outlook が必要 |
-| `OutlookMailInfo` | `OutlookClient` で取得したメールの情報（件名、差出人、受信日時、本文など） |
+| [`Guard`](src/CSharpSamples/Guard.md) | 引数チェック（null、空文字列、範囲） |
+| [`StringUtility`](src/CSharpSamples/StringUtility.md) | 先頭・末尾の切り出し、省略記号付きの切り詰め、行分割 |
+| [`DateTimeUtility`](src/CSharpSamples/DateTimeUtility.md) | 月初・月末、Unix 時間との変換、満年齢 |
+| [`FileUtility`](src/CSharpSamples/FileUtility.md) | フォルダ作成、共有モードでの読み込み、一時ファイル経由の安全な保存 |
+| [`CsvUtility`](src/CSharpSamples/CsvUtility.md) | CSV の 1 行の分割と組み立て |
+| [`PathTypeUtility`](src/CSharpSamples/PathTypeUtility.md) | 文字列が URL（http・https・ftp）・ファイル・フォルダのどれに当たるかの判定。ファイルとフォルダは存在するかどうかで判定し、結果は `PathType` 列挙型で返す |
+| [`PathType`](src/CSharpSamples/PathType.md) | `PathTypeUtility.GetPathType` の結果を表す列挙型（`None`・`Url`・`File`・`Directory`） |
+| [`ScreenUtility`](src/CSharpSamples/ScreenUtility.md) | 画面（モニター）の情報の取得（モニターの数、すべてのモニター・プライマリ モニターの情報、仮想画面の範囲）と、マルチモニターでのウィンドウ配置の補助（点・範囲・フォームがあるモニターの判定、画面内に表示されるかの確認、作業領域に収める・中央に置く位置の計算）。判定や計算はモニターの一覧を引数で渡しても使える |
+| [`ScreenInfo`](src/CSharpSamples/ScreenInfo.md) | `ScreenUtility` で取得したモニター 1 台分の情報（デバイス名、プライマリかどうか、範囲・作業領域、解像度、色数、表示設定の画素数、リフレッシュレート） |
+| [`NoWheelNumericUpDown`](src/CSharpSamples/NoWheelNumericUpDown.md) | マウスホイールで値が変わらない数値入力（Windows フォームのコントロール）。ホイールは親に渡すので、スクロール中に誤って値を変えない |
+| [`ExcelFile`](src/CSharpSamples/ExcelFile.md) | Excel のブックの操作（作成・開く、シートの追加・削除、セルや範囲の読み書き、最終行の取得、保存、PDF 出力）。列番号と列名の変換も提供。Excel が必要 |
+| [`OutlookClient`](src/CSharpSamples/OutlookClient.md) | Outlook の操作（件名でのメール検索〔部分一致・完全一致、フォルダ指定、サブフォルダを含む検索〕、メールの送信・下書き保存、添付ファイルの保存）。Outlook が必要 |
+| [`OutlookMailInfo`](src/CSharpSamples/OutlookMailInfo.md) | `OutlookClient` で取得したメールの情報（件名、差出人、受信日時、本文など） |
 
 ## 運用ルール
 
@@ -51,10 +53,23 @@ Excel・Outlook を操作するクラスは COM の遅延バインディング�
 - 旧形式の csproj なので、ファイルを追加したら `CSharpSamples.csproj` の `<Compile Include>` にも追加します。Visual Studio から追加すれば自動で登録されます。登録漏れは CI で検出します。
 - テストは `tests/CSharpSamples.Tests` に `クラス名Tests.cs` として 1 対 1 で作ります（書き方は下の「テスト」を参照）。
 - NuGet パッケージは使いません。外部のライブラリが必要な場合も、まずは標準ライブラリで実現できないか検討します。
-- 公開するメンバーには XML ドキュメントコメントを書きます（無いとビルドが警告になり、CI ではエラーになります）。
+- 公開するメンバーには XML ドキュメントコメントを書きます（無いとビルドが警告になり、CI ではエラーになります）。コメントは簡潔にし、詳しい説明はドキュメント（下の「ドキュメント」を参照）に書きます。
+- クラスごとにドキュメント（`クラス名.md`）を作り、README の「収録クラス」の表からリンクします（下の「ドキュメント」を参照）。
 - 他のクラスへの依存は最小限にし、ファイル単体でもコピーして使えるようにします。依存する場合は `Guard` など本ライブラリ内のクラスに限ります。
 - 文字コードは BOM 付き UTF-8、改行コードは CRLF です。
 - クラスは**継承して使うことを前提**に作ります（下の「継承を前提にした設計」を参照）。
+
+## ドキュメント
+
+クラスの詳しい説明はソースコードのコメントではなく、クラスごとの Markdown ファイルに書きます。
+
+| 項目 | ルール |
+| --- | --- |
+| ファイル | `.cs` ファイルと同じフォルダに、同じ名前で `.md` ファイルを作る（例: `StringUtility.cs` → `StringUtility.md`）。列挙型など、クラス以外の型のファイルも同じ |
+| 内容 | クラスの説明（何をするクラスか、前提や注意点）、メソッド・プロパティの説明（引数・戻り値の扱い、null や範囲外の場合の動作、投げる例外）、使用例。派生クラスで使える `protected` のメンバーと、継承して使う例も書く |
+| README | 「収録クラス」の表のクラス名から、ドキュメントにリンクする |
+| ソースコードのコメント | XML ドキュメントコメントは簡潔にする。`<summary>` は何をするかを 1 文で書き、`<param>`・`<returns>` も 1 文にする。`<remarks>`・`<example>`・`<exception>` は書かず、ドキュメントに書く。メソッドの中のコメントは、処理の理由を 1 行で書く |
+| 更新 | クラスやメソッドを追加・変更したら、ドキュメントと README も更新する。ドキュメントが無い場合や README のリンクが無い場合は CI（`scripts/Test-Docs.ps1`）がエラーにする |
 
 ## 継承を前提にした設計
 

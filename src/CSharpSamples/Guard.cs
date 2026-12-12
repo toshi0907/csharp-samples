@@ -8,7 +8,7 @@ namespace CSharpSamples
     public class Guard
     {
         /// <summary>
-        /// 派生クラスから呼び出される初期化処理です。このクラスは静的メソッドだけを持つため、インスタンスは作りません。
+        /// 派生クラスから呼び出される初期化処理です。
         /// </summary>
         protected Guard()
         {
@@ -19,7 +19,6 @@ namespace CSharpSamples
         /// </summary>
         /// <param name="value">検証する値。</param>
         /// <param name="paramName">引数名。</param>
-        /// <exception cref="ArgumentNullException"><paramref name="value"/> が null の場合。</exception>
         public static void NotNull(object value, string paramName)
         {
             if (value == null)
@@ -33,8 +32,6 @@ namespace CSharpSamples
         /// </summary>
         /// <param name="value">検証する文字列。</param>
         /// <param name="paramName">引数名。</param>
-        /// <exception cref="ArgumentNullException"><paramref name="value"/> が null の場合。</exception>
-        /// <exception cref="ArgumentException"><paramref name="value"/> が空文字列の場合。</exception>
         public static void NotNullOrEmpty(string value, string paramName)
         {
             NotNull(value, paramName);
@@ -49,8 +46,6 @@ namespace CSharpSamples
         /// </summary>
         /// <param name="value">検証する文字列。</param>
         /// <param name="paramName">引数名。</param>
-        /// <exception cref="ArgumentNullException"><paramref name="value"/> が null の場合。</exception>
-        /// <exception cref="ArgumentException"><paramref name="value"/> が空文字列または空白文字だけの場合。</exception>
         public static void NotNullOrWhiteSpace(string value, string paramName)
         {
             NotNull(value, paramName);
@@ -67,7 +62,6 @@ namespace CSharpSamples
         /// <param name="min">最小値。</param>
         /// <param name="max">最大値。</param>
         /// <param name="paramName">引数名。</param>
-        /// <exception cref="ArgumentOutOfRangeException"><paramref name="value"/> が範囲外の場合。</exception>
         public static void InRange(int value, int min, int max, string paramName)
         {
             if (value < min || value > max)

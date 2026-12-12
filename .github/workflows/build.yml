@@ -24,6 +24,10 @@ jobs:
         shell: powershell
         run: ./scripts/Test-CompileItems.ps1
 
+      - name: Check class documents
+        shell: powershell
+        run: ./scripts/Test-Docs.ps1
+
       # ランナーに .NET Framework 4.5 の Targeting Pack が無いため、NuGet の参照アセンブリを使う。
       # NuGet を使うのは CI のこの手順だけで、ソリューション自体は NuGet パッケージに依存しない
       - name: Install reference assemblies

@@ -12,29 +12,6 @@ namespace CSharpSamples
     /// <summary>
     /// Outlook を COM（遅延バインディング）で操作し、メールの検索・送信・添付ファイルの保存を行います。
     /// </summary>
-    /// <remarks>
-    /// Outlook がインストールされ、プロファイルが設定されている必要があります。Office の相互運用アセンブリ（PIA）は
-    /// 参照しないので、Outlook のバージョンに依存しません。<see cref="Dispose()"/> は COM オブジェクトを解放するだけで、
-    /// 利用者が使っている可能性があるため Outlook 自体は終了しません。
-    /// ウイルス対策ソフトの状態によっては、差出人のアドレスや本文の取得、メールの送信時に Outlook のセキュリティ警告が表示されます。
-    /// <para>
-    /// 継承して機能を追加したり、検索や送信の処理を差し替えたりできます。COM オブジェクトは <see cref="Application"/> と
-    /// <see cref="Session"/>、COM の呼び出しは <see cref="GetProperty"/>、<see cref="SetProperty"/>、<see cref="Invoke"/>、
-    /// <see cref="ReleaseComObject"/> で扱えます。メールの情報に項目を追加する場合は、<see cref="OutlookMailInfo"/> の派生クラスを作り、
-    /// <see cref="CreateMailInfo"/> と <see cref="ToMailInfo"/> を override します。
-    /// </para>
-    /// </remarks>
-    /// <example>
-    /// <code>
-    /// using (var outlook = new OutlookClient())
-    /// {
-    ///     foreach (OutlookMailInfo mail in outlook.SearchBySubject("請求書"))
-    ///     {
-    ///         Console.WriteLine(mail);
-    ///     }
-    /// }
-    /// </code>
-    /// </example>
     public class OutlookClient : IDisposable
     {
         /// <summary>Outlook の ProgID。</summary>
@@ -60,9 +37,8 @@ namespace CSharpSamples
         private bool disposed;
 
         /// <summary>
-        /// Outlook に接続します。Outlook が起動していなければ起動します。
+        /// Outlook に接続します。
         /// </summary>
-        /// <exception cref="InvalidOperationException">Outlook がインストールされていない場合。</exception>
         public OutlookClient()
         {
             Type type = Type.GetTypeFromProgID(ProgId);
@@ -85,12 +61,10 @@ namespace CSharpSamples
         }
 
         /// <summary>
-        /// 取得済みの Outlook の COM オブジェクトを使って初期化します。派生クラスのコンストラクターから呼び出します。
-        /// 渡した COM オブジェクトは <see cref="Dispose()"/> で解放されます。
+        /// 取得済みの Outlook の COM オブジェクトを使って初期化します。
         /// </summary>
         /// <param name="application">Outlook.Application の COM オブジェクト。</param>
         /// <param name="session">MAPI の NameSpace の COM オブジェクト。</param>
-        /// <exception cref="ArgumentNullException">引数が null の場合。</exception>
         protected OutlookClient(object application, object session)
         {
             Guard.NotNull(application, "application");
@@ -100,9 +74,8 @@ namespace CSharpSamples
         }
 
         /// <summary>
-        /// Outlook.Application の COM オブジェクトを返します。派生クラスで COM を直接操作する場合に使います。
+        /// Outlook.Application の COM オブジェクトを返します。
         /// </summary>
-        /// <exception cref="ObjectDisposedException">破棄済みの場合。</exception>
         protected object Application
         {
             get
@@ -113,9 +86,8 @@ namespace CSharpSamples
         }
 
         /// <summary>
-        /// MAPI の NameSpace の COM オブジェクトを返します。派生クラスで COM を直接操作する場合に使います。
+        /// MAPI の NameSpace の COM オブジェクトを返します。
         /// </summary>
-        /// <exception cref="ObjectDisposedException">破棄済みの場合。</exception>
         protected object Session
         {
             get
@@ -144,12 +116,9 @@ namespace CSharpSamples
 
         /// <summary>
         /// 既定の受信トレイから、件名に指定した文字列を含むメールを検索します（大文字と小文字は区別しません）。
-        /// 受信日時の新しい順に最大 <see cref="DefaultMaxCount"/> 件を返します。
         /// </summary>
         /// <param name="keyword">件名に含まれる文字列。</param>
         /// <returns>見つかったメール。</returns>
-        /// <exception cref="ArgumentNullException"><paramref name="keyword"/> が null の場合。</exception>
-        /// <exception cref="ArgumentException"><paramref name="keyword"/> が空文字列の場合。</exception>
         public virtual IList<OutlookMailInfo> SearchBySubject(string keyword)
         {
             return SearchBySubject(keyword, null, false, false, DefaultMaxCount);
@@ -157,20 +126,13 @@ namespace CSharpSamples
 
         /// <summary>
         /// 指定したフォルダから、件名でメールを検索します（大文字と小文字は区別しません）。
-        /// 受信日時の新しい順に返します。
         /// </summary>
         /// <param name="keyword">検索する文字列。</param>
-        /// <param name="folderPath">
-        /// 検索するフォルダ。null の場合は既定の受信トレイ。"\\" で始まる場合は完全なパス（例: \\user@example.com\受信トレイ\案件）、
-        /// それ以外は既定の受信トレイからの相対パス（例: 案件\2024）として扱います。
-        /// </param>
+        /// <param name="folderPath">検索するフォルダ。</param>
         /// <param name="includeSubFolders">サブフォルダも検索する場合は true。</param>
-        /// <param name="exactMatch">件名が完全に一致するメールだけを返す場合は true。false の場合は部分一致です。</param>
+        /// <param name="exactMatch">件名が完全に一致するメールだけを返す場合は true。</param>
         /// <param name="maxCount">取得する最大件数（1 以上）。</param>
         /// <returns>見つかったメール。</returns>
-        /// <exception cref="ArgumentNullException"><paramref name="keyword"/> が null の場合。</exception>
-        /// <exception cref="ArgumentException"><paramref name="keyword"/> が空文字列の場合、またはフォルダが見つからない場合。</exception>
-        /// <exception cref="ArgumentOutOfRangeException"><paramref name="maxCount"/> が 1 未満の場合。</exception>
         public virtual IList<OutlookMailInfo> SearchBySubject(string keyword, string folderPath, bool includeSubFolders, bool exactMatch, int maxCount)
         {
             Guard.NotNullOrEmpty(keyword, "keyword");
@@ -202,11 +164,9 @@ namespace CSharpSamples
         /// <summary>
         /// メールを送信します。
         /// </summary>
-        /// <param name="to">宛先。複数の場合は ";" で区切ります。</param>
+        /// <param name="to">宛先。</param>
         /// <param name="subject">件名。</param>
         /// <param name="body">本文（テキスト形式）。</param>
-        /// <exception cref="ArgumentNullException">引数が null の場合。</exception>
-        /// <exception cref="ArgumentException"><paramref name="to"/> が空文字列の場合。</exception>
         public virtual void SendMail(string to, string subject, string body)
         {
             SendMail(to, null, subject, body, null);
@@ -215,14 +175,11 @@ namespace CSharpSamples
         /// <summary>
         /// CC と添付ファイルを指定してメールを送信します。
         /// </summary>
-        /// <param name="to">宛先。複数の場合は ";" で区切ります。</param>
-        /// <param name="cc">CC。不要な場合は null または空文字列。</param>
+        /// <param name="to">宛先。</param>
+        /// <param name="cc">CC。</param>
         /// <param name="subject">件名。</param>
         /// <param name="body">本文（テキスト形式）。</param>
-        /// <param name="attachmentPaths">添付するファイルのパス。不要な場合は null。</param>
-        /// <exception cref="ArgumentNullException"><paramref name="to"/>、<paramref name="subject"/>、<paramref name="body"/> が null の場合。</exception>
-        /// <exception cref="ArgumentException"><paramref name="to"/> が空文字列の場合。</exception>
-        /// <exception cref="FileNotFoundException">添付するファイルが無い場合。</exception>
+        /// <param name="attachmentPaths">添付するファイルのパス。</param>
         public virtual void SendMail(string to, string cc, string subject, string body, IEnumerable<string> attachmentPaths)
         {
             object mail = CreateMail(to, cc, subject, body, attachmentPaths);
@@ -239,15 +196,12 @@ namespace CSharpSamples
         /// <summary>
         /// メールを送信せずに下書きフォルダに保存します。
         /// </summary>
-        /// <param name="to">宛先。複数の場合は ";" で区切ります。</param>
-        /// <param name="cc">CC。不要な場合は null または空文字列。</param>
+        /// <param name="to">宛先。</param>
+        /// <param name="cc">CC。</param>
         /// <param name="subject">件名。</param>
         /// <param name="body">本文（テキスト形式）。</param>
-        /// <param name="attachmentPaths">添付するファイルのパス。不要な場合は null。</param>
+        /// <param name="attachmentPaths">添付するファイルのパス。</param>
         /// <returns>保存した下書きの EntryID。</returns>
-        /// <exception cref="ArgumentNullException"><paramref name="to"/>、<paramref name="subject"/>、<paramref name="body"/> が null の場合。</exception>
-        /// <exception cref="ArgumentException"><paramref name="to"/> が空文字列の場合。</exception>
-        /// <exception cref="FileNotFoundException">添付するファイルが無い場合。</exception>
         public virtual string SaveDraft(string to, string cc, string subject, string body, IEnumerable<string> attachmentPaths)
         {
             object mail = CreateMail(to, cc, subject, body, attachmentPaths);
@@ -263,13 +217,11 @@ namespace CSharpSamples
         }
 
         /// <summary>
-        /// メールの添付ファイルをフォルダに保存します。フォルダが無ければ作成します。
-        /// 同じ名前のファイルがある場合は "名前 (2).拡張子" のように番号を付けて保存します。
+        /// メールの添付ファイルをフォルダに保存します。
         /// </summary>
         /// <param name="mail"><see cref="SearchBySubject(string)"/> などで取得したメール。</param>
         /// <param name="directory">保存先のフォルダ。</param>
         /// <returns>保存したファイルのフルパス。</returns>
-        /// <exception cref="ArgumentNullException">引数が null の場合。</exception>
         public virtual IList<string> SaveAttachments(OutlookMailInfo mail, string directory)
         {
             Guard.NotNull(mail, "mail");
@@ -313,7 +265,7 @@ namespace CSharpSamples
         }
 
         /// <summary>
-        /// COM オブジェクトを解放します。Outlook 自体は終了しません。
+        /// COM オブジェクトを解放します。
         /// </summary>
         public void Dispose()
         {
@@ -322,8 +274,7 @@ namespace CSharpSamples
         }
 
         /// <summary>
-        /// COM オブジェクトを解放します。Outlook 自体は終了しません。派生クラスで解放処理を追加する場合は override し、
-        /// 最後に基底クラスのこのメソッドを呼びます。
+        /// COM オブジェクトを解放します。
         /// </summary>
         /// <param name="disposing"><see cref="Dispose()"/> から呼ばれた場合は true、ファイナライザーから呼ばれた場合は false。</param>
         protected virtual void Dispose(bool disposing)
@@ -352,12 +303,6 @@ namespace CSharpSamples
         /// <param name="keyword">検索する文字列。</param>
         /// <param name="exactMatch">完全一致の場合は true、部分一致の場合は false。</param>
         /// <returns>フィルター文字列（例: @SQL="urn:schemas:httpmail:subject" LIKE '%請求書%'）。</returns>
-        /// <remarks>
-        /// DASL では "%" をエスケープできないため、<paramref name="keyword"/> に "%" が含まれると余分なメールも一致します。
-        /// 結果は <see cref="SubjectMatches"/> で確認し直してください（<see cref="SearchBySubject(string)"/> は確認し直しています）。
-        /// </remarks>
-        /// <exception cref="ArgumentNullException"><paramref name="keyword"/> が null の場合。</exception>
-        /// <exception cref="ArgumentException"><paramref name="keyword"/> が空文字列の場合。</exception>
         public static string BuildSubjectFilter(string keyword, bool exactMatch)
         {
             Guard.NotNullOrEmpty(keyword, "keyword");
@@ -373,12 +318,10 @@ namespace CSharpSamples
         /// <summary>
         /// 件名が検索条件に一致するかどうかを判定します（大文字と小文字は区別しません）。
         /// </summary>
-        /// <param name="subject">件名。null は空文字列として扱います。</param>
+        /// <param name="subject">件名。</param>
         /// <param name="keyword">検索する文字列。</param>
         /// <param name="exactMatch">完全一致の場合は true、部分一致の場合は false。</param>
         /// <returns>一致する場合は true。</returns>
-        /// <exception cref="ArgumentNullException"><paramref name="keyword"/> が null の場合。</exception>
-        /// <exception cref="ArgumentException"><paramref name="keyword"/> が空文字列の場合。</exception>
         public static bool SubjectMatches(string subject, string keyword, bool exactMatch)
         {
             Guard.NotNullOrEmpty(keyword, "keyword");
@@ -393,11 +336,9 @@ namespace CSharpSamples
 
         /// <summary>
         /// Outlook のフォルダ パスをフォルダ名の配列に分割します。
-        /// 例: "\\user@example.com\受信トレイ\案件" → { "user@example.com", "受信トレイ", "案件" }。
         /// </summary>
         /// <param name="folderPath">フォルダのパス。</param>
-        /// <returns>フォルダ名の配列。空の要素は含みません。</returns>
-        /// <exception cref="ArgumentNullException"><paramref name="folderPath"/> が null の場合。</exception>
+        /// <returns>フォルダ名の配列。</returns>
         public static string[] SplitFolderPath(string folderPath)
         {
             Guard.NotNull(folderPath, "folderPath");
@@ -511,7 +452,6 @@ namespace CSharpSamples
 
         /// <summary>
         /// <see cref="ToMailInfo"/> で値を設定する、空のメールの情報を作成します。
-        /// <see cref="OutlookMailInfo"/> の派生クラスを使う場合に override します。
         /// </summary>
         /// <returns>空のメールの情報。</returns>
         protected virtual OutlookMailInfo CreateMailInfo()
@@ -520,8 +460,7 @@ namespace CSharpSamples
         }
 
         /// <summary>
-        /// MailItem の COM オブジェクトからメールの情報を作成します。取得する項目を増やす場合は override し、
-        /// 基底クラスのこのメソッドの戻り値に値を追加します。
+        /// MailItem の COM オブジェクトからメールの情報を作成します。
         /// </summary>
         /// <param name="item">MailItem の COM オブジェクト。</param>
         /// <param name="subject">件名（取得済みの値）。</param>
@@ -556,7 +495,7 @@ namespace CSharpSamples
         }
 
         /// <summary>
-        /// 差出人のメール アドレスを取得します。Exchange のユーザーの場合は、取得できれば SMTP アドレスを返します。
+        /// 差出人のメール アドレスを取得します。
         /// </summary>
         /// <param name="item">MailItem の COM オブジェクト。</param>
         /// <returns>差出人のメール アドレス。</returns>
@@ -601,17 +540,14 @@ namespace CSharpSamples
         }
 
         /// <summary>
-        /// 宛先、件名、本文、添付ファイルを設定した MailItem を作成します。送信も保存もしません。
+        /// 宛先、件名、本文、添付ファイルを設定した MailItem を作成します。
         /// </summary>
-        /// <param name="to">宛先。複数の場合は ";" で区切ります。</param>
-        /// <param name="cc">CC。不要な場合は null または空文字列。</param>
+        /// <param name="to">宛先。</param>
+        /// <param name="cc">CC。</param>
         /// <param name="subject">件名。</param>
         /// <param name="body">本文（テキスト形式）。</param>
-        /// <param name="attachmentPaths">添付するファイルのパス。不要な場合は null。</param>
-        /// <returns>MailItem の COM オブジェクト。使い終わったら <see cref="ReleaseComObject"/> で解放します。</returns>
-        /// <exception cref="ArgumentNullException"><paramref name="to"/>、<paramref name="subject"/>、<paramref name="body"/> が null の場合。</exception>
-        /// <exception cref="ArgumentException"><paramref name="to"/> が空文字列の場合。</exception>
-        /// <exception cref="FileNotFoundException">添付するファイルが無い場合。</exception>
+        /// <param name="attachmentPaths">添付するファイルのパス。</param>
+        /// <returns>MailItem の COM オブジェクト。</returns>
         protected virtual object CreateMail(string to, string cc, string subject, string body, IEnumerable<string> attachmentPaths)
         {
             Guard.NotNullOrEmpty(to, "to");
@@ -676,11 +612,8 @@ namespace CSharpSamples
         /// <summary>
         /// フォルダのパスから Folder の COM オブジェクトを取得します。
         /// </summary>
-        /// <param name="folderPath">
-        /// フォルダのパス。null の場合は既定の受信トレイ。"\\" で始まる場合は完全なパス、それ以外は既定の受信トレイからの相対パスです。
-        /// </param>
-        /// <returns>Folder の COM オブジェクト。使い終わったら <see cref="ReleaseComObject"/> で解放します。</returns>
-        /// <exception cref="ArgumentException">フォルダが見つからない場合。</exception>
+        /// <param name="folderPath">フォルダのパス。</param>
+        /// <returns>Folder の COM オブジェクト。</returns>
         protected virtual object GetFolder(string folderPath)
         {
             if (folderPath == null)
@@ -732,8 +665,7 @@ namespace CSharpSamples
         /// <param name="parent">親の Folder または NameSpace の COM オブジェクト。</param>
         /// <param name="name">探すフォルダの名前。</param>
         /// <param name="folderPath">例外のメッセージに使うフォルダのパス。</param>
-        /// <returns>Folder の COM オブジェクト。使い終わったら <see cref="ReleaseComObject"/> で解放します。</returns>
-        /// <exception cref="ArgumentException">フォルダが見つからない場合。</exception>
+        /// <returns>Folder の COM オブジェクト。</returns>
         protected virtual object FindChildFolder(object parent, string name, string folderPath)
         {
             object folders = GetProperty(parent, "Folders");
@@ -763,7 +695,7 @@ namespace CSharpSamples
         /// メールの情報（EntryID と StoreID）から MailItem の COM オブジェクトを取得します。
         /// </summary>
         /// <param name="mail">メールの情報。</param>
-        /// <returns>MailItem の COM オブジェクト。使い終わったら <see cref="ReleaseComObject"/> で解放します。</returns>
+        /// <returns>MailItem の COM オブジェクト。</returns>
         protected virtual object GetItem(OutlookMailInfo mail)
         {
             if (string.IsNullOrEmpty(mail.StoreId))
@@ -775,7 +707,7 @@ namespace CSharpSamples
         }
 
         /// <summary>
-        /// ファイル名に使えない文字を "_" に置き換えます。空の場合は "attachment" を返します。
+        /// ファイル名に使えない文字を "_" に置き換えます。
         /// </summary>
         /// <param name="fileName">ファイル名。</param>
         /// <returns>ファイル名として使える文字列。</returns>
@@ -845,7 +777,7 @@ namespace CSharpSamples
         }
 
         /// <summary>
-        /// COM オブジェクトのメソッドを呼び出します。COM 側で発生した例外はそのまま投げ直します。
+        /// COM オブジェクトのメソッドを呼び出します。
         /// </summary>
         /// <param name="target">COM オブジェクト。</param>
         /// <param name="name">メソッド名。</param>
@@ -871,7 +803,7 @@ namespace CSharpSamples
         }
 
         /// <summary>
-        /// COM オブジェクトを解放します。null や COM オブジェクトでない場合は何もしません。
+        /// COM オブジェクトを解放します。
         /// </summary>
         /// <param name="comObject">解放するオブジェクト。</param>
         protected static void ReleaseComObject(object comObject)
@@ -885,7 +817,6 @@ namespace CSharpSamples
         /// <summary>
         /// 破棄済みの場合に例外を投げます。
         /// </summary>
-        /// <exception cref="ObjectDisposedException">破棄済みの場合。</exception>
         protected void ThrowIfDisposed()
         {
             if (disposed)

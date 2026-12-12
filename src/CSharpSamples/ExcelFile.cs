@@ -11,28 +11,7 @@ namespace CSharpSamples
 {
     /// <summary>
     /// Excel のブックを COM（遅延バインディング）で操作します。
-    /// 1 つのインスタンスが 1 つの Excel プロセスと 1 つのブックを持ちます。
     /// </summary>
-    /// <remarks>
-    /// Excel がインストールされている必要があります。Office の相互運用アセンブリ（PIA）は参照しないので、
-    /// Excel のバージョンに依存しません。使い終わったら必ず <see cref="Dispose()"/> を呼んでください
-    /// （呼ばないと Excel のプロセスが残ります）。保存していない変更は <see cref="Dispose()"/> で破棄されます。
-    /// STA スレッドから使うことを推奨します。
-    /// <para>
-    /// 継承して機能を追加できます。派生クラスのインスタンスは <see cref="Create{T}(Func{object, object, T})"/> または
-    /// <see cref="Open{T}(string, bool, Func{object, object, T})"/> で作成します。COM オブジェクトは <see cref="Application"/> と
-    /// <see cref="Workbook"/>、COM の呼び出しは <see cref="GetProperty"/>、<see cref="SetProperty"/>、<see cref="Invoke"/>、
-    /// <see cref="ReleaseComObject"/> で扱えます。
-    /// </para>
-    /// </remarks>
-    /// <example>
-    /// <code>
-    /// using (var excel = ExcelFile.Open(@"C:\data\input.xlsx", true))
-    /// {
-    ///     object[,] values = excel.GetUsedRangeValues("Sheet1");
-    /// }
-    /// </code>
-    /// </example>
     public class ExcelFile : IDisposable
     {
         /// <summary>Excel の ProgID。</summary>
@@ -65,11 +44,9 @@ namespace CSharpSamples
 
         /// <summary>
         /// Excel のアプリケーションとブックの COM オブジェクトを受け取って初期化します。
-        /// 派生クラスのコンストラクターから呼び出します。
         /// </summary>
-        /// <param name="application">Excel.Application の COM オブジェクト。破棄時に Excel を終了します。</param>
-        /// <param name="workbook">Workbook の COM オブジェクト。破棄時に保存せずに閉じます。</param>
-        /// <exception cref="ArgumentNullException">引数が null の場合。</exception>
+        /// <param name="application">Excel.Application の COM オブジェクト。</param>
+        /// <param name="workbook">Workbook の COM オブジェクト。</param>
         protected ExcelFile(object application, object workbook)
         {
             Guard.NotNull(application, "application");
@@ -88,10 +65,9 @@ namespace CSharpSamples
         }
 
         /// <summary>
-        /// 新しい空のブックを作成します。保存するには <see cref="SaveAs"/> を呼びます。
+        /// 新しい空のブックを作成します。
         /// </summary>
         /// <returns>作成したブック。</returns>
-        /// <exception cref="InvalidOperationException">Excel がインストールされていない場合。</exception>
         public static ExcelFile Create()
         {
             return Create((app, book) => new ExcelFile(app, book));
@@ -100,22 +76,17 @@ namespace CSharpSamples
         /// <summary>
         /// 既存のブックを開きます。
         /// </summary>
-        /// <param name="path">ブックのパス。相対パスはカレント ディレクトリを基準にします。</param>
+        /// <param name="path">ブックのパス。</param>
         /// <param name="readOnly">読み取り専用で開く場合は true。</param>
         /// <returns>開いたブック。</returns>
-        /// <exception cref="ArgumentNullException"><paramref name="path"/> が null の場合。</exception>
-        /// <exception cref="ArgumentException"><paramref name="path"/> が空文字列の場合。</exception>
-        /// <exception cref="FileNotFoundException">ファイルが無い場合。</exception>
-        /// <exception cref="InvalidOperationException">Excel がインストールされていない場合。</exception>
         public static ExcelFile Open(string path, bool readOnly)
         {
             return Open(path, readOnly, (app, book) => new ExcelFile(app, book));
         }
 
         /// <summary>
-        /// Excel のアプリケーションとブックの COM オブジェクトを返します。派生クラスで COM を直接操作する場合に使います。
+        /// Excel.Application の COM オブジェクトを返します。
         /// </summary>
-        /// <exception cref="ObjectDisposedException">破棄済みの場合。</exception>
         protected object Application
         {
             get
@@ -126,9 +97,8 @@ namespace CSharpSamples
         }
 
         /// <summary>
-        /// ブック（Workbook）の COM オブジェクトを返します。派生クラスで COM を直接操作する場合に使います。
+        /// ブック（Workbook）の COM オブジェクトを返します。
         /// </summary>
-        /// <exception cref="ObjectDisposedException">破棄済みの場合。</exception>
         protected object Workbook
         {
             get
@@ -148,13 +118,10 @@ namespace CSharpSamples
 
         /// <summary>
         /// 新しい空のブックを作成し、<paramref name="factory"/> で作ったインスタンスを返します。
-        /// 派生クラスのインスタンスを作る場合に使います。
         /// </summary>
         /// <typeparam name="T">作成するクラス。</typeparam>
         /// <param name="factory">Excel.Application と Workbook の COM オブジェクトからインスタンスを作る処理。</param>
         /// <returns>作成したブック。</returns>
-        /// <exception cref="ArgumentNullException"><paramref name="factory"/> が null の場合。</exception>
-        /// <exception cref="InvalidOperationException">Excel がインストールされていない場合、または <paramref name="factory"/> が null を返した場合。</exception>
         protected static T Create<T>(Func<object, object, T> factory) where T : ExcelFile
         {
             Guard.NotNull(factory, "factory");
@@ -181,17 +148,12 @@ namespace CSharpSamples
 
         /// <summary>
         /// 既存のブックを開き、<paramref name="factory"/> で作ったインスタンスを返します。
-        /// 派生クラスのインスタンスを作る場合に使います。
         /// </summary>
         /// <typeparam name="T">作成するクラス。</typeparam>
-        /// <param name="path">ブックのパス。相対パスはカレント ディレクトリを基準にします。</param>
+        /// <param name="path">ブックのパス。</param>
         /// <param name="readOnly">読み取り専用で開く場合は true。</param>
         /// <param name="factory">Excel.Application と Workbook の COM オブジェクトからインスタンスを作る処理。</param>
         /// <returns>開いたブック。</returns>
-        /// <exception cref="ArgumentNullException"><paramref name="path"/> または <paramref name="factory"/> が null の場合。</exception>
-        /// <exception cref="ArgumentException"><paramref name="path"/> が空文字列の場合。</exception>
-        /// <exception cref="FileNotFoundException">ファイルが無い場合。</exception>
-        /// <exception cref="InvalidOperationException">Excel がインストールされていない場合、または <paramref name="factory"/> が null を返した場合。</exception>
         protected static T Open<T>(string path, bool readOnly, Func<object, object, T> factory) where T : ExcelFile
         {
             Guard.NotNullOrEmpty(path, "path");
@@ -226,8 +188,7 @@ namespace CSharpSamples
         }
 
         /// <summary>
-        /// Excel のウィンドウを表示するかどうかを取得または設定します。既定は false です。
-        /// デバッグ時に動作を確認したい場合などに使います。
+        /// Excel のウィンドウを表示するかどうかを取得または設定します。
         /// </summary>
         public virtual bool Visible
         {
@@ -246,7 +207,7 @@ namespace CSharpSamples
         }
 
         /// <summary>
-        /// ブックのフルパスを取得します。一度も保存していないブックの場合はブック名だけを返します。
+        /// ブックのフルパスを取得します。
         /// </summary>
         public virtual string FullName
         {
@@ -295,7 +256,6 @@ namespace CSharpSamples
         /// </summary>
         /// <param name="sheetName">ワークシート名。</param>
         /// <returns>ある場合は true。</returns>
-        /// <exception cref="ArgumentNullException"><paramref name="sheetName"/> が null の場合。</exception>
         public virtual bool SheetExists(string sheetName)
         {
             Guard.NotNullOrEmpty(sheetName, "sheetName");
@@ -314,8 +274,6 @@ namespace CSharpSamples
         /// ワークシートを末尾に追加します。
         /// </summary>
         /// <param name="sheetName">追加するワークシートの名前。</param>
-        /// <exception cref="ArgumentNullException"><paramref name="sheetName"/> が null の場合。</exception>
-        /// <exception cref="ArgumentException">同じ名前のワークシートが既にある場合。</exception>
         public virtual void AddSheet(string sheetName)
         {
             Guard.NotNullOrEmpty(sheetName, "sheetName");
@@ -344,11 +302,9 @@ namespace CSharpSamples
         }
 
         /// <summary>
-        /// ワークシートを削除します。確認のダイアログは表示しません。
+        /// ワークシートを削除します。
         /// </summary>
         /// <param name="sheetName">削除するワークシートの名前。</param>
-        /// <exception cref="ArgumentNullException"><paramref name="sheetName"/> が null の場合。</exception>
-        /// <exception cref="ArgumentException">ワークシートが無い場合。</exception>
         public virtual void DeleteSheet(string sheetName)
         {
             object sheet = GetSheet(sheetName);
@@ -368,10 +324,7 @@ namespace CSharpSamples
         /// <param name="sheetName">ワークシート名。</param>
         /// <param name="row">行番号（1 から）。</param>
         /// <param name="column">列番号（1 から）。</param>
-        /// <returns>セルの値。空のセルは null。日付は <see cref="DateTime"/>、数値は <see cref="double"/>（通貨の書式の場合は <see cref="decimal"/>）になります。</returns>
-        /// <exception cref="ArgumentNullException"><paramref name="sheetName"/> が null の場合。</exception>
-        /// <exception cref="ArgumentException">ワークシートが無い場合。</exception>
-        /// <exception cref="ArgumentOutOfRangeException">行番号または列番号が範囲外の場合。</exception>
+        /// <returns>セルの値。</returns>
         public virtual object GetValue(string sheetName, int row, int column)
         {
             object cell = GetCell(sheetName, row, column);
@@ -392,9 +345,6 @@ namespace CSharpSamples
         /// <param name="row">行番号（1 から）。</param>
         /// <param name="column">列番号（1 から）。</param>
         /// <returns>表示されている文字列。</returns>
-        /// <exception cref="ArgumentNullException"><paramref name="sheetName"/> が null の場合。</exception>
-        /// <exception cref="ArgumentException">ワークシートが無い場合。</exception>
-        /// <exception cref="ArgumentOutOfRangeException">行番号または列番号が範囲外の場合。</exception>
         public virtual string GetText(string sheetName, int row, int column)
         {
             object cell = GetCell(sheetName, row, column);
@@ -410,15 +360,12 @@ namespace CSharpSamples
         }
 
         /// <summary>
-        /// セルに値を設定します。"=" で始まる文字列は数式として扱われます。
+        /// セルに値を設定します。
         /// </summary>
         /// <param name="sheetName">ワークシート名。</param>
         /// <param name="row">行番号（1 から）。</param>
         /// <param name="column">列番号（1 から）。</param>
-        /// <param name="value">設定する値。null の場合はセルを空にします。</param>
-        /// <exception cref="ArgumentNullException"><paramref name="sheetName"/> が null の場合。</exception>
-        /// <exception cref="ArgumentException">ワークシートが無い場合。</exception>
-        /// <exception cref="ArgumentOutOfRangeException">行番号または列番号が範囲外の場合。</exception>
+        /// <param name="value">設定する値。</param>
         public virtual void SetValue(string sheetName, int row, int column, object value)
         {
             object cell = GetCell(sheetName, row, column);
@@ -433,13 +380,11 @@ namespace CSharpSamples
         }
 
         /// <summary>
-        /// 範囲の値をまとめて取得します。セルを 1 つずつ読むより高速です。
+        /// 範囲の値をまとめて取得します。
         /// </summary>
         /// <param name="sheetName">ワークシート名。</param>
         /// <param name="address">範囲のアドレス（例: "A1:C10"）。</param>
-        /// <returns>値の 2 次元配列。添字は 0 から始まり、[行, 列] の順です。</returns>
-        /// <exception cref="ArgumentNullException">引数が null の場合。</exception>
-        /// <exception cref="ArgumentException">ワークシートが無い場合。</exception>
+        /// <returns>値の 2 次元配列。</returns>
         public virtual object[,] GetValues(string sheetName, string address)
         {
             Guard.NotNullOrEmpty(address, "address");
@@ -461,10 +406,7 @@ namespace CSharpSamples
         /// 使用されている範囲（UsedRange）の値をまとめて取得します。
         /// </summary>
         /// <param name="sheetName">ワークシート名。</param>
-        /// <returns>値の 2 次元配列。添字は 0 から始まり、[行, 列] の順です。シートが空の場合は 1 行 1 列で値は null です。</returns>
-        /// <remarks>UsedRange は A1 から始まるとは限りません。開始位置は <see cref="GetUsedRangeAddress"/> で確認できます。</remarks>
-        /// <exception cref="ArgumentNullException"><paramref name="sheetName"/> が null の場合。</exception>
-        /// <exception cref="ArgumentException">ワークシートが無い場合。</exception>
+        /// <returns>値の 2 次元配列。</returns>
         public virtual object[,] GetUsedRangeValues(string sheetName)
         {
             object sheet = GetSheet(sheetName);
@@ -486,8 +428,6 @@ namespace CSharpSamples
         /// </summary>
         /// <param name="sheetName">ワークシート名。</param>
         /// <returns>範囲のアドレス。</returns>
-        /// <exception cref="ArgumentNullException"><paramref name="sheetName"/> が null の場合。</exception>
-        /// <exception cref="ArgumentException">ワークシートが無い場合。</exception>
         public virtual string GetUsedRangeAddress(string sheetName)
         {
             object sheet = GetSheet(sheetName);
@@ -507,15 +447,12 @@ namespace CSharpSamples
         }
 
         /// <summary>
-        /// 2 次元配列の値を、指定したセルを左上としてまとめて書き込みます。セルを 1 つずつ書くより高速です。
+        /// 2 次元配列の値を、指定したセルを左上としてまとめて書き込みます。
         /// </summary>
         /// <param name="sheetName">ワークシート名。</param>
         /// <param name="startRow">書き込みを始める行番号（1 から）。</param>
         /// <param name="startColumn">書き込みを始める列番号（1 から）。</param>
-        /// <param name="values">書き込む値。[行, 列] の順です。</param>
-        /// <exception cref="ArgumentNullException">引数が null の場合。</exception>
-        /// <exception cref="ArgumentException">ワークシートが無い場合、または <paramref name="values"/> が空の場合。</exception>
-        /// <exception cref="ArgumentOutOfRangeException">書き込む範囲がシートの範囲外になる場合。</exception>
+        /// <param name="values">書き込む値。</param>
         public virtual void SetValues(string sheetName, int startRow, int startColumn, object[,] values)
         {
             Guard.NotNull(values, "values");
@@ -550,10 +487,7 @@ namespace CSharpSamples
         /// </summary>
         /// <param name="sheetName">ワークシート名。</param>
         /// <param name="column">列番号（1 から）。</param>
-        /// <returns>最後の行番号。列が空の場合は 0。</returns>
-        /// <exception cref="ArgumentNullException"><paramref name="sheetName"/> が null の場合。</exception>
-        /// <exception cref="ArgumentException">ワークシートが無い場合。</exception>
-        /// <exception cref="ArgumentOutOfRangeException">列番号が範囲外の場合。</exception>
+        /// <returns>最後の行番号。</returns>
         public virtual int GetLastRow(string sheetName, int column)
         {
             Guard.InRange(column, 1, MaxColumnNumber, "column");
@@ -591,8 +525,6 @@ namespace CSharpSamples
         /// 使用されている範囲の列の幅を内容に合わせて自動調整します。
         /// </summary>
         /// <param name="sheetName">ワークシート名。</param>
-        /// <exception cref="ArgumentNullException"><paramref name="sheetName"/> が null の場合。</exception>
-        /// <exception cref="ArgumentException">ワークシートが無い場合。</exception>
         public virtual void AutoFitColumns(string sheetName)
         {
             object sheet = GetSheet(sheetName);
@@ -615,7 +547,6 @@ namespace CSharpSamples
         /// <summary>
         /// ブックを上書き保存します。
         /// </summary>
-        /// <exception cref="InvalidOperationException">一度も保存していない新しいブックの場合。</exception>
         public virtual void Save()
         {
             ThrowIfDisposed();
@@ -628,13 +559,9 @@ namespace CSharpSamples
         }
 
         /// <summary>
-        /// ブックに名前を付けて保存します。ファイル形式は拡張子（.xlsx、.xlsm、.xls、.csv）から決めます。
-        /// 同じ名前のファイルがある場合は確認せずに上書きします。フォルダが無ければ作成します。
+        /// ブックに名前を付けて保存します。
         /// </summary>
         /// <param name="path">保存先のパス。</param>
-        /// <remarks>.csv で保存した場合、保存されるのは作業中のシートだけです。</remarks>
-        /// <exception cref="ArgumentNullException"><paramref name="path"/> が null の場合。</exception>
-        /// <exception cref="NotSupportedException">対応していない拡張子の場合。</exception>
         public virtual void SaveAs(string path)
         {
             Guard.NotNullOrEmpty(path, "path");
@@ -648,10 +575,9 @@ namespace CSharpSamples
         }
 
         /// <summary>
-        /// ブック全体を PDF に出力します。フォルダが無ければ作成します。
+        /// ブック全体を PDF に出力します。
         /// </summary>
         /// <param name="path">出力先のパス。</param>
-        /// <exception cref="ArgumentNullException"><paramref name="path"/> が null の場合。</exception>
         public virtual void ExportPdf(string path)
         {
             Guard.NotNullOrEmpty(path, "path");
@@ -673,8 +599,7 @@ namespace CSharpSamples
         }
 
         /// <summary>
-        /// ブックを保存せずに閉じ、Excel を終了します。派生クラスで解放処理を追加する場合は override し、
-        /// 最後に基底クラスのこのメソッドを呼びます。
+        /// ブックを保存せずに閉じ、Excel を終了します。
         /// </summary>
         /// <param name="disposing"><see cref="Dispose()"/> から呼ばれた場合は true、ファイナライザーから呼ばれた場合は false。</param>
         protected virtual void Dispose(bool disposing)
@@ -714,7 +639,6 @@ namespace CSharpSamples
         /// </summary>
         /// <param name="columnNumber">列番号（1 から <see cref="MaxColumnNumber"/> まで）。</param>
         /// <returns>列名。</returns>
-        /// <exception cref="ArgumentOutOfRangeException">列番号が範囲外の場合。</exception>
         public static string ColumnNumberToName(int columnNumber)
         {
             Guard.InRange(columnNumber, 1, MaxColumnNumber, "columnNumber");
@@ -731,12 +655,10 @@ namespace CSharpSamples
         }
 
         /// <summary>
-        /// 列名を列番号に変換します（例: "A" → 1、"aa" → 27）。大文字と小文字は区別しません。
+        /// 列名を列番号に変換します（例: "A" → 1、"aa" → 27）。
         /// </summary>
         /// <param name="columnName">列名。</param>
         /// <returns>列番号。</returns>
-        /// <exception cref="ArgumentNullException"><paramref name="columnName"/> が null の場合。</exception>
-        /// <exception cref="ArgumentException">英字以外を含む場合、または Excel の最大列を超える場合。</exception>
         public static int ColumnNameToNumber(string columnName)
         {
             Guard.NotNullOrEmpty(columnName, "columnName");
@@ -764,7 +686,6 @@ namespace CSharpSamples
         /// <param name="row">行番号（1 から）。</param>
         /// <param name="column">列番号（1 から <see cref="MaxColumnNumber"/> まで）。</param>
         /// <returns>セル アドレス。</returns>
-        /// <exception cref="ArgumentOutOfRangeException">行番号または列番号が範囲外の場合。</exception>
         public static string ToAddress(int row, int column)
         {
             Guard.InRange(row, 1, int.MaxValue, "row");
@@ -773,11 +694,9 @@ namespace CSharpSamples
 
         /// <summary>
         /// Excel から取得した範囲の値を、添字が 0 から始まる 2 次元配列に変換します。
-        /// 1 つのセルの値（配列でない値）は 1 行 1 列の配列にします。
         /// </summary>
         /// <param name="value">Excel の Range.Value で取得した値。</param>
         /// <returns>添字が 0 から始まる 2 次元配列。</returns>
-        /// <exception cref="ArgumentException">2 次元以外の配列の場合。</exception>
         public static object[,] ToZeroBasedArray(object value)
         {
             var source = value as Array;
@@ -814,8 +733,6 @@ namespace CSharpSamples
         /// </summary>
         /// <param name="path">保存先のパス。</param>
         /// <returns>XlFileFormat の値（.xlsx は 51、.xlsm は 52、.xls は 56、.csv は 6）。</returns>
-        /// <exception cref="ArgumentNullException"><paramref name="path"/> が null の場合。</exception>
-        /// <exception cref="NotSupportedException">対応していない拡張子の場合。</exception>
         public static int GetFileFormat(string path)
         {
             Guard.NotNullOrEmpty(path, "path");
@@ -839,7 +756,6 @@ namespace CSharpSamples
         /// Excel を非表示で起動し、警告と画面の更新を止めた状態の Excel.Application の COM オブジェクトを返します。
         /// </summary>
         /// <returns>Excel.Application の COM オブジェクト。</returns>
-        /// <exception cref="InvalidOperationException">Excel がインストールされていない場合。</exception>
         protected static object StartApplication()
         {
             Type type = Type.GetTypeFromProgID(ProgId);
@@ -865,9 +781,9 @@ namespace CSharpSamples
         }
 
         /// <summary>
-        /// Excel を終了し、COM オブジェクトを解放します。既に終了している場合は何もしません。
+        /// Excel を終了し、COM オブジェクトを解放します。
         /// </summary>
-        /// <param name="app">Excel.Application の COM オブジェクト。null の場合は何もしません。</param>
+        /// <param name="app">Excel.Application の COM オブジェクト。</param>
         protected static void QuitApplication(object app)
         {
             if (app == null)
@@ -914,12 +830,12 @@ namespace CSharpSamples
         }
 
         /// <summary>
-        /// ワークシートのセル（Range）の COM オブジェクトを取得します。範囲は確認しません。
+        /// ワークシートのセル（Range）の COM オブジェクトを取得します。
         /// </summary>
         /// <param name="sheet">Worksheet の COM オブジェクト。</param>
         /// <param name="row">行番号（1 から）。</param>
         /// <param name="column">列番号（1 から）。</param>
-        /// <returns>セルの COM オブジェクト。使い終わったら <see cref="ReleaseComObject"/> で解放します。</returns>
+        /// <returns>セルの COM オブジェクト。</returns>
         protected static object GetCellOf(object sheet, int row, int column)
         {
             object cells = GetProperty(sheet, "Cells");
@@ -957,7 +873,7 @@ namespace CSharpSamples
         }
 
         /// <summary>
-        /// COM オブジェクトのメソッドを呼び出します。COM 側で発生した例外はそのまま投げ直します。
+        /// COM オブジェクトのメソッドを呼び出します。
         /// </summary>
         /// <param name="target">COM オブジェクト。</param>
         /// <param name="name">メソッド名。</param>
@@ -994,7 +910,7 @@ namespace CSharpSamples
         }
 
         /// <summary>
-        /// COM オブジェクトを解放します。null や COM オブジェクトでない場合は何もしません。
+        /// COM オブジェクトを解放します。
         /// </summary>
         /// <param name="comObject">解放するオブジェクト。</param>
         protected static void ReleaseComObject(object comObject)
@@ -1009,10 +925,7 @@ namespace CSharpSamples
         /// 名前でワークシートを探して COM オブジェクトを返します（大文字と小文字は区別しません）。
         /// </summary>
         /// <param name="sheetName">ワークシート名。</param>
-        /// <returns>Worksheet の COM オブジェクト。使い終わったら <see cref="ReleaseComObject"/> で解放します。</returns>
-        /// <exception cref="ArgumentNullException"><paramref name="sheetName"/> が null の場合。</exception>
-        /// <exception cref="ArgumentException">ワークシートが無い場合。</exception>
-        /// <exception cref="ObjectDisposedException">破棄済みの場合。</exception>
+        /// <returns>Worksheet の COM オブジェクト。</returns>
         protected virtual object GetSheet(string sheetName)
         {
             Guard.NotNullOrEmpty(sheetName, "sheetName");
@@ -1046,10 +959,7 @@ namespace CSharpSamples
         /// <param name="sheetName">ワークシート名。</param>
         /// <param name="row">行番号（1 から）。</param>
         /// <param name="column">列番号（1 から）。</param>
-        /// <returns>セルの COM オブジェクト。使い終わったら <see cref="ReleaseComObject"/> で解放します。</returns>
-        /// <exception cref="ArgumentNullException"><paramref name="sheetName"/> が null の場合。</exception>
-        /// <exception cref="ArgumentException">ワークシートが無い場合。</exception>
-        /// <exception cref="ArgumentOutOfRangeException">行番号または列番号が範囲外の場合。</exception>
+        /// <returns>セルの COM オブジェクト。</returns>
         protected virtual object GetCell(string sheetName, int row, int column)
         {
             object sheet = GetSheet(sheetName);
@@ -1068,7 +978,6 @@ namespace CSharpSamples
         /// <summary>
         /// 破棄済みの場合に例外を投げます。
         /// </summary>
-        /// <exception cref="ObjectDisposedException">破棄済みの場合。</exception>
         protected void ThrowIfDisposed()
         {
             if (disposed)

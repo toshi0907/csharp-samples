@@ -12,20 +12,17 @@ namespace CSharpSamples
         private static readonly char[] CharsToQuote = { ',', '"', '\r', '\n' };
 
         /// <summary>
-        /// 派生クラスから呼び出される初期化処理です。このクラスは静的メソッドだけを持つため、インスタンスは作りません。
+        /// 派生クラスから呼び出される初期化処理です。
         /// </summary>
         protected CsvUtility()
         {
         }
 
         /// <summary>
-        /// CSV の 1 行を項目に分割します。ダブルクォートで囲まれた項目と、その中の "" に対応します。
-        /// 項目の中の改行（複数行にまたがる項目）には対応しません。
+        /// CSV の 1 行を項目に分割します。
         /// </summary>
         /// <param name="line">CSV の 1 行。</param>
         /// <returns>項目の配列。</returns>
-        /// <exception cref="ArgumentNullException"><paramref name="line"/> が null の場合。</exception>
-        /// <exception cref="FormatException">ダブルクォートが閉じられていない場合。</exception>
         public static string[] ParseLine(string line)
         {
             Guard.NotNull(line, "line");
@@ -77,11 +74,10 @@ namespace CSharpSamples
         }
 
         /// <summary>
-        /// 項目をつないで CSV の 1 行を作ります。カンマ、ダブルクォート、改行を含む項目はダブルクォートで囲みます。
+        /// 項目をつないで CSV の 1 行を作ります。
         /// </summary>
-        /// <param name="fields">項目。null の項目は空文字列として扱います。</param>
+        /// <param name="fields">項目。</param>
         /// <returns>CSV の 1 行（改行は含みません）。</returns>
-        /// <exception cref="ArgumentNullException"><paramref name="fields"/> が null の場合。</exception>
         public static string FormatLine(IEnumerable<string> fields)
         {
             Guard.NotNull(fields, "fields");
@@ -105,7 +101,7 @@ namespace CSharpSamples
         /// <summary>
         /// 必要な場合に項目をダブルクォートで囲み、中のダブルクォートを "" にします。
         /// </summary>
-        /// <param name="field">項目。null の場合は空文字列を返します。</param>
+        /// <param name="field">項目。</param>
         /// <returns>CSV に書き込める形の項目。</returns>
         public static string Escape(string field)
         {

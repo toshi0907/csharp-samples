@@ -20,10 +20,11 @@
   - 静的ファクトリ メソッドを持つクラスは `protected` コンストラクターと、派生クラスを作れる `protected static` のジェネリック版を用意する。
   - `IDisposable` は Dispose パターン（`protected virtual void Dispose(bool disposing)`、`protected bool IsDisposed`、`protected void ThrowIfDisposed()`）。
   - 継承できることを確認するテスト（テスト内の派生クラス）を書く。
-- 公開メンバーには日本語の XML ドキュメントコメントを書く。
-- 新しいクラスを追加したら README.md の「収録クラス」の表に追記する。
+- 公開メンバーには日本語の XML ドキュメントコメントを書く。コメントは簡潔にする（`<summary>`・`<param>`・`<returns>` は 1 文。`<remarks>`・`<example>`・`<exception>` は書かない）。
+- クラスごとに `src/CSharpSamples/<ファイル名>.md` を作り、クラスの説明（メソッド・プロパティの説明、null や例外などの動作を含む）と使用例を書く。詳しい説明はコメントではなくこのファイルに書く（詳細は README.md の「ドキュメント」）。
+- 新しいクラスを追加したら README.md の「収録クラス」の表に、ドキュメントへのリンク付きで追記する。クラスやメソッドを変更したらドキュメントも更新する。
 - `.cs` ファイルは BOM 付き UTF-8。
 
 ## ビルドとテスト
 
-CI（`.github/workflows/build.yml`、Windows）で msbuild によるビルドを行い、テスト プロジェクトのコンソール アプリ（`CSharpSamples.Tests.exe`）を実行してテストする。失敗があると終了コードが 1 になる。
+CI（`.github/workflows/build.yml`、Windows）で csproj の登録漏れとドキュメントの有無を確認し、msbuild によるビルドを行い、テスト プロジェクトのコンソール アプリ（`CSharpSamples.Tests.exe`）を実行してテストする。失敗があると終了コードが 1 になる。

@@ -1,0 +1,78 @@
+# PathTypeUtility
+
+文字列が URL・ファイル・フォルダのどれに当たるかを判定するメソッドを提供します。結果は [PathType](PathType.md) 列挙型で返します。
+
+ソース: [PathTypeUtility.cs](PathTypeUtility.cs)
+
+## 判定のルール
+
+- ファイルとフォルダは、実際に存在するかどうかで判定します。存在しないパスはファイルともフォルダとも判定しません。
+- 相対パスはカレント ディレクトリを基準に、UNC パス（`\\server\share\...`）はそのまま判定します。
+- 前後の空白と、前後を囲む二重引用符（エクスプローラーの「パスのコピー」で付くもの）は取り除いてから判定します。
+- null・空文字列・パスとして使えない文字を含む文字列では例外を投げず、該当しない（false、`PathType.None`）として扱います。
+- URL は、スキームとホスト名を持つ絶対 URL だけを URL とみなします。相対 URL や `file://`、UNC パスは URL とみなしません。
+
+## メソッド
+
+すべて `public static` です。
+
+### GetPathType(string value)
+
+URL、フォルダ、ファイルの順に判定し、最初に当てはまった種類を返します。どれにも当たらない場合は `PathType.None` です。
+
+### IsUrl(string value)
+
+文字列が http・https・ftp の URL かどうかを判定します。
+
+### IsUrl(string value, params string[] schemes)
+
+文字列が、指定したスキーム（例: `"http"`、`"https"`）のどれかを持つ URL かどうかを判定します。スキームの大文字・小文字は区別しません。
+
+- `schemes` が null の場合は `ArgumentNullException`。
+
+### IsFile(string value)
+
+文字列が、存在するファイルのパスかどうかを判定します。フォルダの場合や、存在しない場合は false です。
+
+### IsDirectory(string value)
+
+文字列が、存在するフォルダのパスかどうかを判定します。ファイルの場合や、存在しない場合は false です。
+
+## 派生クラス向けのメンバー
+
+| メンバー | 説明 |
+| --- | --- |
+| `protected static string Normalize(string value)` | 判定の前に、前後の空白と、前後を囲む二重引用符を取り除きます。null の場合は空文字列を返します |
+
+## 使用例
+
+```csharp
+PathType type = PathTypeUtility.GetPathType("https://example.com/"); // PathType.Url
+bool isUrl = PathTypeUtility.IsUrl("file:///C:/temp");              // false
+bool isFile = PathTypeUtility.IsFile("\"C:\\Windows\\notepad.exe\""); // 二重引用符は取り除いて判定
+bool isDir = PathTypeUtility.IsDirectory(@"C:\Windows");
+```
+
+## 継承して使う
+
+インスタンスは作れませんが、継承してメソッドを追加できます。
+
+```csharp
+public class MyPathTypeUtility : PathTypeUtility
+{
+    protected MyPathTypeUtility()
+    {
+    }
+
+    public static bool IsWebUrl(string value)
+    {
+        return IsUrl(value, "http", "https");
+    }
+
+    public static bool IsExcelFile(string value)
+    {
+        string text = Normalize(value);
+        return IsFile(text) && text.EndsWith(".xlsx", StringComparison.OrdinalIgnoreCase);
+    }
+}
+```

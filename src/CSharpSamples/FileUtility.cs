@@ -10,7 +10,7 @@ namespace CSharpSamples
     public class FileUtility
     {
         /// <summary>
-        /// 派生クラスから呼び出される初期化処理です。このクラスは静的メソッドだけを持つため、インスタンスは作りません。
+        /// 派生クラスから呼び出される初期化処理です。
         /// </summary>
         protected FileUtility()
         {
@@ -20,7 +20,6 @@ namespace CSharpSamples
         /// ファイルのあるフォルダが無ければ作成します。
         /// </summary>
         /// <param name="filePath">ファイルのパス。</param>
-        /// <exception cref="ArgumentNullException"><paramref name="filePath"/> が null の場合。</exception>
         public static void EnsureDirectory(string filePath)
         {
             Guard.NotNullOrEmpty(filePath, "filePath");
@@ -33,12 +32,10 @@ namespace CSharpSamples
 
         /// <summary>
         /// 他のプロセスが書き込み中のファイルでも読めるように、共有モードで全文を読み込みます。
-        /// ログファイルなどの読み込みに使います。
         /// </summary>
         /// <param name="path">ファイルのパス。</param>
-        /// <param name="encoding">文字コード。BOM がある場合は BOM を優先します。</param>
+        /// <param name="encoding">文字コード。</param>
         /// <returns>ファイルの内容。</returns>
-        /// <exception cref="ArgumentNullException">引数が null の場合。</exception>
         public static string ReadAllTextShared(string path, Encoding encoding)
         {
             Guard.NotNullOrEmpty(path, "path");
@@ -52,12 +49,10 @@ namespace CSharpSamples
 
         /// <summary>
         /// 一時ファイルに書き込んでから置き換えることで、書き込み途中の状態が残らないようにファイルを保存します。
-        /// フォルダが無ければ作成します。
         /// </summary>
         /// <param name="path">保存先のパス。</param>
         /// <param name="contents">書き込む文字列。</param>
         /// <param name="encoding">文字コード。</param>
-        /// <exception cref="ArgumentNullException">引数が null の場合。</exception>
         public static void WriteAllTextAtomic(string path, string contents, Encoding encoding)
         {
             Guard.NotNullOrEmpty(path, "path");
