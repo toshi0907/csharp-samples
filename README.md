@@ -36,6 +36,7 @@ Excel・Outlook を操作するクラスは COM の遅延バインディング�
 | `DateTimeUtility` | 月初・月末、Unix 時間との変換、満年齢 |
 | `FileUtility` | フォルダ作成、共有モードでの読み込み、一時ファイル経由の安全な保存 |
 | `CsvUtility` | CSV の 1 行の分割と組み立て |
+| `PathTypeUtility` | 文字列が URL（http・https・ftp）・ファイル・フォルダのどれに当たるかの判定。ファイルとフォルダは存在するかどうかで判定し、結果は `PathType` 列挙型で返す |
 | `NoWheelNumericUpDown` | マウスホイールで値が変わらない数値入力（Windows フォームのコントロール）。ホイールは親に渡すので、スクロール中に誤って値を変えない |
 | `ExcelFile` | Excel のブックの操作（作成・開く、シートの追加・削除、セルや範囲の読み書き、最終行の取得、保存、PDF 出力）。列番号と列名の変換も提供。Excel が必要 |
 | `OutlookClient` | Outlook の操作（件名でのメール検索〔部分一致・完全一致、フォルダ指定、サブフォルダを含む検索〕、メールの送信・下書き保存、添付ファイルの保存）。Outlook が必要 |

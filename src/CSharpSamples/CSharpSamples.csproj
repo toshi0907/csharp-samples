@@ -46,6 +46,8 @@
     <Compile Include="NoWheelNumericUpDown.cs" />
     <Compile Include="OutlookClient.cs" />
     <Compile Include="OutlookMailInfo.cs" />
+    <Compile Include="PathType.cs" />
+    <Compile Include="PathTypeUtility.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
     <Compile Include="StringUtility.cs" />
   </ItemGroup>

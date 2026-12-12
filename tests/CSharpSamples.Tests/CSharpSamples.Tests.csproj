@@ -48,6 +48,7 @@
     <Compile Include="NoWheelNumericUpDownTests.cs" />
     <Compile Include="OutlookClientTests.cs" />
     <Compile Include="OutlookMailInfoTests.cs" />
+    <Compile Include="PathTypeUtilityTests.cs" />
     <Compile Include="Program.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
     <Compile Include="SetUpAttribute.cs" />
