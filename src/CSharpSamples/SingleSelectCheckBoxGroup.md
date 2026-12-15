@@ -39,7 +39,7 @@
 | `bool Remove(CheckBox checkBox)` | 登録を解除します。解除した場合は true、登録されていない（null を含む）場合は false。チェック状態は変えません |
 | `void Clear()` | すべての登録を解除します。チェック状態は変えません |
 | `bool Contains(CheckBox checkBox)` | 登録されているかどうかを返します。null の場合は false |
-| `void Dispose()` | すべての登録を解除します。破棄後に `Dispose` 以外のメンバーを使うと `ObjectDisposedException` |
+| `void Dispose()` | すべての登録を解除します。破棄後に `Dispose`・`AllowNone` 以外のメンバーを使うと `ObjectDisposedException` |
 
 ## イベント
 
@@ -102,10 +102,10 @@ public class HighlightCheckBoxGroup : SingleSelectCheckBoxGroup
 
     protected override void OnCheckedChanged(EventArgs e)
     {
-        // チェックされているチェックボックスを太字にする
+        // チェックされているチェックボックスの文字色を変える
         foreach (CheckBox item in Items)
         {
-            item.Font = new Font(item.Font, item.Checked ? FontStyle.Bold : FontStyle.Regular);
+            item.ForeColor = item.Checked ? Color.Blue : SystemColors.ControlText;
         }
 
         base.OnCheckedChanged(e);
