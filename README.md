@@ -16,61 +16,72 @@
 | パス | 内容 |
 | --- | --- |
 | `CSharpSamples.sln` | ソリューション（VS2013 形式） |
-| `src/CSharpSamples` | ライブラリ本体。クラスはすべてこのフォルダ直下に置く。クラスごとのドキュメント（`クラス名.md`）も同じフォルダに置く |
+| `src/CSharpSamples` | ライブラリ本体。`.cs` ファイルはすべてこのフォルダ直下に置く。ファイルごとのドキュメント（`ファイル名.md`）も同じフォルダに置く |
 | `tests/CSharpSamples.Tests` | 単体テストと簡易テストランナー（コンソール アプリ） |
 | `scripts/Test-CompileItems.ps1` | `.cs` ファイルが csproj に登録されているかの確認 |
-| `scripts/Test-Docs.ps1` | クラスごとのドキュメントがあり、README からリンクされているかの確認 |
+| `scripts/Test-Docs.ps1` | ファイルごとのドキュメントがあり、README からリンクされているかの確認 |
+| `scripts/Test-Standalone.ps1` | 各 `.cs` ファイルが他のファイルに依存せず、単独でコンパイルできるかの確認 |
 | `.github/workflows/build.yml` | ビルドとテスト |
 
 ## 収録クラス
 
-名前空間はすべて `CSharpSamples` です。クラス名のリンク先に、各クラスのドキュメント（メソッドの説明と使用例）があります。Windows フォームのコントロールも同じライブラリに含めています（`System.Windows.Forms` を参照）。
+名前空間はすべて `CSharpSamples` です。表は `.cs` ファイルごとで、リンク先に各ファイルのドキュメント（メソッドの説明と使用例）があります。各ファイルは他のファイルに依存しないので、必要なファイルだけをコピーして使えます（「ファイル単体で使える設計」を参照）。Windows フォームのコントロールも同じライブラリに含めています（`System.Windows.Forms` を参照）。
 
 すべてのクラスは継承して使えます（「継承を前提にした設計」を参照）。`ExcelFile` と `OutlookClient` は、COM オブジェクトや COM の呼び出し、内部の処理（シートやフォルダの取得、メールの情報の作成など）を `protected` で公開しています。
 
 Excel・Outlook を操作するクラスは COM の遅延バインディング（`Type.GetTypeFromProgID` とリフレクション）で実装しており、Office の相互運用アセンブリ（PIA）は参照しません。利用するコンピューターに Excel・Outlook がインストールされている必要があります。CI には Office が無いため、テストは Office を起動せずに確認できる部分（引数の検証、列名の変換、検索条件の組み立てなど）だけです。
 
-| クラス | 内容 |
+| ファイル（主なクラス） | 内容 |
 | --- | --- |
 | [`Guard`](src/CSharpSamples/Guard.md) | 引数チェック（null、空文字列、範囲） |
 | [`StringUtility`](src/CSharpSamples/StringUtility.md) | 先頭・末尾の切り出し、省略記号付きの切り詰め、行分割 |
 | [`DateTimeUtility`](src/CSharpSamples/DateTimeUtility.md) | 月初・月末、Unix 時間との変換、満年齢 |
 | [`FileUtility`](src/CSharpSamples/FileUtility.md) | フォルダ作成、共有モードでの読み込み、一時ファイル経由の安全な保存 |
 | [`CsvUtility`](src/CSharpSamples/CsvUtility.md) | CSV の 1 行の分割と組み立て |
-| [`PathTypeUtility`](src/CSharpSamples/PathTypeUtility.md) | 文字列が URL（http・https・ftp）・ファイル・フォルダのどれに当たるかの判定。ファイルとフォルダは存在するかどうかで判定し、結果は `PathType` 列挙型で返す |
-| [`PathType`](src/CSharpSamples/PathType.md) | `PathTypeUtility.GetPathType` の結果を表す列挙型（`None`・`Url`・`File`・`Directory`） |
-| [`ScreenUtility`](src/CSharpSamples/ScreenUtility.md) | 画面（モニター）の情報の取得（モニターの数、すべてのモニター・プライマリ モニターの情報、仮想画面の範囲）と、マルチモニターでのウィンドウ配置の補助（点・範囲・フォームがあるモニターの判定、画面内に表示されるかの確認、作業領域に収める・中央に置く位置の計算）。判定や計算はモニターの一覧を引数で渡しても使える |
-| [`ScreenInfo`](src/CSharpSamples/ScreenInfo.md) | `ScreenUtility` で取得したモニター 1 台分の情報（デバイス名、プライマリかどうか、範囲・作業領域、解像度、色数、表示設定の画素数、リフレッシュレート） |
+| [`PathTypeUtility`](src/CSharpSamples/PathTypeUtility.md) | 文字列が URL（http・https・ftp）・ファイル・フォルダのどれに当たるかの判定。ファイルとフォルダは存在するかどうかで判定し、結果は同じファイルにある `PathType` 列挙型（`None`・`Url`・`File`・`Directory`）で返す |
+| [`ScreenUtility`](src/CSharpSamples/ScreenUtility.md) | 画面（モニター）の情報の取得（モニターの数、すべてのモニター・プライマリ モニターの情報、仮想画面の範囲）と、マルチモニターでのウィンドウ配置の補助（点・範囲・フォームがあるモニターの判定、画面内に表示されるかの確認、作業領域に収める・中央に置く位置の計算）。判定や計算はモニターの一覧を引数で渡しても使える。モニター 1 台分の情報（デバイス名、プライマリかどうか、範囲・作業領域、解像度、色数、表示設定の画素数、リフレッシュレート）は同じファイルにある `ScreenInfo` クラスで返す |
 | [`NoWheelNumericUpDown`](src/CSharpSamples/NoWheelNumericUpDown.md) | マウスホイールで値が変わらない数値入力（Windows フォームのコントロール）。ホイールは親に渡すので、スクロール中に誤って値を変えない |
 | [`SingleSelectCheckBoxGroup`](src/CSharpSamples/SingleSelectCheckBoxGroup.md) | 登録した複数のチェックボックス（Windows フォーム）のうち 1 つだけをチェックできるようにする。チェックを外して 1 つも選ばない状態を許容するかはフラグで切り替え |
 | [`ExcelFile`](src/CSharpSamples/ExcelFile.md) | Excel のブックの操作（作成・開く、シートの追加・削除、セルや範囲の読み書き、最終行の取得、保存、PDF 出力）。列番号と列名の変換も提供。Excel が必要 |
-| [`OutlookClient`](src/CSharpSamples/OutlookClient.md) | Outlook の操作（件名でのメール検索〔部分一致・完全一致、フォルダ指定、サブフォルダを含む検索〕、メールの送信・下書き保存、添付ファイルの保存）。Outlook が必要 |
-| [`OutlookMailInfo`](src/CSharpSamples/OutlookMailInfo.md) | `OutlookClient` で取得したメールの情報（件名、差出人、受信日時、本文など） |
+| [`OutlookClient`](src/CSharpSamples/OutlookClient.md) | Outlook の操作（件名でのメール検索〔部分一致・完全一致、フォルダ指定、サブフォルダを含む検索〕、メールの送信・下書き保存、添付ファイルの保存）。取得したメールの情報（件名、差出人、受信日時、本文など）は同じファイルにある `OutlookMailInfo` クラスで返す。Outlook が必要 |
 
 ## 運用ルール
 
-- **1 クラス 1 ファイル**。ファイル名はクラス名と同じにします（例: `StringUtility.cs`）。
-- クラスは `src/CSharpSamples` の直下に置きます（フォルダ分けはしない）。名前空間は `CSharpSamples` に統一します。
+- **各ファイルは他のファイルに依存させません**。ファイル単体でコピーして使えるようにします（下の「ファイル単体で使える設計」を参照）。CI（`scripts/Test-Standalone.ps1`）で各ファイルを単独でコンパイルして確認します。
+- 1 ファイルには 1 つの機能をまとめます。関連する型（結果を表す列挙型やクラスなど）は同じファイルにまとめてかまいません。ファイル名は主なクラスの名前と同じにします（例: `ScreenUtility.cs` に `ScreenUtility` と `ScreenInfo`）。
+- ファイルは `src/CSharpSamples` の直下に置きます（フォルダ分けはしない）。名前空間は `CSharpSamples` に統一します。
 - 旧形式の csproj なので、ファイルを追加したら `CSharpSamples.csproj` の `<Compile Include>` にも追加します。Visual Studio から追加すれば自動で登録されます。登録漏れは CI で検出します。
-- テストは `tests/CSharpSamples.Tests` に `クラス名Tests.cs` として 1 対 1 で作ります（書き方は下の「テスト」を参照）。
+- テストは `tests/CSharpSamples.Tests` に `ファイル名Tests.cs` としてファイルと 1 対 1 で作ります。同じファイルにある型のテストも、同じテスト ファイルに書きます（書き方は下の「テスト」を参照）。
 - NuGet パッケージは使いません。外部のライブラリが必要な場合も、まずは標準ライブラリで実現できないか検討します。
 - 公開するメンバーには XML ドキュメントコメントを書きます（無いとビルドが警告になり、CI ではエラーになります）。コメントは簡潔にし、詳しい説明はドキュメント（下の「ドキュメント」を参照）に書きます。
-- クラスごとにドキュメント（`クラス名.md`）を作り、README の「収録クラス」の表からリンクします（下の「ドキュメント」を参照）。
-- 他のクラスへの依存は最小限にし、ファイル単体でもコピーして使えるようにします。依存する場合は `Guard` など本ライブラリ内のクラスに限ります。
+- ファイルごとにドキュメント（`ファイル名.md`）を作り、README の「収録クラス」の表からリンクします（下の「ドキュメント」を参照）。
 - 文字コードは BOM 付き UTF-8、改行コードは CRLF です。
 - クラスは**継承して使うことを前提**に作ります（下の「継承を前提にした設計」を参照）。
 
 ## ドキュメント
 
-クラスの詳しい説明はソースコードのコメントではなく、クラスごとの Markdown ファイルに書きます。
+クラスの詳しい説明はソースコードのコメントではなく、`.cs` ファイルごとの Markdown ファイルに書きます。
 
 | 項目 | ルール |
 | --- | --- |
-| ファイル | `.cs` ファイルと同じフォルダに、同じ名前で `.md` ファイルを作る（例: `StringUtility.cs` → `StringUtility.md`）。列挙型など、クラス以外の型のファイルも同じ |
+| ファイル | `.cs` ファイルと同じフォルダに、同じ名前で `.md` ファイルを作る（例: `StringUtility.cs` → `StringUtility.md`）。1 つの `.cs` ファイルに複数の型がある場合は、同じ `.md` ファイルに型ごとの見出し（`## 型名`）を作って説明する |
 | 内容 | クラスの説明（何をするクラスか、前提や注意点）、メソッド・プロパティの説明（引数・戻り値の扱い、null や範囲外の場合の動作、投げる例外）、使用例。派生クラスで使える `protected` のメンバーと、継承して使う例も書く |
-| README | 「収録クラス」の表のクラス名から、ドキュメントにリンクする |
+| README | 「収録クラス」の表の行（`.cs` ファイルごと）から、ドキュメントにリンクする。同じファイルにある型も内容の欄に書く |
 | ソースコードのコメント | XML ドキュメントコメントは簡潔にする。`<summary>` は何をするかを 1 文で書き、`<param>`・`<returns>` も 1 文にする。`<remarks>`・`<example>`・`<exception>` は書かず、ドキュメントに書く。メソッドの中のコメントは、処理の理由を 1 行で書く |
 | 更新 | クラスやメソッドを追加・変更したら、ドキュメントと README も更新する。ドキュメントが無い場合や README のリンクが無い場合は CI（`scripts/Test-Docs.ps1`）がエラーにする |
+
+## ファイル単体で使える設計
+
+ライブラリの `.cs` ファイルは、それぞれ単独でコピーして別のプロジェクトに追加しても使えるようにします。
+
+| 対象 | ルール |
+| --- | --- |
+| 他のファイルへの依存 | ライブラリ内の他のファイルにある型やメソッドを使わない（`Guard` や `FileUtility` も使わない）。使ってよいのは .NET Framework 4.5 の標準ライブラリ（`System`・`System.Core`・`System.Drawing`・`System.Windows.Forms`）だけ |
+| 関連する型 | 一緒に使う型（結果を表す列挙型、情報を表すクラスなど）は同じファイルにまとめる（例: `PathTypeUtility.cs` の `PathType`） |
+| 共通の処理 | 引数チェックのように複数のファイルで必要な処理は、他のファイルを呼ばずに各ファイルに書く。引数チェックの補助メソッドは `private static` の `ThrowIfNull`・`ThrowIfNullOrEmpty`・`ThrowIfOutOfRange` とし、例外の種類とメッセージを `Guard` と揃える |
+| 確認 | CI（`scripts/Test-Standalone.ps1`）で各ファイルを 1 つずつ単独でコンパイルし、依存があればエラーにする |
+
+テスト（`tests/CSharpSamples.Tests`）は、テスト ランナーと `Assert` を使うため、この対象外です。
 
 ## 継承を前提にした設計
 
@@ -81,7 +92,7 @@ Excel・Outlook を操作するクラスは COM の遅延バインディング�
 | クラス | `sealed` にしない。`static class` にもしない（静的クラスは継承できないため） |
 | 静的メソッドだけのクラス | `public class` にし、引数なしの `protected` コンストラクターを置く（インスタンスは作らせず、継承だけできるようにする）。メソッドは `public static` のままにし、呼び出し方（`StringUtility.Left(...)` など）は変えない。派生クラスでは基底クラスのメソッドをクラス名なしで呼べ、メソッドを追加できる |
 | 公開するインスタンス メンバー | メソッドとプロパティは `virtual` にし、派生クラスで `override` できるようにする |
-| 内部の処理 | 派生クラスで使いたい・差し替えたい処理は `private` ではなく `protected`（インスタンス メソッドなら `protected virtual`）にする。補助的な静的メソッド（COM の呼び出しなど）は `protected static` にする |
+| 内部の処理 | 派生クラスで使いたい・差し替えたい処理は `private` ではなく `protected`（インスタンス メソッドなら `protected virtual`）にする。補助的な静的メソッド（COM の呼び出しなど）は `protected static` にする。ただし、各ファイルに置く引数チェックの補助メソッドは `private static` にする |
 | フィールド | `private` のままにし、派生クラスに必要なものは `protected` のプロパティで公開する |
 | 定数 | 派生クラスで使うものは `protected const` にする |
 | コンストラクター | `virtual` メンバーをコンストラクターから呼ばない（派生クラスの初期化前に呼ばれるため） |

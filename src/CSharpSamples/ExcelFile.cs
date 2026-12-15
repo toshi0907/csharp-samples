@@ -49,8 +49,8 @@ namespace CSharpSamples
         /// <param name="workbook">Workbook の COM オブジェクト。</param>
         protected ExcelFile(object application, object workbook)
         {
-            Guard.NotNull(application, "application");
-            Guard.NotNull(workbook, "workbook");
+            ThrowIfNull(application, "application");
+            ThrowIfNull(workbook, "workbook");
             this.application = application;
             this.workbook = workbook;
         }
@@ -124,7 +124,7 @@ namespace CSharpSamples
         /// <returns>作成したブック。</returns>
         protected static T Create<T>(Func<object, object, T> factory) where T : ExcelFile
         {
-            Guard.NotNull(factory, "factory");
+            ThrowIfNull(factory, "factory");
             object app = StartApplication();
             object books = null;
             object book = null;
@@ -156,8 +156,8 @@ namespace CSharpSamples
         /// <returns>開いたブック。</returns>
         protected static T Open<T>(string path, bool readOnly, Func<object, object, T> factory) where T : ExcelFile
         {
-            Guard.NotNullOrEmpty(path, "path");
-            Guard.NotNull(factory, "factory");
+            ThrowIfNullOrEmpty(path, "path");
+            ThrowIfNull(factory, "factory");
             string fullPath = Path.GetFullPath(path);
             if (!File.Exists(fullPath))
             {
@@ -258,7 +258,7 @@ namespace CSharpSamples
         /// <returns>ある場合は true。</returns>
         public virtual bool SheetExists(string sheetName)
         {
-            Guard.NotNullOrEmpty(sheetName, "sheetName");
+            ThrowIfNullOrEmpty(sheetName, "sheetName");
             foreach (string name in GetSheetNames())
             {
                 if (string.Equals(name, sheetName, StringComparison.OrdinalIgnoreCase))
@@ -276,7 +276,7 @@ namespace CSharpSamples
         /// <param name="sheetName">追加するワークシートの名前。</param>
         public virtual void AddSheet(string sheetName)
         {
-            Guard.NotNullOrEmpty(sheetName, "sheetName");
+            ThrowIfNullOrEmpty(sheetName, "sheetName");
             if (SheetExists(sheetName))
             {
                 throw new ArgumentException("同じ名前のワークシートが既にあります: " + sheetName, "sheetName");
@@ -387,7 +387,7 @@ namespace CSharpSamples
         /// <returns>値の 2 次元配列。</returns>
         public virtual object[,] GetValues(string sheetName, string address)
         {
-            Guard.NotNullOrEmpty(address, "address");
+            ThrowIfNullOrEmpty(address, "address");
             object sheet = GetSheet(sheetName);
             object range = null;
             try
@@ -455,7 +455,7 @@ namespace CSharpSamples
         /// <param name="values">書き込む値。</param>
         public virtual void SetValues(string sheetName, int startRow, int startColumn, object[,] values)
         {
-            Guard.NotNull(values, "values");
+            ThrowIfNull(values, "values");
             int rowCount = values.GetLength(0);
             int columnCount = values.GetLength(1);
             if (rowCount == 0 || columnCount == 0)
@@ -467,8 +467,8 @@ namespace CSharpSamples
             object range = null;
             try
             {
-                Guard.InRange(startRow, 1, GetMaxRow(sheet) - rowCount + 1, "startRow");
-                Guard.InRange(startColumn, 1, MaxColumnNumber - columnCount + 1, "startColumn");
+                ThrowIfOutOfRange(startRow, 1, GetMaxRow(sheet) - rowCount + 1, "startRow");
+                ThrowIfOutOfRange(startColumn, 1, MaxColumnNumber - columnCount + 1, "startColumn");
 
                 string address = ToAddress(startRow, startColumn) + ":" +
                     ToAddress(startRow + rowCount - 1, startColumn + columnCount - 1);
@@ -490,7 +490,7 @@ namespace CSharpSamples
         /// <returns>最後の行番号。</returns>
         public virtual int GetLastRow(string sheetName, int column)
         {
-            Guard.InRange(column, 1, MaxColumnNumber, "column");
+            ThrowIfOutOfRange(column, 1, MaxColumnNumber, "column");
             object sheet = GetSheet(sheetName);
             object bottom = null;
             object last = null;
@@ -564,11 +564,11 @@ namespace CSharpSamples
         /// <param name="path">保存先のパス。</param>
         public virtual void SaveAs(string path)
         {
-            Guard.NotNullOrEmpty(path, "path");
+            ThrowIfNullOrEmpty(path, "path");
             ThrowIfDisposed();
             int format = GetFileFormat(path);
             string fullPath = Path.GetFullPath(path);
-            FileUtility.EnsureDirectory(fullPath);
+            CreateParentDirectory(fullPath);
 
             // SaveAs(Filename, FileFormat)
             Invoke(workbook, "SaveAs", fullPath, format);
@@ -580,10 +580,10 @@ namespace CSharpSamples
         /// <param name="path">出力先のパス。</param>
         public virtual void ExportPdf(string path)
         {
-            Guard.NotNullOrEmpty(path, "path");
+            ThrowIfNullOrEmpty(path, "path");
             ThrowIfDisposed();
             string fullPath = Path.GetFullPath(path);
-            FileUtility.EnsureDirectory(fullPath);
+            CreateParentDirectory(fullPath);
 
             // ExportAsFixedFormat(Type, Filename)
             Invoke(workbook, "ExportAsFixedFormat", XlTypePdf, fullPath);
@@ -641,7 +641,7 @@ namespace CSharpSamples
         /// <returns>列名。</returns>
         public static string ColumnNumberToName(int columnNumber)
         {
-            Guard.InRange(columnNumber, 1, MaxColumnNumber, "columnNumber");
+            ThrowIfOutOfRange(columnNumber, 1, MaxColumnNumber, "columnNumber");
             var builder = new StringBuilder();
             int n = columnNumber;
             while (n > 0)
@@ -661,7 +661,7 @@ namespace CSharpSamples
         /// <returns>列番号。</returns>
         public static int ColumnNameToNumber(string columnName)
         {
-            Guard.NotNullOrEmpty(columnName, "columnName");
+            ThrowIfNullOrEmpty(columnName, "columnName");
             int number = 0;
             foreach (char c in columnName.ToUpperInvariant())
             {
@@ -688,7 +688,7 @@ namespace CSharpSamples
         /// <returns>セル アドレス。</returns>
         public static string ToAddress(int row, int column)
         {
-            Guard.InRange(row, 1, int.MaxValue, "row");
+            ThrowIfOutOfRange(row, 1, int.MaxValue, "row");
             return ColumnNumberToName(column) + row.ToString(CultureInfo.InvariantCulture);
         }
 
@@ -735,7 +735,7 @@ namespace CSharpSamples
         /// <returns>XlFileFormat の値（.xlsx は 51、.xlsm は 52、.xls は 56、.csv は 6）。</returns>
         public static int GetFileFormat(string path)
         {
-            Guard.NotNullOrEmpty(path, "path");
+            ThrowIfNullOrEmpty(path, "path");
             string extension = Path.GetExtension(path).ToLowerInvariant();
             switch (extension)
             {
@@ -928,7 +928,7 @@ namespace CSharpSamples
         /// <returns>Worksheet の COM オブジェクト。</returns>
         protected virtual object GetSheet(string sheetName)
         {
-            Guard.NotNullOrEmpty(sheetName, "sheetName");
+            ThrowIfNullOrEmpty(sheetName, "sheetName");
             ThrowIfDisposed();
             object sheets = GetProperty(workbook, "Worksheets");
             try
@@ -965,8 +965,8 @@ namespace CSharpSamples
             object sheet = GetSheet(sheetName);
             try
             {
-                Guard.InRange(row, 1, GetMaxRow(sheet), "row");
-                Guard.InRange(column, 1, MaxColumnNumber, "column");
+                ThrowIfOutOfRange(row, 1, GetMaxRow(sheet), "row");
+                ThrowIfOutOfRange(column, 1, MaxColumnNumber, "column");
                 return GetCellOf(sheet, row, column);
             }
             finally
@@ -983,6 +983,55 @@ namespace CSharpSamples
             if (disposed)
             {
                 throw new ObjectDisposedException(GetType().FullName);
+            }
+        }
+
+        /// <summary>
+        /// ファイルのあるフォルダが無ければ作成します。
+        /// </summary>
+        private static void CreateParentDirectory(string fullPath)
+        {
+            string directory = Path.GetDirectoryName(fullPath);
+            if (!string.IsNullOrEmpty(directory) && !Directory.Exists(directory))
+            {
+                Directory.CreateDirectory(directory);
+            }
+        }
+
+        /// <summary>
+        /// 値が null の場合に <see cref="ArgumentNullException"/> を投げます。
+        /// </summary>
+        private static void ThrowIfNull(object value, string paramName)
+        {
+            if (value == null)
+            {
+                throw new ArgumentNullException(paramName);
+            }
+        }
+
+        /// <summary>
+        /// 文字列が null または空文字列の場合に例外を投げます。
+        /// </summary>
+        private static void ThrowIfNullOrEmpty(string value, string paramName)
+        {
+            ThrowIfNull(value, paramName);
+            if (value.Length == 0)
+            {
+                throw new ArgumentException("空文字列は指定できません。", paramName);
+            }
+        }
+
+        /// <summary>
+        /// 値が範囲（両端を含む）の外の場合に <see cref="ArgumentOutOfRangeException"/> を投げます。
+        /// </summary>
+        private static void ThrowIfOutOfRange(int value, int min, int max, string paramName)
+        {
+            if (value < min || value > max)
+            {
+                throw new ArgumentOutOfRangeException(
+                    paramName,
+                    value,
+                    string.Format("{0} 以上 {1} 以下の値を指定してください。", min, max));
             }
         }
     }

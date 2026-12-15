@@ -33,6 +33,11 @@ jobs:
       - name: Install reference assemblies
         run: nuget install Microsoft.NETFramework.ReferenceAssemblies.net45 -Version 1.0.3 -OutputDirectory .tools -ExcludeVersion
 
+      # 各 .cs ファイルが他のファイルに依存せず、単独でコンパイルできるかを確認する
+      - name: Check standalone files
+        shell: powershell
+        run: ./scripts/Test-Standalone.ps1 -ReferencePath "${{ github.workspace }}\.tools\Microsoft.NETFramework.ReferenceAssemblies.net45\build\.NETFramework\v4.5"
+
       - name: Build
         run: msbuild CSharpSamples.sln /m /p:Configuration=Release /p:TreatWarningsAsErrors=true "/p:TargetFrameworkRootPath=${{ github.workspace }}\.tools\Microsoft.NETFramework.ReferenceAssemblies.net45\build"
 

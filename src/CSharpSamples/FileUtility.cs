@@ -22,7 +22,7 @@ namespace CSharpSamples
         /// <param name="filePath">ファイルのパス。</param>
         public static void EnsureDirectory(string filePath)
         {
-            Guard.NotNullOrEmpty(filePath, "filePath");
+            ThrowIfNullOrEmpty(filePath, "filePath");
             string directory = Path.GetDirectoryName(Path.GetFullPath(filePath));
             if (!string.IsNullOrEmpty(directory) && !Directory.Exists(directory))
             {
@@ -38,8 +38,8 @@ namespace CSharpSamples
         /// <returns>ファイルの内容。</returns>
         public static string ReadAllTextShared(string path, Encoding encoding)
         {
-            Guard.NotNullOrEmpty(path, "path");
-            Guard.NotNull(encoding, "encoding");
+            ThrowIfNullOrEmpty(path, "path");
+            ThrowIfNull(encoding, "encoding");
             using (var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
             using (var reader = new StreamReader(stream, encoding, true))
             {
@@ -55,9 +55,9 @@ namespace CSharpSamples
         /// <param name="encoding">文字コード。</param>
         public static void WriteAllTextAtomic(string path, string contents, Encoding encoding)
         {
-            Guard.NotNullOrEmpty(path, "path");
-            Guard.NotNull(contents, "contents");
-            Guard.NotNull(encoding, "encoding");
+            ThrowIfNullOrEmpty(path, "path");
+            ThrowIfNull(contents, "contents");
+            ThrowIfNull(encoding, "encoding");
 
             string fullPath = Path.GetFullPath(path);
             EnsureDirectory(fullPath);
@@ -80,6 +80,29 @@ namespace CSharpSamples
                 {
                     File.Delete(tempPath);
                 }
+            }
+        }
+
+        /// <summary>
+        /// 値が null の場合に <see cref="ArgumentNullException"/> を投げます。
+        /// </summary>
+        private static void ThrowIfNull(object value, string paramName)
+        {
+            if (value == null)
+            {
+                throw new ArgumentNullException(paramName);
+            }
+        }
+
+        /// <summary>
+        /// 文字列が null または空文字列の場合に例外を投げます。
+        /// </summary>
+        private static void ThrowIfNullOrEmpty(string value, string paramName)
+        {
+            ThrowIfNull(value, paramName);
+            if (value.Length == 0)
+            {
+                throw new ArgumentException("空文字列は指定できません。", paramName);
             }
         }
     }

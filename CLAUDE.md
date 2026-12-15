@@ -8,23 +8,27 @@
   - C# 5.0 の構文だけを使う。`?.`、`$"..."`、`nameof`、式形式メンバー（`=>`）、自動プロパティ初期化子、`using static`、タプル、パターンマッチング、`out var`、ローカル関数などは使わない。
   - .NET Framework 4.5 の API だけを使う（例: `DateTimeOffset.ToUnixTimeSeconds` は 4.6 からなので使えない）。
   - csproj と sln は旧形式（ToolsVersion 12.0）のまま。SDK 形式にしない。
-- 1 クラス 1 ファイル。ファイル名 = クラス名。`src/CSharpSamples` 直下に置き（フラット）、名前空間は `CSharpSamples`。
-- クラスを追加・削除したら `src/CSharpSamples/CSharpSamples.csproj` の `<Compile Include>` を更新する（アルファベット順）。
+- 各 `.cs` ファイルは他のファイルに依存させない（ファイル単体でコピーして使えるようにする。詳細は README.md の「ファイル単体で使える設計」）。
+  - ライブラリ内の他のファイルにある型・メソッド（`Guard`、`FileUtility` なども含む）を使わない。標準ライブラリだけを使う。
+  - 引数チェックは各ファイルに `private static` の `ThrowIfNull`・`ThrowIfNullOrEmpty`・`ThrowIfOutOfRange` を置いて行う（例外の種類とメッセージは `Guard` と同じ）。
+  - CI（`scripts/Test-Standalone.ps1`）が各ファイルを単独でコンパイルして確認する。
+- 1 ファイル 1 機能。関連する型（結果の列挙型、情報を表すクラスなど）は同じファイルにまとめてよい。ファイル名 = 主なクラス名。`src/CSharpSamples` 直下に置き（フラット）、名前空間は `CSharpSamples`。
+- ファイルを追加・削除したら `src/CSharpSamples/CSharpSamples.csproj` の `<Compile Include>` を更新する（アルファベット順）。
 - NuGet パッケージは使わない（ライブラリ本体もテストも）。CI（GitHub Actions）での参照アセンブリの取得にだけ NuGet を使ってよい。
-- テストは `tests/CSharpSamples.Tests/<クラス名>Tests.cs` に書き、`CSharpSamples.Tests.csproj` にも登録する。NUnit ではなく、同じプロジェクトにある自前の簡易テストランナー（`[Test]`、`[TestCase]`、`[SetUp]`、`[TearDown]`、`Assert`）を使う。テスト クラスは public にする。使えるアサーションは `Assert.cs` にあるものだけ。足りなければ `Assert.cs` に追加する。
+- テストは `tests/CSharpSamples.Tests/<ファイル名>Tests.cs` に書き（同じファイルにある型のテストも同じテスト ファイルに書く）、`CSharpSamples.Tests.csproj` にも登録する。NUnit ではなく、同じプロジェクトにある自前の簡易テストランナー（`[Test]`、`[TestCase]`、`[SetUp]`、`[TearDown]`、`Assert`）を使う。テスト クラスは public にする。使えるアサーションは `Assert.cs` にあるものだけ。足りなければ `Assert.cs` に追加する。
 - Windows フォームのコントロールも同じライブラリにフラットに置く。テストはすべて STA スレッドで実行される。保護メンバーはテスト内の派生クラスから呼ぶ。
 - クラスは継承して使うことを前提にする（詳細は README.md の「継承を前提にした設計」）。
   - `sealed` と `static class` は使わない。静的メソッドだけのクラスは `public class` + 引数なしの `protected` コンストラクターにし、メソッドは `public static` のままにする。
-  - 公開するインスタンス メソッド・プロパティは `virtual`。派生クラスで使う・差し替える内部処理は `protected`（インスタンスなら `protected virtual`）、補助の静的メソッドは `protected static`。フィールドは `private` のまま、必要なら `protected` プロパティで公開する。
+  - 公開するインスタンス メソッド・プロパティは `virtual`。派生クラスで使う・差し替える内部処理は `protected`（インスタンスなら `protected virtual`）、補助の静的メソッドは `protected static`（引数チェックの補助メソッドだけは `private static`）。フィールドは `private` のまま、必要なら `protected` プロパティで公開する。
   - コンストラクターから `virtual` メンバーを呼ばない。
   - 静的ファクトリ メソッドを持つクラスは `protected` コンストラクターと、派生クラスを作れる `protected static` のジェネリック版を用意する。
   - `IDisposable` は Dispose パターン（`protected virtual void Dispose(bool disposing)`、`protected bool IsDisposed`、`protected void ThrowIfDisposed()`）。
   - 継承できることを確認するテスト（テスト内の派生クラス）を書く。
 - 公開メンバーには日本語の XML ドキュメントコメントを書く。コメントは簡潔にする（`<summary>`・`<param>`・`<returns>` は 1 文。`<remarks>`・`<example>`・`<exception>` は書かない）。
-- クラスごとに `src/CSharpSamples/<ファイル名>.md` を作り、クラスの説明（メソッド・プロパティの説明、null や例外などの動作を含む）と使用例を書く。詳しい説明はコメントではなくこのファイルに書く（詳細は README.md の「ドキュメント」）。
-- 新しいクラスを追加したら README.md の「収録クラス」の表に、ドキュメントへのリンク付きで追記する。クラスやメソッドを変更したらドキュメントも更新する。
+- `.cs` ファイルごとに `src/CSharpSamples/<ファイル名>.md` を作り（複数の型があるファイルは型ごとに見出しを作る）、クラスの説明（メソッド・プロパティの説明、null や例外などの動作を含む）と使用例を書く。詳しい説明はコメントではなくこのファイルに書く（詳細は README.md の「ドキュメント」）。
+- 新しいファイルを追加したら README.md の「収録クラス」の表に、ドキュメントへのリンク付きで追記する。クラスやメソッドを変更したらドキュメントも更新する。
 - `.cs` ファイルは BOM 付き UTF-8。
 
 ## ビルドとテスト
 
-CI（`.github/workflows/build.yml`、Windows）で csproj の登録漏れとドキュメントの有無を確認し、msbuild によるビルドを行い、テスト プロジェクトのコンソール アプリ（`CSharpSamples.Tests.exe`）を実行してテストする。失敗があると終了コードが 1 になる。
+CI（`.github/workflows/build.yml`、Windows）で csproj の登録漏れ、ドキュメントの有無、各ファイルが単独でコンパイルできるか（他のファイルへの依存が無いか）を確認し、msbuild によるビルドを行い、テスト プロジェクトのコンソール アプリ（`CSharpSamples.Tests.exe`）を実行してテストする。失敗があると終了コードが 1 になる。
