@@ -1,4 +1,4 @@
-﻿# src/CSharpSamples 直下の各 .cs ファイルに、同じ名前の .md ファイル（クラスのドキュメント）があるかと、
+﻿# src/CSharpSamples 直下の各 .cs ファイルに、同じ名前の .md ファイル（ファイルのドキュメント）があるかと、
 # README.md からリンクされているかを確認する。.cs の無い .md も検出する。
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
@@ -27,4 +27,4 @@ Get-ChildItem -LiteralPath $sourceDir -Filter *.md | ForEach-Object {
 }
 
 if ($failed) { exit 1 }
-Write-Host 'すべてのクラスにドキュメントがあり、README.md からリンクされています。'
+Write-Host 'すべての .cs ファイルにドキュメントがあり、README.md からリンクされています。'
