@@ -67,8 +67,8 @@ namespace CSharpSamples
         /// <param name="session">MAPI の NameSpace の COM オブジェクト。</param>
         protected OutlookClient(object application, object session)
         {
-            Guard.NotNull(application, "application");
-            Guard.NotNull(session, "session");
+            ThrowIfNull(application, "application");
+            ThrowIfNull(session, "session");
             this.application = application;
             this.session = session;
         }
@@ -135,8 +135,8 @@ namespace CSharpSamples
         /// <returns>見つかったメール。</returns>
         public virtual IList<OutlookMailInfo> SearchBySubject(string keyword, string folderPath, bool includeSubFolders, bool exactMatch, int maxCount)
         {
-            Guard.NotNullOrEmpty(keyword, "keyword");
-            Guard.InRange(maxCount, 1, int.MaxValue, "maxCount");
+            ThrowIfNullOrEmpty(keyword, "keyword");
+            ThrowIfOutOfRange(maxCount, 1, int.MaxValue, "maxCount");
             ThrowIfDisposed();
 
             string filter = BuildSubjectFilter(keyword, exactMatch);
@@ -224,9 +224,9 @@ namespace CSharpSamples
         /// <returns>保存したファイルのフルパス。</returns>
         public virtual IList<string> SaveAttachments(OutlookMailInfo mail, string directory)
         {
-            Guard.NotNull(mail, "mail");
-            Guard.NotNullOrEmpty(mail.EntryId, "mail");
-            Guard.NotNullOrEmpty(directory, "directory");
+            ThrowIfNull(mail, "mail");
+            ThrowIfNullOrEmpty(mail.EntryId, "mail");
+            ThrowIfNullOrEmpty(directory, "directory");
             ThrowIfDisposed();
 
             string fullDirectory = Path.GetFullPath(directory);
@@ -305,7 +305,7 @@ namespace CSharpSamples
         /// <returns>フィルター文字列（例: @SQL="urn:schemas:httpmail:subject" LIKE '%請求書%'）。</returns>
         public static string BuildSubjectFilter(string keyword, bool exactMatch)
         {
-            Guard.NotNullOrEmpty(keyword, "keyword");
+            ThrowIfNullOrEmpty(keyword, "keyword");
             string escaped = keyword.Replace("'", "''");
             if (exactMatch)
             {
@@ -324,7 +324,7 @@ namespace CSharpSamples
         /// <returns>一致する場合は true。</returns>
         public static bool SubjectMatches(string subject, string keyword, bool exactMatch)
         {
-            Guard.NotNullOrEmpty(keyword, "keyword");
+            ThrowIfNullOrEmpty(keyword, "keyword");
             string target = subject ?? string.Empty;
             if (exactMatch)
             {
@@ -341,7 +341,7 @@ namespace CSharpSamples
         /// <returns>フォルダ名の配列。</returns>
         public static string[] SplitFolderPath(string folderPath)
         {
-            Guard.NotNull(folderPath, "folderPath");
+            ThrowIfNull(folderPath, "folderPath");
             return folderPath.Split(new[] { '\\' }, StringSplitOptions.RemoveEmptyEntries);
         }
 
@@ -550,9 +550,9 @@ namespace CSharpSamples
         /// <returns>MailItem の COM オブジェクト。</returns>
         protected virtual object CreateMail(string to, string cc, string subject, string body, IEnumerable<string> attachmentPaths)
         {
-            Guard.NotNullOrEmpty(to, "to");
-            Guard.NotNull(subject, "subject");
-            Guard.NotNull(body, "body");
+            ThrowIfNullOrEmpty(to, "to");
+            ThrowIfNull(subject, "subject");
+            ThrowIfNull(body, "body");
             ThrowIfDisposed();
 
             var paths = new List<string>();
@@ -560,7 +560,7 @@ namespace CSharpSamples
             {
                 foreach (string path in attachmentPaths)
                 {
-                    Guard.NotNullOrEmpty(path, "attachmentPaths");
+                    ThrowIfNullOrEmpty(path, "attachmentPaths");
                     string fullPath = Path.GetFullPath(path);
                     if (!File.Exists(fullPath))
                     {
@@ -823,6 +823,113 @@ namespace CSharpSamples
             {
                 throw new ObjectDisposedException(GetType().FullName);
             }
+        }
+
+        /// <summary>
+        /// 値が null の場合に <see cref="ArgumentNullException"/> を投げます。
+        /// </summary>
+        private static void ThrowIfNull(object value, string paramName)
+        {
+            if (value == null)
+            {
+                throw new ArgumentNullException(paramName);
+            }
+        }
+
+        /// <summary>
+        /// 文字列が null または空文字列の場合に例外を投げます。
+        /// </summary>
+        private static void ThrowIfNullOrEmpty(string value, string paramName)
+        {
+            ThrowIfNull(value, paramName);
+            if (value.Length == 0)
+            {
+                throw new ArgumentException("空文字列は指定できません。", paramName);
+            }
+        }
+
+        /// <summary>
+        /// 値が範囲（両端を含む）の外の場合に <see cref="ArgumentOutOfRangeException"/> を投げます。
+        /// </summary>
+        private static void ThrowIfOutOfRange(int value, int min, int max, string paramName)
+        {
+            if (value < min || value > max)
+            {
+                throw new ArgumentOutOfRangeException(
+                    paramName,
+                    value,
+                    string.Format("{0} 以上 {1} 以下の値を指定してください。", min, max));
+            }
+        }
+    }
+
+    /// <summary>
+    /// <see cref="OutlookClient"/> で取得したメールの情報を表します。
+    /// </summary>
+    public class OutlookMailInfo
+    {
+        /// <summary>
+        /// メールの EntryID を取得または設定します。
+        /// </summary>
+        public virtual string EntryId { get; set; }
+
+        /// <summary>
+        /// メールのあるストア（メールボックスや PST ファイル）の StoreID を取得または設定します。
+        /// </summary>
+        public virtual string StoreId { get; set; }
+
+        /// <summary>
+        /// メールのあるフォルダのパス（例: \\user@example.com\受信トレイ）を取得または設定します。
+        /// </summary>
+        public virtual string FolderPath { get; set; }
+
+        /// <summary>
+        /// 件名を取得または設定します。
+        /// </summary>
+        public virtual string Subject { get; set; }
+
+        /// <summary>
+        /// 差出人の表示名を取得または設定します。
+        /// </summary>
+        public virtual string SenderName { get; set; }
+
+        /// <summary>
+        /// 差出人のメール アドレスを取得または設定します。
+        /// </summary>
+        public virtual string SenderEmailAddress { get; set; }
+
+        /// <summary>
+        /// 宛先（To）の表示名を ";" 区切りで取得または設定します。
+        /// </summary>
+        public virtual string To { get; set; }
+
+        /// <summary>
+        /// CC の表示名を ";" 区切りで取得または設定します。
+        /// </summary>
+        public virtual string Cc { get; set; }
+
+        /// <summary>
+        /// 受信日時を取得または設定します。
+        /// </summary>
+        public virtual DateTime ReceivedTime { get; set; }
+
+        /// <summary>
+        /// 本文（テキスト形式）を取得または設定します。
+        /// </summary>
+        public virtual string Body { get; set; }
+
+        /// <summary>
+        /// 添付ファイルの数を取得または設定します。
+        /// </summary>
+        public virtual int AttachmentCount { get; set; }
+
+        /// <summary>
+        /// 件名と受信日時を表す文字列を返します。
+        /// </summary>
+        /// <returns>"yyyy/MM/dd HH:mm 件名" の形式の文字列。</returns>
+        public override string ToString()
+        {
+            return ReceivedTime.ToString("yyyy/MM/dd HH:mm", CultureInfo.InvariantCulture) + " " + Subject;
         }
     }
 }

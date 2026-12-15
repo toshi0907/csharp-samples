@@ -63,7 +63,7 @@ namespace CSharpSamples
         /// <returns>URL の場合は true。</returns>
         public static bool IsUrl(string value, params string[] schemes)
         {
-            Guard.NotNull(schemes, "schemes");
+            ThrowIfNull(schemes, "schemes");
 
             string text = Normalize(value);
             if (text.Length == 0)
@@ -135,5 +135,42 @@ namespace CSharpSamples
 
             return text;
         }
+
+        /// <summary>
+        /// 値が null の場合に <see cref="ArgumentNullException"/> を投げます。
+        /// </summary>
+        private static void ThrowIfNull(object value, string paramName)
+        {
+            if (value == null)
+            {
+                throw new ArgumentNullException(paramName);
+            }
+        }
+    }
+
+    /// <summary>
+    /// <see cref="PathTypeUtility.GetPathType(string)"/> で判定した文字列の種類を表します。
+    /// </summary>
+    public enum PathType
+    {
+        /// <summary>
+        /// URL・ファイル・フォルダのどれにも当たらないことを表します（存在しないパスや空文字列など）。
+        /// </summary>
+        None = 0,
+
+        /// <summary>
+        /// URL（http、https、ftp）であることを表します。
+        /// </summary>
+        Url = 1,
+
+        /// <summary>
+        /// 存在するファイルであることを表します。
+        /// </summary>
+        File = 2,
+
+        /// <summary>
+        /// 存在するフォルダであることを表します。
+        /// </summary>
+        Directory = 3,
     }
 }

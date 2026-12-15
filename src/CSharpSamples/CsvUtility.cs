@@ -25,7 +25,7 @@ namespace CSharpSamples
         /// <returns>項目の配列。</returns>
         public static string[] ParseLine(string line)
         {
-            Guard.NotNull(line, "line");
+            ThrowIfNull(line, "line");
 
             var fields = new List<string>();
             var field = new StringBuilder();
@@ -80,7 +80,7 @@ namespace CSharpSamples
         /// <returns>CSV の 1 行（改行は含みません）。</returns>
         public static string FormatLine(IEnumerable<string> fields)
         {
-            Guard.NotNull(fields, "fields");
+            ThrowIfNull(fields, "fields");
 
             var line = new StringBuilder();
             bool first = true;
@@ -116,6 +116,17 @@ namespace CSharpSamples
             }
 
             return "\"" + field.Replace("\"", "\"\"") + "\"";
+        }
+
+        /// <summary>
+        /// 値が null の場合に <see cref="ArgumentNullException"/> を投げます。
+        /// </summary>
+        private static void ThrowIfNull(object value, string paramName)
+        {
+            if (value == null)
+            {
+                throw new ArgumentNullException(paramName);
+            }
         }
     }
 }

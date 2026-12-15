@@ -24,7 +24,7 @@ namespace CSharpSamples
         /// <returns>先頭から <paramref name="length"/> 文字までの文字列。</returns>
         public static string Left(string value, int length)
         {
-            Guard.InRange(length, 0, int.MaxValue, "length");
+            ThrowIfOutOfRange(length, 0, int.MaxValue, "length");
             if (value == null || value.Length <= length)
             {
                 return value;
@@ -41,7 +41,7 @@ namespace CSharpSamples
         /// <returns>末尾から <paramref name="length"/> 文字までの文字列。</returns>
         public static string Right(string value, int length)
         {
-            Guard.InRange(length, 0, int.MaxValue, "length");
+            ThrowIfOutOfRange(length, 0, int.MaxValue, "length");
             if (value == null || value.Length <= length)
             {
                 return value;
@@ -59,8 +59,8 @@ namespace CSharpSamples
         /// <returns>切り詰めた文字列。</returns>
         public static string Truncate(string value, int maxLength, string ellipsis)
         {
-            Guard.NotNull(ellipsis, "ellipsis");
-            Guard.InRange(maxLength, ellipsis.Length, int.MaxValue, "maxLength");
+            ThrowIfNull(ellipsis, "ellipsis");
+            ThrowIfOutOfRange(maxLength, ellipsis.Length, int.MaxValue, "maxLength");
             if (value == null || value.Length <= maxLength)
             {
                 return value;
@@ -104,6 +104,31 @@ namespace CSharpSamples
         public static string DefaultIfEmpty(string value, string defaultValue)
         {
             return string.IsNullOrEmpty(value) ? defaultValue : value;
+        }
+
+        /// <summary>
+        /// 値が null の場合に <see cref="ArgumentNullException"/> を投げます。
+        /// </summary>
+        private static void ThrowIfNull(object value, string paramName)
+        {
+            if (value == null)
+            {
+                throw new ArgumentNullException(paramName);
+            }
+        }
+
+        /// <summary>
+        /// 値が範囲（両端を含む）の外の場合に <see cref="ArgumentOutOfRangeException"/> を投げます。
+        /// </summary>
+        private static void ThrowIfOutOfRange(int value, int min, int max, string paramName)
+        {
+            if (value < min || value > max)
+            {
+                throw new ArgumentOutOfRangeException(
+                    paramName,
+                    value,
+                    string.Format("{0} 以上 {1} 以下の値を指定してください。", min, max));
+            }
         }
     }
 }
