@@ -54,6 +54,7 @@
     <Compile Include="ScreenInfoTests.cs" />
     <Compile Include="ScreenUtilityTests.cs" />
     <Compile Include="SetUpAttribute.cs" />
+    <Compile Include="SingleSelectCheckBoxGroupTests.cs" />
     <Compile Include="StringUtilityTests.cs" />
     <Compile Include="TearDownAttribute.cs" />
     <Compile Include="TestAttribute.cs" />
