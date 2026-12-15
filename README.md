@@ -42,6 +42,7 @@ Excel・Outlook を操作するクラスは COM の遅延バインディング�
 | [`ScreenUtility`](src/CSharpSamples/ScreenUtility.md) | 画面（モニター）の情報の取得（モニターの数、すべてのモニター・プライマリ モニターの情報、仮想画面の範囲）と、マルチモニターでのウィンドウ配置の補助（点・範囲・フォームがあるモニターの判定、画面内に表示されるかの確認、作業領域に収める・中央に置く位置の計算）。判定や計算はモニターの一覧を引数で渡しても使える |
 | [`ScreenInfo`](src/CSharpSamples/ScreenInfo.md) | `ScreenUtility` で取得したモニター 1 台分の情報（デバイス名、プライマリかどうか、範囲・作業領域、解像度、色数、表示設定の画素数、リフレッシュレート） |
 | [`NoWheelNumericUpDown`](src/CSharpSamples/NoWheelNumericUpDown.md) | マウスホイールで値が変わらない数値入力（Windows フォームのコントロール）。ホイールは親に渡すので、スクロール中に誤って値を変えない |
+| [`SingleCheckGroup`](src/CSharpSamples/SingleCheckGroup.md) | 登録したチェックボックスのうち、チェックできるものを 1 つだけにする。すべて外すことを許可するかは `AllowNone` で切り替え |
 | [`ExcelFile`](src/CSharpSamples/ExcelFile.md) | Excel のブックの操作（作成・開く、シートの追加・削除、セルや範囲の読み書き、最終行の取得、保存、PDF 出力）。列番号と列名の変換も提供。Excel が必要 |
 | [`OutlookClient`](src/CSharpSamples/OutlookClient.md) | Outlook の操作（件名でのメール検索〔部分一致・完全一致、フォルダ指定、サブフォルダを含む検索〕、メールの送信・下書き保存、添付ファイルの保存）。Outlook が必要 |
 | [`OutlookMailInfo`](src/CSharpSamples/OutlookMailInfo.md) | `OutlookClient` で取得したメールの情報（件名、差出人、受信日時、本文など） |
