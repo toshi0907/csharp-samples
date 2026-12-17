@@ -85,6 +85,26 @@ namespace CommonUtil.Tests
         }
 
         [Test]
+        public void WheelMessageToEditBox_IsForwardedToParent()
+        {
+            // 入力欄（内部の TextBox）にフォーカスがある場合も、値を変えずに親へ転送されることを確認する
+            using (var parent = new WheelRecordingPanel())
+            using (var control = new NoWheelNumericUpDown())
+            {
+                parent.Controls.Add(control);
+                control.Value = 5;
+
+                CreateHandles(parent, control);
+                Control edit = FindEditBox(control);
+                Assert.IsTrue(edit != null, "内部の入力欄が見つかりません。");
+                SendMouseWheel(edit.Handle, WheelDelta);
+
+                Assert.AreEqual(1, parent.WheelCount);
+                Assert.AreEqual(5m, control.Value);
+            }
+        }
+
+        [Test]
         public void WheelMessage_DoesNotRaiseMouseWheelEvent()
         {
             using (var parent = new WheelRecordingPanel())
@@ -170,6 +190,19 @@ namespace CommonUtil.Tests
             // ホイールの転送先が親にならない
             IntPtr parentHandle = parent.Handle;
             Assert.AreEqual(parentHandle, GetParent(child.Handle), "子コントロールのウィンドウが親の子になっていません。");
+        }
+
+        private static Control FindEditBox(Control control)
+        {
+            foreach (Control child in control.Controls)
+            {
+                if (child is TextBoxBase)
+                {
+                    return child;
+                }
+            }
+
+            return null;
         }
 
         private static void SendMouseWheel(IntPtr handle, int delta)
