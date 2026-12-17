@@ -41,10 +41,13 @@ namespace CommonUtil
         protected virtual void ForwardMouseWheel(ref Message m)
         {
             Control parent = Parent;
-            if (parent != null)
+            if (parent == null || !parent.IsHandleCreated)
             {
-                m.Result = SendMessage(parent.Handle, m.Msg, m.WParam, m.LParam);
+                // 親のハンドルをここで作らないよう、ハンドルがまだ無い場合は転送しない
+                return;
             }
+
+            m.Result = SendMessage(parent.Handle, m.Msg, m.WParam, m.LParam);
         }
 
         /// <summary>

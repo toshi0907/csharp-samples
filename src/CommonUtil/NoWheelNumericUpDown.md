@@ -11,7 +11,7 @@
 ## 動作
 
 - ホイール操作では値が変わらず、`MouseWheel` イベントも発生しません。
-- ホイールのメッセージは、受け取った時点で `SendMessage` により親コントロール（`Parent`）へそのまま送ります（入力欄にフォーカスがある場合も同じです）。親が無い場合は何もしません。
+- ホイールのメッセージは、受け取った時点で `SendMessage` により親コントロール（`Parent`）へそのまま送ります（入力欄にフォーカスがある場合も同じです）。親が無い場合や、親のウィンドウ ハンドルがまだ作られていない場合は何もしません。
 - 上下ボタンとキーボード（上下キー、直接入力）による変更はこれまでどおり行えます。
 - それ以外のプロパティ・イベントは `NumericUpDown` と同じです。
 
@@ -21,7 +21,7 @@
 | --- | --- |
 | `protected const int WM_MOUSEWHEEL` | マウスホイールのウィンドウ メッセージ（`0x020A`） |
 | `protected override void WndProc(ref Message m)` | `WM_MOUSEWHEEL` を受け取ったら基底クラスに渡さず `ForwardMouseWheel` を呼びます。それ以外のメッセージは基底クラスで処理します |
-| `protected virtual void ForwardMouseWheel(ref Message m)` | ホイールのメッセージを親コントロールへ送り、戻り値を `m.Result` に設定します。`Parent` が null の場合は何もしません。派生クラスで転送先や動作を変えられます |
+| `protected virtual void ForwardMouseWheel(ref Message m)` | ホイールのメッセージを親コントロールへ送り、戻り値を `m.Result` に設定します。`Parent` が null の場合や、親のハンドルがまだ作られていない（`IsHandleCreated` が false の）場合は何もしません。派生クラスで転送先や動作を変えられます |
 | `protected override void OnMouseWheel(MouseEventArgs e)` | 何もしません（値を変えず、`Handled` も false のまま）。ホイールのメッセージは `WndProc` で転送するため、通常は呼ばれません |
 
 ## 使用例
