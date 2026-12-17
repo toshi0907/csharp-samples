@@ -39,7 +39,7 @@ namespace CommonUtil.Tests
         }
 
         [Test]
-        public void Wheel_LeavesEventUnhandledSoParentReceivesIt()
+        public void OnMouseWheel_LeavesEventUnhandled()
         {
             using (var control = new WheelTestNoWheelNumericUpDown())
             {
@@ -85,6 +85,90 @@ namespace CommonUtil.Tests
         }
 
         [Test]
+        public void WheelMessageToEditBox_IsForwardedToParent()
+        {
+            // 入力欄（内部の TextBox）にフォーカスがある場合も、値を変えずに親へ転送されることを確認する
+            using (var parent = new WheelRecordingPanel())
+            using (var control = new NoWheelNumericUpDown())
+            {
+                parent.Controls.Add(control);
+                control.Value = 5;
+
+                CreateHandles(parent, control);
+                Control edit = FindEditBox(control);
+                Assert.IsTrue(edit != null, "内部の入力欄が見つかりません。");
+                SendMouseWheel(edit.Handle, WheelDelta);
+
+                Assert.AreEqual(1, parent.WheelCount);
+                Assert.AreEqual(5m, control.Value);
+            }
+        }
+
+        [Test]
+        public void WheelMessage_DoesNotRaiseMouseWheelEvent()
+        {
+            using (var parent = new WheelRecordingPanel())
+            using (var control = new NoWheelNumericUpDown())
+            {
+                parent.Controls.Add(control);
+                bool raised = false;
+                control.MouseWheel += delegate { raised = true; };
+
+                CreateHandles(parent, control);
+                SendMouseWheel(control.Handle, WheelDelta);
+
+                Assert.IsFalse(raised);
+                Assert.AreEqual(1, parent.WheelCount);
+            }
+        }
+
+        [Test]
+        public void WheelMessage_WithoutParent_DoesNotChangeValue()
+        {
+            using (var control = new NoWheelNumericUpDown())
+            {
+                control.Value = 5;
+                SendMouseWheel(control.Handle, WheelDelta);
+                Assert.AreEqual(5m, control.Value);
+            }
+        }
+
+        [Test]
+        public void ForwardMouseWheel_CanBeOverridden()
+        {
+            // 派生クラスで転送処理を差し替えられることを確認する
+            using (var parent = new WheelRecordingPanel())
+            using (var control = new ForwardRecordingNumericUpDown())
+            {
+                parent.Controls.Add(control);
+
+                CreateHandles(parent, control);
+                SendMouseWheel(control.Handle, WheelDelta);
+
+                Assert.AreEqual(1, control.ForwardCount);
+                Assert.AreEqual(WheelDelta, control.LastDelta);
+                Assert.AreEqual(0, parent.WheelCount);
+            }
+        }
+
+        [Test]
+        public void ForwardMouseWheel_BaseForwardsToParent()
+        {
+            using (var parent = new WheelRecordingPanel())
+            using (var control = new ForwardRecordingNumericUpDown())
+            {
+                parent.Controls.Add(control);
+                control.CallBase = true;
+
+                CreateHandles(parent, control);
+                SendMouseWheel(control.Handle, WheelDelta);
+
+                Assert.AreEqual(1, control.ForwardCount);
+                Assert.AreEqual(1, parent.WheelCount);
+            }
+        }
+
+        [Test]
         public void StandardNumericUpDown_WheelMessage_IsNotForwardedToParent()
         {
             // 比較用：通常の NumericUpDown はホイールを自分で処理し、親には転送しない
@@ -106,6 +190,19 @@ namespace CommonUtil.Tests
             // ホイールの転送先が親にならない
             IntPtr parentHandle = parent.Handle;
             Assert.AreEqual(parentHandle, GetParent(child.Handle), "子コントロールのウィンドウが親の子になっていません。");
+        }
+
+        private static Control FindEditBox(Control control)
+        {
+            foreach (Control child in control.Controls)
+            {
+                if (child is TextBoxBase)
+                {
+                    return child;
+                }
+            }
+
+            return null;
         }
 
         private static void SendMouseWheel(IntPtr handle, int delta)
@@ -139,6 +236,27 @@ namespace CommonUtil.Tests
             public void RaiseMouseWheel(MouseEventArgs e)
             {
                 OnMouseWheel(e);
+            }
+        }
+
+        /// <summary>ForwardMouseWheel を差し替えて、呼ばれた回数と回転量を記録するクラス。</summary>
+        private sealed class ForwardRecordingNumericUpDown : NoWheelNumericUpDown
+        {
+            public bool CallBase { get; set; }
+
+            public int ForwardCount { get; private set; }
+
+            public int LastDelta { get; private set; }
+
+            protected override void ForwardMouseWheel(ref Message m)
+            {
+                ForwardCount++;
+                LastDelta = (short)(((long)m.WParam >> 16) & 0xFFFF);
+                Assert.AreEqual(WM_MOUSEWHEEL, m.Msg);
+                if (CallBase)
+                {
+                    base.ForwardMouseWheel(ref m);
+                }
             }
         }
 
