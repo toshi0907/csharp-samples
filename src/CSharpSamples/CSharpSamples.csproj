@@ -43,6 +43,7 @@
     <Compile Include="ExcelFile.cs" />
     <Compile Include="FileUtility.cs" />
     <Compile Include="Guard.cs" />
+    <Compile Include="NoWheelComboBox.cs" />
     <Compile Include="NoWheelNumericUpDown.cs" />
     <Compile Include="OutlookClient.cs" />
     <Compile Include="PathTypeUtility.cs" />

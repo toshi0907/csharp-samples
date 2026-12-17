@@ -45,6 +45,7 @@
     <Compile Include="ExcelFileTests.cs" />
     <Compile Include="FileUtilityTests.cs" />
     <Compile Include="GuardTests.cs" />
+    <Compile Include="NoWheelComboBoxTests.cs" />
     <Compile Include="NoWheelNumericUpDownTests.cs" />
     <Compile Include="OutlookClientTests.cs" />
     <Compile Include="PathTypeUtilityTests.cs" />
