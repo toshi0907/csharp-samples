@@ -66,12 +66,17 @@ function Test-Version([string]$name) {
         return $false
     }
 
-    # 表の行（| で始まる行）は空白の有無にかかわらずすべて解析し、見出し行と区切り行以外は形式を確認する
+    # 表の行（| で始まる行）は空白の有無にかかわらずすべて解析し、見出し行と区切り行以外は形式を確認する。
+    # セルはエスケープされていない | だけで区切る（変更点に書いた \| は区切りにしない）
     $history = @()
     for ($i = $historyIndex + 1; $i -lt $mdLines.Count; $i++) {
         $row = $mdLines[$i].Trim()
         if (-not $row.StartsWith('|')) { continue }
-        $cells = @($row.Trim('|').Split('|') | ForEach-Object { $_.Trim() })
+        $parts = [regex]::Split($row, '(?<!\\)\|')
+        $last = $parts.Count - 1
+        if ($last -gt 0 -and $parts[$last].Trim() -eq '') { $last-- }
+        $cells = @()
+        if ($last -ge 1) { $cells = @($parts[1..$last] | ForEach-Object { $_.Trim() }) }
         if ($cells.Count -gt 0 -and $cells[0] -eq 'バージョン') { continue }
         if (@($cells | Where-Object { $_ -notmatch '^:?-+:?$' }).Count -eq 0) { continue }
         if ($cells.Count -eq 3 -and $cells[0] -match "^$versionPattern$" -and $cells[1] -match '^\d{4}-\d{2}-\d{2}$' -and $cells[2] -ne '') {
