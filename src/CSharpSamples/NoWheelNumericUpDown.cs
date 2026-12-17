@@ -1,25 +1,62 @@
-﻿// バージョン: 1.0.0（変更点は NoWheelNumericUpDown.md の「更新履歴」を参照）
+﻿// バージョン: 2.0.0（変更点は NoWheelNumericUpDown.md の「更新履歴」を参照）
 
+using System;
 using System.ComponentModel;
+using System.Runtime.InteropServices;
 using System.Windows.Forms;
 
 namespace CSharpSamples
 {
     /// <summary>
-    /// マウスホイールで値が変わらない <see cref="NumericUpDown"/> です。
+    /// マウスホイールで値が変わらず、ホイール操作を親コントロールへ転送する <see cref="NumericUpDown"/> です。
     /// </summary>
     [DesignerCategory("Code")]
     public class NoWheelNumericUpDown : NumericUpDown
     {
         /// <summary>
-        /// マウスホイールの操作を処理します。
+        /// マウスホイールのウィンドウ メッセージです。
+        /// </summary>
+        protected const int WM_MOUSEWHEEL = 0x020A;
+
+        /// <summary>
+        /// ウィンドウ メッセージを処理し、マウスホイールのメッセージを親コントロールへ転送します。
+        /// </summary>
+        /// <param name="m">処理するウィンドウ メッセージ。</param>
+        protected override void WndProc(ref Message m)
+        {
+            if (m.Msg == WM_MOUSEWHEEL)
+            {
+                // 基底クラスに渡すと値が増減するため、自分では処理せずに転送する
+                ForwardMouseWheel(ref m);
+                return;
+            }
+
+            base.WndProc(ref m);
+        }
+
+        /// <summary>
+        /// マウスホイールのメッセージを親コントロールへ送ります。
+        /// </summary>
+        /// <param name="m">マウスホイールのウィンドウ メッセージ。</param>
+        protected virtual void ForwardMouseWheel(ref Message m)
+        {
+            Control parent = Parent;
+            if (parent != null)
+            {
+                m.Result = SendMessage(parent.Handle, m.Msg, m.WParam, m.LParam);
+            }
+        }
+
+        /// <summary>
+        /// マウスホイールの操作を処理します（値は変えません）。
         /// </summary>
         /// <param name="e">イベントデータ。</param>
         protected override void OnMouseWheel(MouseEventArgs e)
         {
-            // 基底クラス（UpDownBase）を呼ぶと値が増減し Handled が true になるため呼ばない。
-            // Handled が false のままだと、Control が WM_MOUSEWHEEL を DefWndProc に回し、
-            // Windows がメッセージを親ウィンドウへ転送する。
+            // WndProc で転送するため通常は呼ばれない。直接呼ばれても値を変えないよう、基底クラスは呼ばない
         }
+
+        [DllImport("user32.dll")]
+        private static extern IntPtr SendMessage(IntPtr hWnd, int msg, IntPtr wParam, IntPtr lParam);
     }
 }
