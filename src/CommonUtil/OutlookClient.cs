@@ -1,4 +1,4 @@
-﻿// バージョン: 2.0.0（変更点は OutlookClient.md の「更新履歴」を参照）
+﻿// バージョン: 2.1.0（変更点は OutlookClient.md の「更新履歴」を参照）
 
 using System;
 using System.Collections.Generic;
@@ -24,6 +24,12 @@ namespace CommonUtil
 
         /// <summary>OlDefaultFolders.olFolderInbox（受信トレイ）。</summary>
         protected const int OlFolderInbox = 6;
+
+        /// <summary>OlDefaultFolders.olFolderSentMail（送信済みアイテム）。</summary>
+        protected const int OlFolderSentMail = 5;
+
+        /// <summary><see cref="FormatSubjectWithTime"/> で使う受信日時の書式。</summary>
+        public const string SubjectTimeFormat = "yyyy/MM/dd HH:mm:ss";
 
         /// <summary>OlItemType.olMailItem（メール）。</summary>
         protected const int OlMailItem = 0;
@@ -267,6 +273,208 @@ namespace CommonUtil
         }
 
         /// <summary>
+        /// 既定の検索対象（受信トレイ、送信済みアイテム、アーカイブ）とそのサブフォルダから、件名に指定した文字列を含む最新のメールを検索します。
+        /// </summary>
+        /// <param name="keyword">件名に含まれる文字列。</param>
+        /// <returns>受信日時が最も新しいメール。見つからない場合は null。</returns>
+        public virtual OutlookMailInfo FindLatestBySubject(string keyword)
+        {
+            return FindLatestBySubject(keyword, null);
+        }
+
+        /// <summary>
+        /// 指定したフォルダとそのサブフォルダから、件名に指定した文字列を含む最新のメールを検索します。
+        /// </summary>
+        /// <param name="keyword">件名に含まれる文字列。</param>
+        /// <param name="folderPaths">検索するフォルダのパス（null の場合は既定の検索対象）。</param>
+        /// <returns>受信日時が最も新しいメール。見つからない場合は null。</returns>
+        public virtual OutlookMailInfo FindLatestBySubject(string keyword, IEnumerable<string> folderPaths)
+        {
+            ThrowIfNullOrEmpty(keyword, "keyword");
+            var paths = new List<string>();
+            if (folderPaths != null)
+            {
+                foreach (string path in folderPaths)
+                {
+                    ThrowIfNullOrEmpty(path, "folderPaths");
+                    paths.Add(path);
+                }
+            }
+
+            ThrowIfDisposed();
+
+            var folders = new List<object>();
+            try
+            {
+                if (folderPaths == null)
+                {
+                    folders.AddRange(GetDefaultLatestSearchFolders());
+                }
+                else
+                {
+                    foreach (string path in paths)
+                    {
+                        folders.Add(GetFolder(path));
+                    }
+                }
+
+                string filter = BuildSubjectFilter(keyword, false);
+                var results = new List<OutlookMailInfo>();
+                foreach (object folder in folders)
+                {
+                    // フォルダごとに最新の 1 件だけを取得し、その中から最新のものを選ぶ
+                    SearchFolder(folder, filter, keyword, false, true, 1, results);
+                }
+
+                return SelectLatest(results);
+            }
+            finally
+            {
+                foreach (object folder in folders)
+                {
+                    ReleaseComObject(folder);
+                }
+            }
+        }
+
+        /// <summary>
+        /// 既定の検索対象（受信トレイ、送信済みアイテム、アーカイブ）とそのサブフォルダから、件名に指定した文字列を含む最新のメールを検索して表示します。
+        /// </summary>
+        /// <param name="keyword">件名に含まれる文字列。</param>
+        /// <returns>表示したメール。見つからない場合は null。</returns>
+        public virtual OutlookMailInfo OpenLatestBySubject(string keyword)
+        {
+            return OpenLatestBySubject(keyword, null);
+        }
+
+        /// <summary>
+        /// 指定したフォルダとそのサブフォルダから、件名に指定した文字列を含む最新のメールを検索して表示します。
+        /// </summary>
+        /// <param name="keyword">件名に含まれる文字列。</param>
+        /// <param name="folderPaths">検索するフォルダのパス（null の場合は既定の検索対象）。</param>
+        /// <returns>表示したメール。見つからない場合は null。</returns>
+        public virtual OutlookMailInfo OpenLatestBySubject(string keyword, IEnumerable<string> folderPaths)
+        {
+            OutlookMailInfo latest = FindLatestBySubject(keyword, folderPaths);
+            if (latest != null)
+            {
+                DisplayMail(latest);
+            }
+
+            return latest;
+        }
+
+        /// <summary>
+        /// メールを Outlook のウィンドウで表示します。
+        /// </summary>
+        /// <param name="mail"><see cref="SearchBySubject(string)"/> などで取得したメール。</param>
+        public virtual void DisplayMail(OutlookMailInfo mail)
+        {
+            ThrowIfNull(mail, "mail");
+            ThrowIfNullOrEmpty(mail.EntryId, "mail");
+            ThrowIfDisposed();
+
+            object item = GetItem(mail);
+            try
+            {
+                Invoke(item, "Display");
+            }
+            finally
+            {
+                ReleaseComObject(item);
+            }
+        }
+
+        /// <summary>
+        /// 既定の受信トレイ（サブフォルダは含まない）のメールの受信日時と件名の一覧を取得します。
+        /// </summary>
+        /// <returns>"受信日時 : 件名" の形式の文字列の一覧（受信日時の新しい順）。</returns>
+        public virtual IList<string> GetInboxItemSubjects()
+        {
+            return GetItemSubjects(null, false);
+        }
+
+        /// <summary>
+        /// 指定したフォルダのメールの受信日時と件名の一覧を取得します。
+        /// </summary>
+        /// <param name="folderPath">フォルダのパス（null の場合は既定の受信トレイ）。</param>
+        /// <param name="includeSubFolders">サブフォルダのメールも含める場合は true。</param>
+        /// <returns>"受信日時 : 件名" の形式の文字列の一覧（受信日時の新しい順）。</returns>
+        public virtual IList<string> GetItemSubjects(string folderPath, bool includeSubFolders)
+        {
+            ThrowIfDisposed();
+
+            var entries = new List<KeyValuePair<DateTime, string>>();
+            object folder = GetFolder(folderPath);
+            try
+            {
+                CollectSubjectsWithTime(folder, includeSubFolders, entries);
+            }
+            finally
+            {
+                ReleaseComObject(folder);
+            }
+
+            // 同じ受信日時の場合は取得した順を保つ
+            var ordered = new List<KeyValuePair<int, KeyValuePair<DateTime, string>>>();
+            for (int i = 0; i < entries.Count; i++)
+            {
+                ordered.Add(new KeyValuePair<int, KeyValuePair<DateTime, string>>(i, entries[i]));
+            }
+
+            ordered.Sort((x, y) =>
+            {
+                int result = y.Value.Key.CompareTo(x.Value.Key);
+                return result != 0 ? result : x.Key.CompareTo(y.Key);
+            });
+
+            var subjects = new List<string>(ordered.Count);
+            foreach (KeyValuePair<int, KeyValuePair<DateTime, string>> entry in ordered)
+            {
+                subjects.Add(FormatSubjectWithTime(entry.Value.Key, entry.Value.Value));
+            }
+
+            return subjects;
+        }
+
+        /// <summary>
+        /// 既定の受信トレイがあるメールボックスのルート直下のフォルダ名の一覧を取得します。
+        /// </summary>
+        /// <returns>フォルダ名の一覧。</returns>
+        public virtual IList<string> GetRootFolderNames()
+        {
+            ThrowIfDisposed();
+
+            var names = new List<string>();
+            object root = GetMailboxRoot();
+            object folders = null;
+            try
+            {
+                folders = GetProperty(root, "Folders");
+                int count = Convert.ToInt32(GetProperty(folders, "Count"), CultureInfo.InvariantCulture);
+                for (int i = 1; i <= count; i++)
+                {
+                    object folder = Invoke(folders, "Item", i);
+                    try
+                    {
+                        names.Add((string)GetProperty(folder, "Name") ?? string.Empty);
+                    }
+                    finally
+                    {
+                        ReleaseComObject(folder);
+                    }
+                }
+            }
+            finally
+            {
+                ReleaseComObject(folders);
+                ReleaseComObject(root);
+            }
+
+            return names;
+        }
+
+        /// <summary>
         /// COM オブジェクトを解放します。
         /// </summary>
         public void Dispose()
@@ -334,6 +542,17 @@ namespace CommonUtil
             }
 
             return target.IndexOf(keyword, StringComparison.OrdinalIgnoreCase) >= 0;
+        }
+
+        /// <summary>
+        /// 受信日時と件名を "受信日時 : 件名" の形式の文字列にします。
+        /// </summary>
+        /// <param name="receivedTime">受信日時。</param>
+        /// <param name="subject">件名。</param>
+        /// <returns>"yyyy/MM/dd HH:mm:ss : 件名" の形式の文字列。</returns>
+        public static string FormatSubjectWithTime(DateTime receivedTime, string subject)
+        {
+            return receivedTime.ToString(SubjectTimeFormat, CultureInfo.InvariantCulture) + " : " + (subject ?? string.Empty);
         }
 
         /// <summary>
@@ -450,6 +669,177 @@ namespace CommonUtil
                 ReleaseComObject(found);
                 ReleaseComObject(items);
             }
+        }
+
+        /// <summary>
+        /// フォルダ（とサブフォルダ）のメールの受信日時と件名を <paramref name="results"/> に追加します。
+        /// </summary>
+        /// <param name="folder">Folder の COM オブジェクト。</param>
+        /// <param name="includeSubFolders">サブフォルダも対象にする場合は true。</param>
+        /// <param name="results">受信日時と件名を追加するリスト。</param>
+        protected virtual void CollectSubjectsWithTime(object folder, bool includeSubFolders, List<KeyValuePair<DateTime, string>> results)
+        {
+            // 予定表や連絡先など、メール以外を入れるフォルダは対象にしない（サブフォルダは対象にする）
+            if (Convert.ToInt32(GetProperty(folder, "DefaultItemType"), CultureInfo.InvariantCulture) == OlMailItem)
+            {
+                object items = GetProperty(folder, "Items");
+                try
+                {
+                    int count = Convert.ToInt32(GetProperty(items, "Count"), CultureInfo.InvariantCulture);
+                    for (int i = 1; i <= count; i++)
+                    {
+                        object item = Invoke(items, "Item", i);
+                        try
+                        {
+                            // 会議出席依頼や配信不能レポートなど、メール以外のアイテムは除く
+                            if (Convert.ToInt32(GetProperty(item, "Class"), CultureInfo.InvariantCulture) != OlMail)
+                            {
+                                continue;
+                            }
+
+                            results.Add(new KeyValuePair<DateTime, string>(
+                                (DateTime)GetProperty(item, "ReceivedTime"),
+                                (string)GetProperty(item, "Subject") ?? string.Empty));
+                        }
+                        finally
+                        {
+                            ReleaseComObject(item);
+                        }
+                    }
+                }
+                finally
+                {
+                    ReleaseComObject(items);
+                }
+            }
+
+            if (!includeSubFolders)
+            {
+                return;
+            }
+
+            object subFolders = GetProperty(folder, "Folders");
+            try
+            {
+                int count = Convert.ToInt32(GetProperty(subFolders, "Count"), CultureInfo.InvariantCulture);
+                for (int i = 1; i <= count; i++)
+                {
+                    object subFolder = Invoke(subFolders, "Item", i);
+                    try
+                    {
+                        CollectSubjectsWithTime(subFolder, true, results);
+                    }
+                    finally
+                    {
+                        ReleaseComObject(subFolder);
+                    }
+                }
+            }
+            finally
+            {
+                ReleaseComObject(subFolders);
+            }
+        }
+
+        /// <summary>
+        /// <see cref="FindLatestBySubject(string)"/> で既定の検索対象にするフォルダ（受信トレイ、送信済みアイテム、アーカイブ）を取得します。
+        /// </summary>
+        /// <returns>Folder の COM オブジェクトの一覧。</returns>
+        protected virtual IList<object> GetDefaultLatestSearchFolders()
+        {
+            var folders = new List<object>();
+            try
+            {
+                folders.Add(Invoke(session, "GetDefaultFolder", OlFolderInbox));
+                folders.Add(Invoke(session, "GetDefaultFolder", OlFolderSentMail));
+                object archive = FindArchiveFolder();
+                if (archive != null)
+                {
+                    folders.Add(archive);
+                }
+            }
+            catch
+            {
+                foreach (object folder in folders)
+                {
+                    ReleaseComObject(folder);
+                }
+
+                throw;
+            }
+
+            return folders;
+        }
+
+        /// <summary>
+        /// メールボックスのルート直下にあるアーカイブ フォルダ（名前が「アーカイブ」または「Archive」）を探します。
+        /// </summary>
+        /// <returns>Folder の COM オブジェクト。見つからない場合は null。</returns>
+        protected virtual object FindArchiveFolder()
+        {
+            object root = GetMailboxRoot();
+            object folders = null;
+            try
+            {
+                folders = GetProperty(root, "Folders");
+                int count = Convert.ToInt32(GetProperty(folders, "Count"), CultureInfo.InvariantCulture);
+                for (int i = 1; i <= count; i++)
+                {
+                    object folder = Invoke(folders, "Item", i);
+                    string name = (string)GetProperty(folder, "Name");
+                    if (string.Equals(name, "アーカイブ", StringComparison.OrdinalIgnoreCase)
+                        || string.Equals(name, "Archive", StringComparison.OrdinalIgnoreCase))
+                    {
+                        return folder;
+                    }
+
+                    ReleaseComObject(folder);
+                }
+            }
+            finally
+            {
+                ReleaseComObject(folders);
+                ReleaseComObject(root);
+            }
+
+            return null;
+        }
+
+        /// <summary>
+        /// 既定の受信トレイがあるメールボックスのルート フォルダを取得します。
+        /// </summary>
+        /// <returns>Folder の COM オブジェクト。</returns>
+        protected virtual object GetMailboxRoot()
+        {
+            object inbox = Invoke(session, "GetDefaultFolder", OlFolderInbox);
+            try
+            {
+                return GetProperty(inbox, "Parent");
+            }
+            finally
+            {
+                ReleaseComObject(inbox);
+            }
+        }
+
+        /// <summary>
+        /// メールの中から受信日時が最も新しいものを選びます（同じ受信日時の場合は先にあるもの）。
+        /// </summary>
+        /// <param name="mails">メールの一覧。</param>
+        /// <returns>受信日時が最も新しいメール。空の場合は null。</returns>
+        protected static OutlookMailInfo SelectLatest(IEnumerable<OutlookMailInfo> mails)
+        {
+            ThrowIfNull(mails, "mails");
+            OutlookMailInfo latest = null;
+            foreach (OutlookMailInfo mail in mails)
+            {
+                if (mail != null && (latest == null || mail.ReceivedTime > latest.ReceivedTime))
+                {
+                    latest = mail;
+                }
+            }
+
+            return latest;
         }
 
         /// <summary>
