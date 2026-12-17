@@ -1,10 +1,10 @@
 # OutlookClient
 
-Outlook を COM（遅延バインディング）で操作し、件名でのメール検索、メールの送信・下書き保存、添付ファイルの保存を行うクラスです。検索結果は [OutlookMailInfo](#outlookmailinfo) で返します。
+Outlook を COM（遅延バインディング）で操作し、件名でのメール検索（最新のメールの検索・表示を含む）、受信日時と件名の一覧の取得、メールの送信・下書き保存、添付ファイルの保存を行うクラスです。検索結果は [OutlookMailInfo](#outlookmailinfo) で返します。
 
 ソース: [OutlookClient.cs](OutlookClient.cs)（`OutlookMailInfo` クラスも同じファイルに含みます）
 
-バージョン: 2.0.0（変更点は末尾の「[更新履歴](#更新履歴)」を参照）
+バージョン: 2.1.0（変更点は末尾の「[更新履歴](#更新履歴)」を参照）
 
 ## 前提と注意点
 
@@ -22,6 +22,7 @@ Outlook を COM（遅延バインディング）で操作し、件名でのメ�
 | `static bool IsInstalled()` | Outlook がインストールされている場合は true を返します |
 | `void Dispose()` | COM オブジェクトを解放します。Outlook は終了しません |
 | `const int DefaultMaxCount` | 検索で取得する件数の既定値（100） |
+| `const string SubjectTimeFormat` | `FormatSubjectWithTime` で使う受信日時の書式（`yyyy/MM/dd HH:mm:ss`） |
 
 ## メソッド（検索）
 
@@ -38,6 +39,46 @@ Outlook を COM（遅延バインディング）で操作し、件名でのメ�
 - `exactMatch`: true の場合は件名が完全に一致するメールだけ、false の場合は部分一致です。
 - `maxCount`: 1 未満の場合は `ArgumentOutOfRangeException`。
 - 会議出席依頼や配信不能レポートなど、メール以外のアイテムは結果に含めません。
+
+### FindLatestBySubject(string keyword)
+
+既定の検索対象のフォルダとそのサブフォルダから、件名に `keyword` を含む（部分一致、大文字と小文字は区別しない）メールのうち、受信日時が最も新しいものを返します。見つからない場合は null を返します。`keyword` が null の場合は `ArgumentNullException`、空文字列の場合は `ArgumentException`。
+
+既定の検索対象は次のフォルダです。
+
+- 既定の受信トレイ
+- 既定の送信済みアイテム
+- 既定の受信トレイがあるメールボックスのルート直下にある、名前が「アーカイブ」または「Archive」のフォルダ（大文字と小文字は区別しません。無い場合は検索しません）
+
+受信トレイと送信済みアイテムはフォルダ名ではなく Outlook の既定のフォルダとして取得するので、Outlook の表示言語に依存しません。予定表や連絡先などメール以外のフォルダ、会議出席依頼などメール以外のアイテムは対象にしません。受信日時が同じメールが複数ある場合は、検索対象の順（上の順）で先に見つかったものを返します。
+
+### FindLatestBySubject(string keyword, IEnumerable&lt;string&gt; folderPaths)
+
+検索するフォルダを指定して、`FindLatestBySubject(string)` と同じように最新のメールを返します。
+
+- `folderPaths`: 各要素の書き方は `SearchBySubject` の `folderPath` と同じです（`\\` で始まる場合は完全なパス、それ以外は既定の受信トレイからの相対パス）。メールボックスのルート直下のフォルダを指定する場合は `\\user@example.com\アーカイブ` のように完全なパスで指定します。指定したフォルダのサブフォルダも検索します。
+- `folderPaths` が null の場合は既定の検索対象を検索します。空の場合は検索せずに null を返します。
+- 要素が null の場合は `ArgumentNullException`、空文字列の場合は `ArgumentException`、フォルダが見つからない場合は `ArgumentException`。
+
+### OpenLatestBySubject(string keyword) / OpenLatestBySubject(string keyword, IEnumerable&lt;string&gt; folderPaths)
+
+`FindLatestBySubject` と同じように最新のメールを検索し、見つかった場合は Outlook のウィンドウで表示して、そのメールを返します。見つからない場合は何も表示せずに null を返します。引数と例外は `FindLatestBySubject` と同じです。
+
+### DisplayMail(OutlookMailInfo mail)
+
+メールを Outlook のウィンドウで表示します（モードレス）。`mail` は `SearchBySubject` などで取得したメールです。`mail` が null の場合や `mail.EntryId` が null の場合は `ArgumentNullException`、`mail.EntryId` が空文字列の場合は `ArgumentException`。
+
+## メソッド（一覧の取得）
+
+| メソッド | 説明 |
+| --- | --- |
+| `IList<string> GetInboxItemSubjects()` | 既定の受信トレイ（サブフォルダは含まない）のメールを、`"受信日時 : 件名"` の形式の文字列の一覧で返します。`GetItemSubjects(null, false)` と同じです |
+| `IList<string> GetItemSubjects(string folderPath, bool includeSubFolders)` | 指定したフォルダのメールを、`"受信日時 : 件名"` の形式の文字列の一覧で返します。`folderPath` の書き方は `SearchBySubject` と同じで、null の場合は既定の受信トレイ。`includeSubFolders` が true の場合はサブフォルダのメールも含めます |
+| `IList<string> GetRootFolderNames()` | 既定の受信トレイがあるメールボックスのルート直下のフォルダ名の一覧を返します（`FindLatestBySubject` などに渡すフォルダの確認に使います） |
+
+- 一覧は受信日時の新しい順です（同じ受信日時の場合はフォルダから取得した順）。文字列の形式は `FormatSubjectWithTime` と同じです（例: `2026/12/10 09:05:03 : 請求書`）。
+- 会議出席依頼などメール以外のアイテムや、予定表や連絡先などメール以外のフォルダのアイテムは含めません。件名が null の場合は空文字列として扱います。
+- フォルダ内のすべてのメールを読むため、メールの多いフォルダでは時間がかかります。
 
 ## メソッド（送信と下書き）
 
@@ -65,6 +106,7 @@ Outlook を COM（遅延バインディング）で操作し、件名でのメ�
 | --- | --- |
 | `string BuildSubjectFilter(string keyword, bool exactMatch)` | `Items.Restrict` に渡す、件名で絞り込む DASL 形式のフィルターを作ります（例: `@SQL="urn:schemas:httpmail:subject" LIKE '%請求書%'`）。DASL では `%` をエスケープできないため、`keyword` に `%` が含まれると余分なメールも一致します。結果は `SubjectMatches` で確認し直してください（`SearchBySubject` は確認し直しています） |
 | `bool SubjectMatches(string subject, string keyword, bool exactMatch)` | 件名が検索条件に一致するかどうかを判定します（大文字と小文字は区別しません）。`subject` が null の場合は空文字列として扱います |
+| `string FormatSubjectWithTime(DateTime receivedTime, string subject)` | 受信日時と件名を `"yyyy/MM/dd HH:mm:ss : 件名"` の形式の文字列にします。日時の書式はカルチャに依存しません。`subject` が null の場合は空文字列として扱います |
 | `string[] SplitFolderPath(string folderPath)` | Outlook のフォルダ パスをフォルダ名の配列に分割します。例: `\\user@example.com\受信トレイ\案件` → `{ "user@example.com", "受信トレイ", "案件" }`。空の要素は含みません |
 
 ## 使用例
@@ -95,6 +137,30 @@ using (var outlook = new OutlookClient())
 
     // 下書きとして保存する
     string entryId = outlook.SaveDraft("a@example.com", null, "確認のお願い", "本文", null);
+
+    // 受信トレイ・送信済みアイテム・アーカイブ（とサブフォルダ）から、件名に「定例」を含む最新のメールを表示する
+    OutlookMailInfo latest = outlook.OpenLatestBySubject("定例");
+    if (latest == null)
+    {
+        Console.WriteLine("見つかりませんでした。");
+    }
+
+    // 検索するフォルダを指定する
+    OutlookMailInfo found = outlook.FindLatestBySubject(
+        "定例",
+        new[] { @"\\user@example.com\アーカイブ", @"案件" });
+
+    // 受信トレイのメールの受信日時と件名の一覧
+    foreach (string line in outlook.GetInboxItemSubjects())
+    {
+        Console.WriteLine(line); // 2026/12/10 09:05:03 : 請求書
+    }
+
+    // メールボックスのルート直下のフォルダ名を確認する
+    foreach (string name in outlook.GetRootFolderNames())
+    {
+        Console.WriteLine(name); // 受信トレイ、送信済みアイテム、アーカイブ など
+    }
 }
 ```
 
@@ -109,6 +175,9 @@ using (var outlook = new OutlookClient())
 | `bool IsDisposed` / `void ThrowIfDisposed()` | 破棄済みかどうかの確認 |
 | `virtual void Dispose(bool disposing)` | 解放処理。override して最後に `base.Dispose(disposing)` を呼びます |
 | `virtual void SearchFolder(...)` / `virtual void SearchItems(...)` | フォルダ（とサブフォルダ）、1 つのフォルダからの検索 |
+| `virtual IList<object> GetDefaultLatestSearchFolders()` / `virtual object FindArchiveFolder()` / `virtual object GetMailboxRoot()` | `FindLatestBySubject` の既定の検索対象のフォルダ、アーカイブ フォルダ（無い場合は null）、メールボックスのルート フォルダの取得。既定の検索対象を変える場合は `GetDefaultLatestSearchFolders` を、アーカイブ フォルダの名前を変える場合は `FindArchiveFolder` を override します |
+| `static OutlookMailInfo SelectLatest(IEnumerable<OutlookMailInfo> mails)` | 受信日時が最も新しいメールを選びます（同じ場合は先にあるもの、null の要素は無視、空の場合は null） |
+| `virtual void CollectSubjectsWithTime(object folder, bool includeSubFolders, List<KeyValuePair<DateTime, string>> results)` | `GetItemSubjects` で使う、フォルダ（とサブフォルダ）のメールの受信日時と件名の取得 |
 | `virtual OutlookMailInfo CreateMailInfo()` / `virtual OutlookMailInfo ToMailInfo(object item, string subject, string folderPath, string storeId)` | メールの情報の作成。`OutlookMailInfo` の派生クラスを使う場合に override します |
 | `virtual string GetSenderEmailAddress(object item)` | 差出人のメール アドレス。Exchange のユーザーは取得できれば SMTP アドレスにします |
 | `virtual object CreateMail(...)` | 宛先・件名・本文・添付ファイルを設定した MailItem を作ります（送信も保存もしません） |
@@ -201,5 +270,6 @@ public class MyMailInfo : OutlookMailInfo
 
 | バージョン | 日付 | 変更点 |
 | --- | --- | --- |
+| 2.1.0 | 2026-12-18 | 機能追加: 件名で最新のメールを検索・表示する `FindLatestBySubject`・`OpenLatestBySubject`・`DisplayMail`、受信日時と件名の一覧を取得する `GetInboxItemSubjects`・`GetItemSubjects`・`FormatSubjectWithTime`・`SubjectTimeFormat`、ルート直下のフォルダ名を取得する `GetRootFolderNames` を追加。派生クラス向けに `OlFolderSentMail`・`GetDefaultLatestSearchFolders`・`FindArchiveFolder`・`GetMailboxRoot`・`SelectLatest`・`CollectSubjectsWithTime` を追加。既存のメンバーの動作は変更なし。 |
 | 2.0.0 | 2026-12-18 | 仕様変更: 名前空間を `CSharpSamples` から `CommonUtil` に変更（型名・メンバーは変更なし）。`using CSharpSamples;` や `CSharpSamples.OutlookClient` のような完全修飾名で参照している箇所は、そのままではビルドエラーになるため `CommonUtil` に書き換える。 |
 | 1.0.0 | 2026-12-17 | 更新履歴の記録を開始（この時点の内容を 1.0.0 とする）。 |

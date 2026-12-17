@@ -46,7 +46,7 @@ Excel・Outlook を操作するクラスは COM の遅延バインディング�
 | [`NoWheelComboBox`](src/CommonUtil/NoWheelComboBox.md) | マウスホイールで選択項目が変わらないコンボボックス（Windows フォームのコントロール）。ホイールは親に渡すので、スクロール中に誤って選択を変えない |
 | [`SingleSelectCheckBoxGroup`](src/CommonUtil/SingleSelectCheckBoxGroup.md) | 登録した複数のチェックボックス（Windows フォーム）のうち 1 つだけをチェックできるようにする。チェックを外して 1 つも選ばない状態を許容するかはフラグで切り替え |
 | [`ExcelFile`](src/CommonUtil/ExcelFile.md) | Excel のブックの操作（作成・開く、シートの追加・削除、セルや範囲の読み書き、最終行の取得、保存、PDF 出力）。列番号と列名の変換も提供。Excel が必要 |
-| [`OutlookClient`](src/CommonUtil/OutlookClient.md) | Outlook の操作（件名でのメール検索〔部分一致・完全一致、フォルダ指定、サブフォルダを含む検索〕、メールの送信・下書き保存、添付ファイルの保存）。取得したメールの情報（件名、差出人、受信日時、本文など）は同じファイルにある `OutlookMailInfo` クラスで返す。Outlook が必要 |
+| [`OutlookClient`](src/CommonUtil/OutlookClient.md) | Outlook の操作（件名でのメール検索〔部分一致・完全一致、フォルダ指定、サブフォルダを含む検索、最新のメールの検索・表示〕、受信日時と件名の一覧の取得、メールの送信・下書き保存、添付ファイルの保存）。取得したメールの情報（件名、差出人、受信日時、本文など）は同じファイルにある `OutlookMailInfo` クラスで返す。Outlook が必要 |
 
 ## 運用ルール
 
