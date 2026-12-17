@@ -51,6 +51,7 @@ namespace CSharpSamples.Tests
         public void Reset_StopsAndClears()
         {
             string id = NewId();
+            GlobalStopWatch.Start(id);
             Thread.Sleep(30);
             GlobalStopWatch.Reset(id);
             Assert.AreEqual(TimeSpan.Zero, GlobalStopWatch.Elapsed(id));
@@ -62,6 +63,7 @@ namespace CSharpSamples.Tests
         public void Restart_ClearsAndStarts()
         {
             string id = NewId();
+            GlobalStopWatch.Start(id);
             Thread.Sleep(100);
             GlobalStopWatch.Stop(id);
             GlobalStopWatch.Restart(id);
@@ -97,6 +99,7 @@ namespace CSharpSamples.Tests
         public void ElapsedMilliseconds_MatchesElapsed()
         {
             string id = NewId();
+            GlobalStopWatch.Start(id);
             Thread.Sleep(30);
             GlobalStopWatch.Stop(id);
             Assert.AreEqual((long)GlobalStopWatch.Elapsed(id).TotalMilliseconds, GlobalStopWatch.ElapsedMilliseconds(id));
@@ -189,6 +192,7 @@ namespace CSharpSamples.Tests
         public void DerivedClass_CanUseProtectedMembers()
         {
             string id = NewId();
+            GlobalStopWatch.Start(id);
             Thread.Sleep(30);
             TimeSpan lap = DerivedGlobalStopWatch.Lap(id);
             Assert.IsTrue(lap > TimeSpan.Zero);
