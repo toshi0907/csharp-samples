@@ -1,10 +1,10 @@
-﻿# src/CSharpSamples 直下の各 .cs ファイルに、同じ名前の .md ファイル（ファイルのドキュメント）があるかと、
+﻿# src/CommonUtil 直下の各 .cs ファイルに、同じ名前の .md ファイル（ファイルのドキュメント）があるかと、
 # README.md からリンクされているかを確認する。.cs の無い .md も検出する。
 # あわせて、.cs ファイルの 1 行目のバージョン、ドキュメントの「バージョン:」の行、
 # ドキュメント末尾の「## 更新履歴」の表の先頭行のバージョンが揃っているかを確認する。
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
-$sourceDir = Join-Path $root 'src\CSharpSamples'
+$sourceDir = Join-Path $root 'src\CommonUtil'
 $readme = Get-Content -LiteralPath (Join-Path $root 'README.md') -Raw -Encoding UTF8
 $failed = $false
 $versionPattern = '(\d+)\.(\d+)\.(\d+)'
@@ -33,7 +33,7 @@ function Test-Version([string]$name) {
     if ($csLines.Count -gt 0 -and $csLines[0] -match "^// バージョン: $versionPattern（変更点は $([regex]::Escape($name))\.md の「更新履歴」を参照）$") {
         $csVersion = "$($Matches[1]).$($Matches[2]).$($Matches[3])"
     } else {
-        Write-Host "::error::src/CSharpSamples/$name.cs の 1 行目に「// バージョン: x.y.z（変更点は $name.md の「更新履歴」を参照）」がありません。"
+        Write-Host "::error::src/CommonUtil/$name.cs の 1 行目に「// バージョン: x.y.z（変更点は $name.md の「更新履歴」を参照）」がありません。"
         $ok = $false
     }
 
@@ -54,15 +54,15 @@ function Test-Version([string]$name) {
     }
 
     if ($mdVersions.Count -ne 1) {
-        Write-Host "::error::src/CSharpSamples/$name.md に「バージョン: x.y.z（…）」の行が 1 つだけある必要があります（$($mdVersions.Count) 個）。"
+        Write-Host "::error::src/CommonUtil/$name.md に「バージョン: x.y.z（…）」の行が 1 つだけある必要があります（$($mdVersions.Count) 個）。"
         $ok = $false
     } elseif ($csVersion -and $mdVersions[0] -ne $csVersion) {
-        Write-Host "::error::src/CSharpSamples/$name.md のバージョン（$($mdVersions[0])）が $name.cs のバージョン（$csVersion）と異なります。"
+        Write-Host "::error::src/CommonUtil/$name.md のバージョン（$($mdVersions[0])）が $name.cs のバージョン（$csVersion）と異なります。"
         $ok = $false
     }
 
     if ($lastHeading -ne '## 更新履歴') {
-        Write-Host "::error::src/CSharpSamples/$name.md の末尾（最後の ## 見出し）に「## 更新履歴」がありません。"
+        Write-Host "::error::src/CommonUtil/$name.md の末尾（最後の ## 見出し）に「## 更新履歴」がありません。"
         return $false
     }
 
@@ -82,24 +82,24 @@ function Test-Version([string]$name) {
         if ($cells.Count -eq 3 -and $cells[0] -match "^$versionPattern$" -and $cells[1] -match '^\d{4}-\d{2}-\d{2}$' -and $cells[2] -ne '') {
             $history += $cells[0]
         } else {
-            Write-Host "::error::src/CSharpSamples/$name.md の更新履歴の行の形式が正しくありません（「| x.y.z | yyyy-MM-dd | 変更点 |」の形式で書いてください）: $($mdLines[$i])"
+            Write-Host "::error::src/CommonUtil/$name.md の更新履歴の行の形式が正しくありません（「| x.y.z | yyyy-MM-dd | 変更点 |」の形式で書いてください）: $($mdLines[$i])"
             $ok = $false
         }
     }
 
     if ($history.Count -eq 0) {
-        Write-Host "::error::src/CSharpSamples/$name.md の「## 更新履歴」に「| x.y.z | yyyy-MM-dd | 変更点 |」の行がありません。"
+        Write-Host "::error::src/CommonUtil/$name.md の「## 更新履歴」に「| x.y.z | yyyy-MM-dd | 変更点 |」の行がありません。"
         return $false
     }
 
     if ($csVersion -and $history[0] -ne $csVersion) {
-        Write-Host "::error::src/CSharpSamples/$name.md の更新履歴の先頭のバージョン（$($history[0])）が $name.cs のバージョン（$csVersion）と異なります。更新履歴は新しいバージョンを上に書いてください。"
+        Write-Host "::error::src/CommonUtil/$name.md の更新履歴の先頭のバージョン（$($history[0])）が $name.cs のバージョン（$csVersion）と異なります。更新履歴は新しいバージョンを上に書いてください。"
         $ok = $false
     }
 
     for ($i = 1; $i -lt $history.Count; $i++) {
         if (-not (Test-NewerVersion $history[$i - 1] $history[$i])) {
-            Write-Host "::error::src/CSharpSamples/$name.md の更新履歴が新しい順になっていないか、同じバージョンが重複しています（$($history[$i - 1]) の次が $($history[$i])）。"
+            Write-Host "::error::src/CommonUtil/$name.md の更新履歴が新しい順になっていないか、同じバージョンが重複しています（$($history[$i - 1]) の次が $($history[$i])）。"
             $ok = $false
         }
     }
@@ -110,21 +110,21 @@ function Test-Version([string]$name) {
 $classes = Get-ChildItem -LiteralPath $sourceDir -Filter *.cs | ForEach-Object { $_.BaseName }
 foreach ($name in $classes) {
     if (-not (Test-Path -LiteralPath (Join-Path $sourceDir "$name.md"))) {
-        Write-Host "::error::src/CSharpSamples/$name.md がありません。$name.cs のドキュメントを作成してください。"
+        Write-Host "::error::src/CommonUtil/$name.md がありません。$name.cs のドキュメントを作成してください。"
         $failed = $true
     } elseif (-not (Test-Version $name)) {
         $failed = $true
     }
 
-    if (-not $readme.Contains("(src/CSharpSamples/$name.md)")) {
-        Write-Host "::error::README.md に src/CSharpSamples/$name.md へのリンクがありません。"
+    if (-not $readme.Contains("(src/CommonUtil/$name.md)")) {
+        Write-Host "::error::README.md に src/CommonUtil/$name.md へのリンクがありません。"
         $failed = $true
     }
 }
 
 Get-ChildItem -LiteralPath $sourceDir -Filter *.md | ForEach-Object {
     if ($classes -notcontains $_.BaseName) {
-        Write-Host "::error::src/CSharpSamples/$($_.Name) に対応する $($_.BaseName).cs がありません。"
+        Write-Host "::error::src/CommonUtil/$($_.Name) に対応する $($_.BaseName).cs がありません。"
         $failed = $true
     }
 }

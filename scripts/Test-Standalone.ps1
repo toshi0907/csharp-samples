@@ -1,4 +1,4 @@
-﻿# src/CSharpSamples 直下の各 .cs ファイルを 1 ファイルずつ単独でコンパイルし、他のファイルに依存していないか確認する。
+﻿# src/CommonUtil 直下の各 .cs ファイルを 1 ファイルずつ単独でコンパイルし、他のファイルに依存していないか確認する。
 # ファイル単体でコピーして使えるようにするため、ライブラリ内の他のファイルにある型やメソッドを使うとエラーになる。
 param(
     # .NET Framework 4.5 の参照アセンブリのフォルダ（mscorlib.dll などがある場所）
@@ -8,7 +8,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
-$sourceDir = Join-Path $root 'src\CSharpSamples'
+$sourceDir = Join-Path $root 'src\CommonUtil'
 
 # msbuild と同じ場所にある Roslyn の csc を使う
 $msbuildDir = Split-Path -Parent (Get-Command msbuild.exe).Source
@@ -19,7 +19,7 @@ if (-not $csc) { throw "csc.exe が見つかりません。" }
 $references = @('mscorlib.dll', 'System.dll', 'System.Core.dll', 'System.Drawing.dll', 'System.Windows.Forms.dll') |
     ForEach-Object { '/reference:' + (Join-Path $ReferencePath $_) }
 
-$outDir = Join-Path ([System.IO.Path]::GetTempPath()) ('CSharpSamples.Standalone.' + [Guid]::NewGuid().ToString('N'))
+$outDir = Join-Path ([System.IO.Path]::GetTempPath()) ('CommonUtil.Standalone.' + [Guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $outDir | Out-Null
 $failed = $false
 
@@ -29,7 +29,7 @@ try {
         $output = & $csc /nologo /noconfig /nostdlib+ /target:library /langversion:5 $references "/out:$out" $_.FullName 2>&1
         if ($LASTEXITCODE -ne 0) {
             $output | ForEach-Object { Write-Host $_ }
-            Write-Host "::error file=src/CSharpSamples/$($_.Name)::$($_.Name) が単独でコンパイルできません。他のファイルに依存していないか確認してください。"
+            Write-Host "::error file=src/CommonUtil/$($_.Name)::$($_.Name) が単独でコンパイルできません。他のファイルに依存していないか確認してください。"
             $failed = $true
         }
     }

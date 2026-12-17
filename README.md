@@ -15,9 +15,9 @@
 
 | パス | 内容 |
 | --- | --- |
-| `CSharpSamples.sln` | ソリューション（VS2013 形式） |
-| `src/CSharpSamples` | ライブラリ本体。`.cs` ファイルはすべてこのフォルダ直下に置く。ファイルごとのドキュメント（`ファイル名.md`）も同じフォルダに置く |
-| `tests/CSharpSamples.Tests` | 単体テストと簡易テストランナー（コンソール アプリ） |
+| `CommonUtil.sln` | ソリューション（VS2013 形式） |
+| `src/CommonUtil` | ライブラリ本体。`.cs` ファイルはすべてこのフォルダ直下に置く。ファイルごとのドキュメント（`ファイル名.md`）も同じフォルダに置く |
+| `tests/CommonUtil.Tests` | 単体テストと簡易テストランナー（コンソール アプリ） |
 | `scripts/Test-CompileItems.ps1` | `.cs` ファイルが csproj に登録されているかの確認 |
 | `scripts/Test-Docs.ps1` | ファイルごとのドキュメントがあり、README からリンクされているかと、バージョンと更新履歴が揃っているかの確認 |
 | `scripts/Test-Standalone.ps1` | 各 `.cs` ファイルが他のファイルに依存せず、単独でコンパイルできるかの確認 |
@@ -25,7 +25,7 @@
 
 ## 収録クラス
 
-名前空間はすべて `CSharpSamples` です。表は `.cs` ファイルごとで、リンク先に各ファイルのドキュメント（メソッドの説明と使用例）があります。各ファイルは他のファイルに依存しないので、必要なファイルだけをコピーして使えます（「ファイル単体で使える設計」を参照）。Windows フォームのコントロールも同じライブラリに含めています（`System.Windows.Forms` を参照）。
+名前空間はすべて `CommonUtil` です（以前は `CSharpSamples` でした。各ファイルのバージョン 2.0.0 で変更しています）。表は `.cs` ファイルごとで、リンク先に各ファイルのドキュメント（メソッドの説明と使用例）があります。各ファイルは他のファイルに依存しないので、必要なファイルだけをコピーして使えます（「ファイル単体で使える設計」を参照）。Windows フォームのコントロールも同じライブラリに含めています（`System.Windows.Forms` を参照）。
 
 すべてのクラスは継承して使えます（「継承を前提にした設計」を参照）。`ExcelFile` と `OutlookClient` は、COM オブジェクトや COM の呼び出し、内部の処理（シートやフォルダの取得、メールの情報の作成など）を `protected` で公開しています。
 
@@ -33,26 +33,26 @@ Excel・Outlook を操作するクラスは COM の遅延バインディング�
 
 | ファイル（主なクラス） | 内容 |
 | --- | --- |
-| [`Guard`](src/CSharpSamples/Guard.md) | 引数チェック（null、空文字列、範囲） |
-| [`StringUtility`](src/CSharpSamples/StringUtility.md) | 先頭・末尾の切り出し、省略記号付きの切り詰め、行分割 |
-| [`DateTimeUtility`](src/CSharpSamples/DateTimeUtility.md) | 月初・月末、Unix 時間との変換、満年齢 |
-| [`FileUtility`](src/CSharpSamples/FileUtility.md) | フォルダ作成、共有モードでの読み込み、一時ファイル経由の安全な保存 |
-| [`CsvUtility`](src/CSharpSamples/CsvUtility.md) | CSV の 1 行の分割と組み立て |
-| [`PathTypeUtility`](src/CSharpSamples/PathTypeUtility.md) | 文字列が URL（http・https・ftp）・ファイル・フォルダのどれに当たるかの判定。ファイルとフォルダは存在するかどうかで判定し、結果は同じファイルにある `PathType` 列挙型（`None`・`Url`・`File`・`Directory`）で返す |
-| [`ScreenUtility`](src/CSharpSamples/ScreenUtility.md) | 画面（モニター）の情報の取得（モニターの数、すべてのモニター・プライマリ モニターの情報、仮想画面の範囲）と、マルチモニターでのウィンドウ配置の補助（点・範囲・フォームがあるモニターの判定、画面内に表示されるかの確認、作業領域に収める・中央に置く位置の計算）。判定や計算はモニターの一覧を引数で渡しても使える。モニター 1 台分の情報（デバイス名、プライマリかどうか、範囲・作業領域、解像度、色数、表示設定の画素数、リフレッシュレート）は同じファイルにある `ScreenInfo` クラスで返す |
-| [`NoWheelNumericUpDown`](src/CSharpSamples/NoWheelNumericUpDown.md) | マウスホイールで値が変わらない数値入力（Windows フォームのコントロール）。ホイールは親に渡すので、スクロール中に誤って値を変えない |
-| [`NoWheelComboBox`](src/CSharpSamples/NoWheelComboBox.md) | マウスホイールで選択項目が変わらないコンボボックス（Windows フォームのコントロール）。ホイールは親に渡すので、スクロール中に誤って選択を変えない |
-| [`SingleSelectCheckBoxGroup`](src/CSharpSamples/SingleSelectCheckBoxGroup.md) | 登録した複数のチェックボックス（Windows フォーム）のうち 1 つだけをチェックできるようにする。チェックを外して 1 つも選ばない状態を許容するかはフラグで切り替え |
-| [`ExcelFile`](src/CSharpSamples/ExcelFile.md) | Excel のブックの操作（作成・開く、シートの追加・削除、セルや範囲の読み書き、最終行の取得、保存、PDF 出力）。列番号と列名の変換も提供。Excel が必要 |
-| [`OutlookClient`](src/CSharpSamples/OutlookClient.md) | Outlook の操作（件名でのメール検索〔部分一致・完全一致、フォルダ指定、サブフォルダを含む検索〕、メールの送信・下書き保存、添付ファイルの保存）。取得したメールの情報（件名、差出人、受信日時、本文など）は同じファイルにある `OutlookMailInfo` クラスで返す。Outlook が必要 |
+| [`Guard`](src/CommonUtil/Guard.md) | 引数チェック（null、空文字列、範囲） |
+| [`StringUtility`](src/CommonUtil/StringUtility.md) | 先頭・末尾の切り出し、省略記号付きの切り詰め、行分割 |
+| [`DateTimeUtility`](src/CommonUtil/DateTimeUtility.md) | 月初・月末、Unix 時間との変換、満年齢 |
+| [`FileUtility`](src/CommonUtil/FileUtility.md) | フォルダ作成、共有モードでの読み込み、一時ファイル経由の安全な保存 |
+| [`CsvUtility`](src/CommonUtil/CsvUtility.md) | CSV の 1 行の分割と組み立て |
+| [`PathTypeUtility`](src/CommonUtil/PathTypeUtility.md) | 文字列が URL（http・https・ftp）・ファイル・フォルダのどれに当たるかの判定。ファイルとフォルダは存在するかどうかで判定し、結果は同じファイルにある `PathType` 列挙型（`None`・`Url`・`File`・`Directory`）で返す |
+| [`ScreenUtility`](src/CommonUtil/ScreenUtility.md) | 画面（モニター）の情報の取得（モニターの数、すべてのモニター・プライマリ モニターの情報、仮想画面の範囲）と、マルチモニターでのウィンドウ配置の補助（点・範囲・フォームがあるモニターの判定、画面内に表示されるかの確認、作業領域に収める・中央に置く位置の計算）。判定や計算はモニターの一覧を引数で渡しても使える。モニター 1 台分の情報（デバイス名、プライマリかどうか、範囲・作業領域、解像度、色数、表示設定の画素数、リフレッシュレート）は同じファイルにある `ScreenInfo` クラスで返す |
+| [`NoWheelNumericUpDown`](src/CommonUtil/NoWheelNumericUpDown.md) | マウスホイールで値が変わらない数値入力（Windows フォームのコントロール）。ホイールは親に渡すので、スクロール中に誤って値を変えない |
+| [`NoWheelComboBox`](src/CommonUtil/NoWheelComboBox.md) | マウスホイールで選択項目が変わらないコンボボックス（Windows フォームのコントロール）。ホイールは親に渡すので、スクロール中に誤って選択を変えない |
+| [`SingleSelectCheckBoxGroup`](src/CommonUtil/SingleSelectCheckBoxGroup.md) | 登録した複数のチェックボックス（Windows フォーム）のうち 1 つだけをチェックできるようにする。チェックを外して 1 つも選ばない状態を許容するかはフラグで切り替え |
+| [`ExcelFile`](src/CommonUtil/ExcelFile.md) | Excel のブックの操作（作成・開く、シートの追加・削除、セルや範囲の読み書き、最終行の取得、保存、PDF 出力）。列番号と列名の変換も提供。Excel が必要 |
+| [`OutlookClient`](src/CommonUtil/OutlookClient.md) | Outlook の操作（件名でのメール検索〔部分一致・完全一致、フォルダ指定、サブフォルダを含む検索〕、メールの送信・下書き保存、添付ファイルの保存）。取得したメールの情報（件名、差出人、受信日時、本文など）は同じファイルにある `OutlookMailInfo` クラスで返す。Outlook が必要 |
 
 ## 運用ルール
 
 - **各ファイルは他のファイルに依存させません**。ファイル単体でコピーして使えるようにします（下の「ファイル単体で使える設計」を参照）。CI（`scripts/Test-Standalone.ps1`）で各ファイルを単独でコンパイルして確認します。
 - 1 ファイルには 1 つの機能をまとめます。関連する型（結果を表す列挙型やクラスなど）は同じファイルにまとめてかまいません。ファイル名は主なクラスの名前と同じにします（例: `ScreenUtility.cs` に `ScreenUtility` と `ScreenInfo`）。
-- ファイルは `src/CSharpSamples` の直下に置きます（フォルダ分けはしない）。名前空間は `CSharpSamples` に統一します。
-- 旧形式の csproj なので、ファイルを追加したら `CSharpSamples.csproj` の `<Compile Include>` にも追加します。Visual Studio から追加すれば自動で登録されます。登録漏れは CI で検出します。
-- テストは `tests/CSharpSamples.Tests` に `ファイル名Tests.cs` としてファイルと 1 対 1 で作ります。同じファイルにある型のテストも、同じテスト ファイルに書きます（書き方は下の「テスト」を参照）。
+- ファイルは `src/CommonUtil` の直下に置きます（フォルダ分けはしない）。名前空間は `CommonUtil` に統一します。
+- 旧形式の csproj なので、ファイルを追加したら `CommonUtil.csproj` の `<Compile Include>` にも追加します。Visual Studio から追加すれば自動で登録されます。登録漏れは CI で検出します。
+- テストは `tests/CommonUtil.Tests` に `ファイル名Tests.cs` としてファイルと 1 対 1 で作ります。同じファイルにある型のテストも、同じテスト ファイルに書きます（書き方は下の「テスト」を参照）。
 - NuGet パッケージは使いません。外部のライブラリが必要な場合も、まずは標準ライブラリで実現できないか検討します。
 - 公開するメンバーには XML ドキュメントコメントを書きます（無いとビルドが警告になり、CI ではエラーになります）。コメントは簡潔にし、詳しい説明はドキュメント（下の「ドキュメント」を参照）に書きます。
 - ファイルごとにドキュメント（`ファイル名.md`）を作り、README の「収録クラス」の表からリンクします（下の「ドキュメント」を参照）。
@@ -110,7 +110,7 @@ public static string LeftOrEmpty(string value, int length)
 
 ## バージョン管理と更新履歴
 
-`src/CSharpSamples` の `.cs` ファイルは、ライブラリ全体ではなく**ファイルごとにバージョンを付けて管理**します。コピーして使ったファイルがどのバージョンかを、ファイルだけで確認できるようにするためです。
+`src/CommonUtil` の `.cs` ファイルは、ライブラリ全体ではなく**ファイルごとにバージョンを付けて管理**します。コピーして使ったファイルがどのバージョンかを、ファイルだけで確認できるようにするためです。
 
 | 項目 | ルール |
 | --- | --- |
@@ -147,7 +147,7 @@ public static string LeftOrEmpty(string value, int length)
 | 共通の処理 | 引数チェックのように複数のファイルで必要な処理は、他のファイルを呼ばずに各ファイルに書く。引数チェックの補助メソッドは `private static` の `ThrowIfNull`・`ThrowIfNullOrEmpty`・`ThrowIfOutOfRange` とし、例外の種類とメッセージを `Guard` と揃える |
 | 確認 | CI（`scripts/Test-Standalone.ps1`）で各ファイルを 1 つずつ単独でコンパイルし、依存があればエラーにする |
 
-テスト（`tests/CSharpSamples.Tests`）は、テスト ランナーと `Assert` を使うため、この対象外です。
+テスト（`tests/CommonUtil.Tests`）は、テスト ランナーと `Assert` を使うため、この対象外です。
 
 ## 継承を前提にした設計
 
@@ -209,13 +209,13 @@ public class MyExcelFile : ExcelFile
 
 ## ローカルでのビルド（Windows）
 
-Visual Studio 2013 以降で `CSharpSamples.sln` を開いてビルドします。NuGet パッケージの復元は不要です。
+Visual Studio 2013 以降で `CommonUtil.sln` を開いてビルドします。NuGet パッケージの復元は不要です。
 
-テストは、`CSharpSamples.Tests` をスタートアップ プロジェクトにして「デバッグなしで開始」（Ctrl+F5）で実行します。結果はコンソールに `PASS` / `FAIL` で表示され、失敗があると終了コードが 1 になります。ビルド後に `tests\CSharpSamples.Tests\bin\Debug\CSharpSamples.Tests.exe` を直接実行してもかまいません。引数に名前の一部（例: `GuardTests`、`StringUtilityTests.Left`）を渡すと、名前にその文字列を含むテストだけを実行します。
+テストは、`CommonUtil.Tests` をスタートアップ プロジェクトにして「デバッグなしで開始」（Ctrl+F5）で実行します。結果はコンソールに `PASS` / `FAIL` で表示され、失敗があると終了コードが 1 になります。ビルド後に `tests\CommonUtil.Tests\bin\Debug\CommonUtil.Tests.exe` を直接実行してもかまいません。引数に名前の一部（例: `GuardTests`、`StringUtilityTests.Left`）を渡すと、名前にその文字列を含むテストだけを実行します。
 
 ## テスト
 
-NUnit に似た書き方の簡易テストランナーを `tests/CSharpSamples.Tests` に用意しています。テスト クラスは public にし、引数なしのコンストラクターを持たせます。
+NUnit に似た書き方の簡易テストランナーを `tests/CommonUtil.Tests` に用意しています。テスト クラスは public にし、引数なしのコンストラクターを持たせます。
 
 | 書き方 | 内容 |
 | --- | --- |
@@ -231,4 +231,4 @@ NUnit に似た書き方の簡易テストランナーを `tests/CSharpSamples.T
 
 ## GitHub Actions
 
-プルリクエストと `main` への push で、ビルド（C# 5.0、警告はエラー扱い）とテストを実行します。ランナーに .NET Framework 4.5 の Targeting Pack が無いため、CI でだけ NuGet から参照アセンブリを取得しています。実行結果の Artifacts から、ビルドしたライブラリ（`CSharpSamples`）とテスト結果（`TestResults`）をダウンロードできます。
+プルリクエストと `main` への push で、ビルド（C# 5.0、警告はエラー扱い）とテストを実行します。ランナーに .NET Framework 4.5 の Targeting Pack が無いため、CI でだけ NuGet から参照アセンブリを取得しています。実行結果の Artifacts から、ビルドしたライブラリ（`CommonUtil`）とテスト結果（`TestResults`）をダウンロードできます。
