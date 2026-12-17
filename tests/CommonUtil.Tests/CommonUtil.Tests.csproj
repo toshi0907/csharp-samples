@@ -45,6 +45,7 @@
     <Compile Include="ExcelFileTests.cs" />
     <Compile Include="FileUtilityTests.cs" />
     <Compile Include="GuardTests.cs" />
+    <Compile Include="NoWheelComboBoxTests.cs" />
     <Compile Include="NoWheelNumericUpDownTests.cs" />
     <Compile Include="OutlookClientTests.cs" />
     <Compile Include="PathTypeUtilityTests.cs" />
@@ -58,6 +59,7 @@
     <Compile Include="TestAttribute.cs" />
     <Compile Include="TestCaseAttribute.cs" />
     <Compile Include="TestRunner.cs" />
+    <Compile Include="WindowHandleUtilityTests.cs" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\CommonUtil\CommonUtil.csproj">
