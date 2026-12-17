@@ -66,11 +66,17 @@ function Test-Version([string]$name) {
         return $false
     }
 
+    # 表の行（| で始まる行）は空白の有無にかかわらずすべて解析し、見出し行と区切り行以外は形式を確認する
     $history = @()
     for ($i = $historyIndex + 1; $i -lt $mdLines.Count; $i++) {
-        if ($mdLines[$i] -match "^\| $versionPattern \| (\d{4}-\d{2}-\d{2}) \| .+ \|$") {
-            $history += "$($Matches[1]).$($Matches[2]).$($Matches[3])"
-        } elseif ($mdLines[$i].StartsWith('| ') -and -not $mdLines[$i].StartsWith('| バージョン ') -and -not $mdLines[$i].StartsWith('| --- ')) {
+        $row = $mdLines[$i].Trim()
+        if (-not $row.StartsWith('|')) { continue }
+        $cells = @($row.Trim('|').Split('|') | ForEach-Object { $_.Trim() })
+        if ($cells.Count -gt 0 -and $cells[0] -eq 'バージョン') { continue }
+        if (@($cells | Where-Object { $_ -notmatch '^:?-+:?$' }).Count -eq 0) { continue }
+        if ($cells.Count -eq 3 -and $cells[0] -match "^$versionPattern$" -and $cells[1] -match '^\d{4}-\d{2}-\d{2}$' -and $cells[2] -ne '') {
+            $history += $cells[0]
+        } else {
             Write-Host "::error::src/CSharpSamples/$name.md の更新履歴の行の形式が正しくありません（「| x.y.z | yyyy-MM-dd | 変更点 |」の形式で書いてください）: $($mdLines[$i])"
             $ok = $false
         }
