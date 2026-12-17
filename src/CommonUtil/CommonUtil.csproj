@@ -42,6 +42,7 @@
     <Compile Include="DateTimeUtility.cs" />
     <Compile Include="ExcelFile.cs" />
     <Compile Include="FileUtility.cs" />
+    <Compile Include="GlobalStopWatch.cs" />
     <Compile Include="Guard.cs" />
     <Compile Include="NoWheelComboBox.cs" />
     <Compile Include="NoWheelNumericUpDown.cs" />

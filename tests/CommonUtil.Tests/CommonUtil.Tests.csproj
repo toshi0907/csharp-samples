@@ -44,6 +44,7 @@
     <Compile Include="DateTimeUtilityTests.cs" />
     <Compile Include="ExcelFileTests.cs" />
     <Compile Include="FileUtilityTests.cs" />
+    <Compile Include="GlobalStopWatchTests.cs" />
     <Compile Include="GuardTests.cs" />
     <Compile Include="NoWheelComboBoxTests.cs" />
     <Compile Include="NoWheelNumericUpDownTests.cs" />
