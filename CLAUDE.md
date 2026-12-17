@@ -12,10 +12,10 @@
   - ライブラリ内の他のファイルにある型・メソッド（`Guard`、`FileUtility` なども含む）を使わない。標準ライブラリだけを使う。
   - 引数チェックは各ファイルに `private static` の `ThrowIfNull`・`ThrowIfNullOrEmpty`・`ThrowIfOutOfRange` を置いて行う（例外の種類とメッセージは `Guard` と同じ）。
   - CI（`scripts/Test-Standalone.ps1`）が各ファイルを単独でコンパイルして確認する。
-- 1 ファイル 1 機能。関連する型（結果の列挙型、情報を表すクラスなど）は同じファイルにまとめてよい。ファイル名 = 主なクラス名。`src/CSharpSamples` 直下に置き（フラット）、名前空間は `CSharpSamples`。
-- ファイルを追加・削除したら `src/CSharpSamples/CSharpSamples.csproj` の `<Compile Include>` を更新する（アルファベット順）。
+- 1 ファイル 1 機能。関連する型（結果の列挙型、情報を表すクラスなど）は同じファイルにまとめてよい。ファイル名 = 主なクラス名。`src/CommonUtil` 直下に置き（フラット）、名前空間は `CommonUtil`。
+- ファイルを追加・削除したら `src/CommonUtil/CommonUtil.csproj` の `<Compile Include>` を更新する（アルファベット順）。
 - NuGet パッケージは使わない（ライブラリ本体もテストも）。CI（GitHub Actions）での参照アセンブリの取得にだけ NuGet を使ってよい。
-- テストは `tests/CSharpSamples.Tests/<ファイル名>Tests.cs` に書き（同じファイルにある型のテストも同じテスト ファイルに書く）、`CSharpSamples.Tests.csproj` にも登録する。NUnit ではなく、同じプロジェクトにある自前の簡易テストランナー（`[Test]`、`[TestCase]`、`[SetUp]`、`[TearDown]`、`Assert`）を使う。テスト クラスは public にする。使えるアサーションは `Assert.cs` にあるものだけ。足りなければ `Assert.cs` に追加する。
+- テストは `tests/CommonUtil.Tests/<ファイル名>Tests.cs` に書き（同じファイルにある型のテストも同じテスト ファイルに書く）、`CommonUtil.Tests.csproj` にも登録する。NUnit ではなく、同じプロジェクトにある自前の簡易テストランナー（`[Test]`、`[TestCase]`、`[SetUp]`、`[TearDown]`、`Assert`）を使う。テスト クラスは public にする。使えるアサーションは `Assert.cs` にあるものだけ。足りなければ `Assert.cs` に追加する。
 - Windows フォームのコントロールも同じライブラリにフラットに置く。テストはすべて STA スレッドで実行される。保護メンバーはテスト内の派生クラスから呼ぶ。
 - クラスは継承して使うことを前提にする（詳細は README.md の「継承を前提にした設計」）。
   - `sealed` と `static class` は使わない。静的メソッドだけのクラスは `public class` + 引数なしの `protected` コンストラクターにし、メソッドは `public static` のままにする。
@@ -25,7 +25,7 @@
   - `IDisposable` は Dispose パターン（`protected virtual void Dispose(bool disposing)`、`protected bool IsDisposed`、`protected void ThrowIfDisposed()`）。
   - 継承できることを確認するテスト（テスト内の派生クラス）を書く。
 - 公開メンバーには日本語の XML ドキュメントコメントを書く。コメントは簡潔にする（`<summary>`・`<param>`・`<returns>` は 1 文。`<remarks>`・`<example>`・`<exception>` は書かない）。
-- `.cs` ファイルごとに `src/CSharpSamples/<ファイル名>.md` を作り（複数の型があるファイルは型ごとに見出しを作る）、クラスの説明（メソッド・プロパティの説明、null や例外などの動作を含む）と使用例を書く。詳しい説明はコメントではなくこのファイルに書く（詳細は README.md の「ドキュメント」）。
+- `.cs` ファイルごとに `src/CommonUtil/<ファイル名>.md` を作り（複数の型があるファイルは型ごとに見出しを作る）、クラスの説明（メソッド・プロパティの説明、null や例外などの動作を含む）と使用例を書く。詳しい説明はコメントではなくこのファイルに書く（詳細は README.md の「ドキュメント」）。
 - 新しいファイルを追加したら README.md の「収録クラス」の表に、ドキュメントへのリンク付きで追記する。クラスやメソッドを変更したらドキュメントも更新する。
 - 既存のメンバーの仕様（戻り値、引数の意味、null や例外の扱い、既定値、副作用など）を変えるときは、同じ名前のまま動作を変えない。新しい名前（または別の引数）のメンバーを作って古いものは削除し、利用者がそのままではビルドできないようにする（古いものを残すなら `[Obsolete("…", true)]` を付ける）。ただし、不具合の修正などでビルドエラーにできない場合は同じ名前のまま直してよく、その場合はドキュメントの「更新履歴」に変更前と変更後の動作を具体的に書く。詳細は README.md の「仕様変更の書き換え方」。
 - `.cs` ファイルはファイルごとにバージョン（`メジャー.マイナー.パッチ`）を付ける（詳細は README.md の「バージョン管理と更新履歴」）。
@@ -36,4 +36,4 @@
 
 ## ビルドとテスト
 
-CI（`.github/workflows/build.yml`、Windows）で csproj の登録漏れ、ドキュメントの有無とバージョン・更新履歴の整合、各ファイルが単独でコンパイルできるか（他のファイルへの依存が無いか）を確認し、msbuild によるビルドを行い、テスト プロジェクトのコンソール アプリ（`CSharpSamples.Tests.exe`）を実行してテストする。失敗があると終了コードが 1 になる。
+CI（`.github/workflows/build.yml`、Windows）で csproj の登録漏れ、ドキュメントの有無とバージョン・更新履歴の整合、各ファイルが単独でコンパイルできるか（他のファイルへの依存が無いか）を確認し、msbuild によるビルドを行い、テスト プロジェクトのコンソール アプリ（`CommonUtil.Tests.exe`）を実行してテストする。失敗があると終了コードが 1 になる。
