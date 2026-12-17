@@ -23,7 +23,7 @@
 | メソッド | 説明 |
 | --- | --- |
 | `GetActiveWindowHandle()` | 現在アクティブな（フォアグラウンドの）ウィンドウのハンドルを返します。無い場合（ウィンドウの切り替え中など）は `IntPtr.Zero` |
-| `GetWindows()` | 表示されていて、タイトルが空でないトップレベル ウィンドウの一覧を、Z オーダー（手前から奥）の順で返します。呼び出すたびに新しい一覧を作ります。プロセスが終了しているなどでプロセス名を取得できないウィンドウは、`ProcessName` が空文字列になります |
+| `GetWindows()` | 表示されていて、タイトルが空でないトップレベル ウィンドウの一覧を、Windows の `EnumWindows` が列挙した順（通常は手前から奥）で返します。呼び出すたびに新しい一覧を作ります。プロセスが終了しているなどでプロセス名を取得できないウィンドウは、`ProcessName` が空文字列になります |
 | `GetActiveWindowItem()` | 現在アクティブなウィンドウの情報を返します。アクティブなウィンドウが無い、表示されていない、またはタイトルが空の場合は null（`GetWindows()` の一覧に含まれないウィンドウは null） |
 | `GetActiveWindowRect()` | 現在アクティブなウィンドウの位置と大きさを返します。`GetWindowRect(GetActiveWindowHandle())` と同じです |
 | `GetWindowRect(IntPtr hWnd)` | ウィンドウの位置と大きさを返します。デスクトップ（クラス名 `Progman`）またはタスク バー（クラス名 `Shell_TrayWnd`）の場合は `IsDesktop` が true です。`hWnd` が `IntPtr.Zero` や存在しないウィンドウの場合は、すべて 0 で `IsDesktop` が false の `WindowRect` を返します（null は返しません） |
