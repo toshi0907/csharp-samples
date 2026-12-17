@@ -102,7 +102,7 @@ namespace CommonUtil.Tests
             GlobalStopWatch.Start(id);
             Thread.Sleep(30);
             GlobalStopWatch.Stop(id);
-            Assert.AreEqual((long)GlobalStopWatch.Elapsed(id).TotalMilliseconds, GlobalStopWatch.ElapsedMilliseconds(id));
+            Assert.AreEqual(GlobalStopWatch.Elapsed(id).Ticks / TimeSpan.TicksPerMillisecond, GlobalStopWatch.ElapsedMilliseconds(id));
         }
 
         [Test]

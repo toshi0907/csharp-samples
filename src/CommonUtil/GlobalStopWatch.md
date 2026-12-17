@@ -83,6 +83,7 @@ GlobalStopWatch.ConsoleWriteElapsedMs("total"); // GSW[total] 0ms
 ## 継承して使う
 
 ```csharp
+// using System.Diagnostics; が必要
 public class MyGlobalStopWatch : GlobalStopWatch
 {
     protected MyGlobalStopWatch()
@@ -109,4 +110,4 @@ public class MyGlobalStopWatch : GlobalStopWatch
 
 | バージョン | 日付 | 変更点 |
 | --- | --- | --- |
-| 1.0.0 | 2026-12-17 | 新規作成。 |
+| 1.0.0 | 2026-12-18 | 新規作成。 |
