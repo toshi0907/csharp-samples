@@ -12,7 +12,7 @@ using System.Text;
 namespace CommonUtil
 {
     /// <summary>
-    /// Outlook を COM（遅延バインディング）で操作し、メールの検索・送信・添付ファイルの保存を行います。
+    /// Outlook を COM（遅延バインディング）で操作し、メールの検索・表示・一覧の取得・送信・添付ファイルの保存を行います。
     /// </summary>
     public class OutlookClient : IDisposable
     {
@@ -786,14 +786,25 @@ namespace CommonUtil
                 for (int i = 1; i <= count; i++)
                 {
                     object folder = Invoke(folders, "Item", i);
-                    string name = (string)GetProperty(folder, "Name");
-                    if (string.Equals(name, "アーカイブ", StringComparison.OrdinalIgnoreCase)
-                        || string.Equals(name, "Archive", StringComparison.OrdinalIgnoreCase))
+                    bool found = false;
+                    try
+                    {
+                        string name = (string)GetProperty(folder, "Name");
+                        found = string.Equals(name, "アーカイブ", StringComparison.OrdinalIgnoreCase)
+                            || string.Equals(name, "Archive", StringComparison.OrdinalIgnoreCase);
+                    }
+                    finally
+                    {
+                        if (!found)
+                        {
+                            ReleaseComObject(folder);
+                        }
+                    }
+
+                    if (found)
                     {
                         return folder;
                     }
-
-                    ReleaseComObject(folder);
                 }
             }
             finally
