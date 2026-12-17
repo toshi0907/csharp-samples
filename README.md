@@ -36,6 +36,7 @@ Excel・Outlook を操作するクラスは COM の遅延バインディング�
 | [`Guard`](src/CSharpSamples/Guard.md) | 引数チェック（null、空文字列、範囲） |
 | [`StringUtility`](src/CSharpSamples/StringUtility.md) | 先頭・末尾の切り出し、省略記号付きの切り詰め、行分割 |
 | [`DateTimeUtility`](src/CSharpSamples/DateTimeUtility.md) | 月初・月末、Unix 時間との変換、満年齢 |
+| [`GlobalStopWatch`](src/CSharpSamples/GlobalStopWatch.md) | ID（文字列）ごとのストップウォッチの管理（開始・停止・リセット・再開始、経過時間の取得、経過ミリ秒のコンソール出力）。未登録の ID は最初に使った時点で作成して計測を開始する。スレッドセーフ |
 | [`FileUtility`](src/CSharpSamples/FileUtility.md) | フォルダ作成、共有モードでの読み込み、一時ファイル経由の安全な保存 |
 | [`CsvUtility`](src/CSharpSamples/CsvUtility.md) | CSV の 1 行の分割と組み立て |
 | [`PathTypeUtility`](src/CSharpSamples/PathTypeUtility.md) | 文字列が URL（http・https・ftp）・ファイル・フォルダのどれに当たるかの判定。ファイルとフォルダは存在するかどうかで判定し、結果は同じファイルにある `PathType` 列挙型（`None`・`Url`・`File`・`Directory`）で返す |
