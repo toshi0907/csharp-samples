@@ -1,4 +1,6 @@
-﻿using System.ComponentModel;
+﻿// バージョン: 1.0.0（変更点は NoWheelNumericUpDown.md の「更新履歴」を参照）
+
+using System.ComponentModel;
 using System.Windows.Forms;
 
 namespace CSharpSamples

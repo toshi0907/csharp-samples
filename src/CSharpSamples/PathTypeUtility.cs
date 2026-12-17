@@ -1,4 +1,6 @@
-﻿using System;
+﻿// バージョン: 1.0.0（変更点は PathTypeUtility.md の「更新履歴」を参照）
+
+using System;
 using System.IO;
 
 namespace CSharpSamples
