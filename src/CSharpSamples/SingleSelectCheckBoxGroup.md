@@ -6,6 +6,8 @@
 
 ソース: [SingleSelectCheckBoxGroup.cs](SingleSelectCheckBoxGroup.cs)
 
+バージョン: 1.0.0（変更点は末尾の「[更新履歴](#更新履歴)」を参照）
+
 ## 動作
 
 - 登録したチェックボックスの `CheckedChanged` イベントを購読して制御します。ユーザーの操作でもコードからの `Checked` の変更でも同じように動作します。
@@ -112,3 +114,11 @@ public class HighlightCheckBoxGroup : SingleSelectCheckBoxGroup
     }
 }
 ```
+
+## 更新履歴
+
+新しいバージョンを上に書きます。バージョンの付け方は README の「バージョン管理と更新履歴」を参照してください。
+
+| バージョン | 日付 | 変更点 |
+| --- | --- | --- |
+| 1.0.0 | 2026-12-17 | 更新履歴の記録を開始（この時点の内容を 1.0.0 とする）。 |

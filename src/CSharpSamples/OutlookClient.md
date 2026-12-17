@@ -4,6 +4,8 @@ Outlook を COM（遅延バインディング）で操作し、件名でのメ�
 
 ソース: [OutlookClient.cs](OutlookClient.cs)（`OutlookMailInfo` クラスも同じファイルに含みます）
 
+バージョン: 1.0.0（変更点は末尾の「[更新履歴](#更新履歴)」を参照）
+
 ## 前提と注意点
 
 - Outlook がインストールされ、プロファイルが設定されている必要があります。Office の相互運用アセンブリ（PIA）は参照しないので、Outlook のバージョンに依存しません。
@@ -192,3 +194,11 @@ public class MyMailInfo : OutlookMailInfo
     public virtual string Categories { get; set; }
 }
 ```
+
+## 更新履歴
+
+新しいバージョンを上に書きます。バージョンの付け方は README の「バージョン管理と更新履歴」を参照してください。
+
+| バージョン | 日付 | 変更点 |
+| --- | --- | --- |
+| 1.0.0 | 2026-12-17 | 更新履歴の記録を開始（この時点の内容を 1.0.0 とする）。 |

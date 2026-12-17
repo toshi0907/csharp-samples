@@ -1,4 +1,6 @@
-﻿using System;
+﻿// バージョン: 1.0.0（変更点は OutlookClient.md の「更新履歴」を参照）
+
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
