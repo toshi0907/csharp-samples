@@ -59,6 +59,7 @@
     <Compile Include="TestAttribute.cs" />
     <Compile Include="TestCaseAttribute.cs" />
     <Compile Include="TestRunner.cs" />
+    <Compile Include="WindowHandleUtilityTests.cs" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\CommonUtil\CommonUtil.csproj">

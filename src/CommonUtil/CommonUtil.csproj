@@ -51,6 +51,7 @@
     <Compile Include="ScreenUtility.cs" />
     <Compile Include="SingleSelectCheckBoxGroup.cs" />
     <Compile Include="StringUtility.cs" />
+    <Compile Include="WindowHandleUtility.cs" />
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
 </Project>
