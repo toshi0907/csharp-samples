@@ -40,6 +40,7 @@
   <ItemGroup>
     <Compile Include="Assert.cs" />
     <Compile Include="AssertionException.cs" />
+    <Compile Include="ClipboardUtilityTests.cs" />
     <Compile Include="CsvUtilityTests.cs" />
     <Compile Include="DateTimeUtilityTests.cs" />
     <Compile Include="ExcelFileTests.cs" />
