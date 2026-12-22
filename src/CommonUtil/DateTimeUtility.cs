@@ -1,4 +1,4 @@
-﻿// バージョン: 2.0.0（変更点は DateTimeUtility.md の「更新履歴」を参照）
+﻿// バージョン: 2.1.0（変更点は DateTimeUtility.md の「更新履歴」を参照）
 
 using System;
 
@@ -87,6 +87,25 @@ namespace CommonUtil
             }
 
             return age;
+        }
+
+        /// <summary>
+        /// 現在時刻（時・分・秒・ミリ秒）を表す文字列を返します。
+        /// </summary>
+        /// <returns>現在時刻の文字列。</returns>
+        public static string GetNowDateTimeString()
+        {
+            return FormatTime(DateTime.Now);
+        }
+
+        /// <summary>
+        /// 日時の時刻部分（時・分・秒・ミリ秒）を文字列にします。
+        /// </summary>
+        /// <param name="value">対象の日時。</param>
+        /// <returns>時刻の文字列。</returns>
+        protected static string FormatTime(DateTime value)
+        {
+            return string.Format("{0,2}:{1,2} {2,2}.{3,-3}sec", value.Hour, value.Minute, value.Second, value.Millisecond);
         }
     }
 }

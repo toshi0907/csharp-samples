@@ -1,4 +1,4 @@
-﻿// バージョン: 2.0.0（変更点は ScreenUtility.md の「更新履歴」を参照）
+﻿// バージョン: 2.1.0（変更点は ScreenUtility.md の「更新履歴」を参照）
 
 using System;
 using System.Collections.Generic;
@@ -336,6 +336,23 @@ namespace CommonUtil
             int x = area.Left + ((area.Width - width) / 2);
             int y = area.Top + ((area.Height - height) / 2);
             return new Rectangle(x, y, width, height);
+        }
+
+        /// <summary>
+        /// 2 つの矩形が重なっているかどうかを判定します（境界が接している場合も重なりありとします）。
+        /// </summary>
+        /// <param name="left1">1 つ目の矩形の左端。</param>
+        /// <param name="top1">1 つ目の矩形の上端。</param>
+        /// <param name="right1">1 つ目の矩形の右端。</param>
+        /// <param name="bottom1">1 つ目の矩形の下端。</param>
+        /// <param name="left2">2 つ目の矩形の左端。</param>
+        /// <param name="top2">2 つ目の矩形の上端。</param>
+        /// <param name="right2">2 つ目の矩形の右端。</param>
+        /// <param name="bottom2">2 つ目の矩形の下端。</param>
+        /// <returns>重なっている、または境界が接している場合は true。</returns>
+        public static bool IsRectOverlap(int left1, int top1, int right1, int bottom1, int left2, int top2, int right2, int bottom2)
+        {
+            return left1 <= right2 && right1 >= left2 && top1 <= bottom2 && bottom1 >= top2;
         }
 
         /// <summary>

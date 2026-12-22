@@ -66,6 +66,31 @@ namespace CommonUtil.Tests
             Assert.Throws<ArgumentOutOfRangeException>(() => DateTimeUtility.GetAge(new DateTime(2000, 1, 2), new DateTime(2000, 1, 1)));
         }
 
+        [TestCase(13, 45, 27, 123, "13:45 27.123sec")]
+        [TestCase(9, 5, 3, 7, " 9: 5  3.7  sec")]
+        [TestCase(0, 0, 0, 0, " 0: 0  0.0  sec")]
+        public void FormatTime_PadsWithSpaces(int hour, int minute, int second, int millisecond, string expected)
+        {
+            Assert.AreEqual(expected, DerivedDateTimeUtility.CallFormatTime(new DateTime(2024, 2, 15, hour, minute, second, millisecond)));
+        }
+
+        [Test]
+        public void GetNowDateTimeString_ReturnsCurrentTime()
+        {
+            DateTime before = DateTime.Now;
+            string text = DateTimeUtility.GetNowDateTimeString();
+            DateTime after = DateTime.Now;
+
+            // 呼び出しの前後の時刻の間にある（1 ミリ秒ずつ書式化して一致するものを探す）
+            bool found = DerivedDateTimeUtility.CallFormatTime(after) == text;
+            for (DateTime time = before; !found && time <= after; time = time.AddMilliseconds(1))
+            {
+                found = DerivedDateTimeUtility.CallFormatTime(time) == text;
+            }
+
+            Assert.IsTrue(found, text);
+        }
+
         [Test]
         public void CanBeInheritedButNotInstantiated()
         {
@@ -88,6 +113,11 @@ namespace CommonUtil.Tests
             public static DateTime GetUnixEpoch()
             {
                 return UnixEpoch;
+            }
+
+            public static string CallFormatTime(DateTime value)
+            {
+                return FormatTime(value);
             }
 
             public static DateTime StartOfNextMonth(DateTime value)
