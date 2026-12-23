@@ -314,6 +314,48 @@ namespace CommonUtil.Tests
             Assert.AreEqual(1024, screen.Height);
         }
 
+        [TestCase(0.0, -1280, 40, 0, 0)]
+        [TestCase(0.25, -960, 210, 320, 170)]
+        [TestCase(1.0, 0, 720, 1280, 680)]
+        // 範囲外の割合も、そのまま計算する
+        [TestCase(-0.5, -1920, -300, -640, -340)]
+        [TestCase(1.5, 640, 1060, 1920, 1020)]
+        public void GetByRate_ReturnsPositionAndSizeInWorkingArea(double rate, int left, int top, int width, int height)
+        {
+            var screen = new ScreenInfo();
+            screen.Bounds = new Rectangle(-1280, 0, 1280, 720);
+            screen.WorkingArea = new Rectangle(-1280, 40, 1280, 680);
+            Assert.AreEqual(left, screen.GetLeftByRate(rate));
+            Assert.AreEqual(top, screen.GetTopByRate(rate));
+            Assert.AreEqual(width, screen.GetWidthByRate(rate));
+            Assert.AreEqual(height, screen.GetHeightByRate(rate));
+        }
+
+        [Test]
+        public void GetByRate_RoundsHalfToEven()
+        {
+            var screen = new ScreenInfo();
+            screen.WorkingArea = new Rectangle(1, 1, 5, 7);
+            Assert.AreEqual(4, screen.GetLeftByRate(0.5));   // 3.5
+            Assert.AreEqual(4, screen.GetTopByRate(0.5));    // 4.5
+            Assert.AreEqual(2, screen.GetWidthByRate(0.5));  // 2.5
+            Assert.AreEqual(4, screen.GetHeightByRate(0.5)); // 3.5
+        }
+
+        [TestCase(double.NaN)]
+        [TestCase(double.PositiveInfinity)]
+        [TestCase(double.NegativeInfinity)]
+        [TestCase(1e10)]
+        public void GetByRate_NotRepresentableAsInt_Throws(double rate)
+        {
+            var screen = new ScreenInfo();
+            screen.WorkingArea = new Rectangle(0, 0, 1920, 1040);
+            Assert.Throws<OverflowException>(() => screen.GetLeftByRate(rate));
+            Assert.Throws<OverflowException>(() => screen.GetTopByRate(rate));
+            Assert.Throws<OverflowException>(() => screen.GetWidthByRate(rate));
+            Assert.Throws<OverflowException>(() => screen.GetHeightByRate(rate));
+        }
+
         [Test]
         public void ToString_ReturnsIndexDeviceNameAndResolution()
         {

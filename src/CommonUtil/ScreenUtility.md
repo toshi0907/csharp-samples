@@ -4,7 +4,7 @@
 
 ソース: [ScreenUtility.cs](ScreenUtility.cs)（`ScreenInfo` クラスも同じファイルに含みます）
 
-バージョン: 2.1.0（変更点は末尾の「[更新履歴](#更新履歴)」を参照）
+バージョン: 2.2.0（変更点は末尾の「[更新履歴](#更新履歴)」を参照）
 
 ## 座標とモニターの一覧
 
@@ -154,6 +154,21 @@ public class MyScreenUtility : ScreenUtility
 
 ### メソッド
 
+すべて `public virtual` です（`ToString()` は `override`）。
+
+#### 作業領域の割合から位置・大きさを取得する
+
+| メソッド | 計算式 | 説明 |
+| --- | --- | --- |
+| `GetLeftByRate(double rate)` | `WorkingArea.Left + WorkingArea.Width * rate` | 作業領域の左端から、幅の `rate` 倍だけ右へ進んだ位置の X 座標（仮想画面上の座標）を返します |
+| `GetTopByRate(double rate)` | `WorkingArea.Top + WorkingArea.Height * rate` | 作業領域の上端から、高さの `rate` 倍だけ下へ進んだ位置の Y 座標（仮想画面上の座標）を返します |
+| `GetWidthByRate(double rate)` | `WorkingArea.Width * rate` | 作業領域の幅の `rate` 倍の大きさを返します |
+| `GetHeightByRate(double rate)` | `WorkingArea.Height * rate` | 作業領域の高さの `rate` 倍の大きさを返します |
+
+- `rate` は割合です（0.5 で半分、1.0 で全体）。0.0 ～ 1.0 の範囲かどうかは確認せず、範囲外の値もそのまま計算します。負の値や 1.0 を超える値では、結果が作業領域の外の位置や、負・作業領域より大きいサイズになります。
+- 結果は `Convert.ToInt32` で整数に丸めます。端数がちょうど 0.5 の場合は偶数の方に丸めます（2.5 は 2、3.5 は 4）。位置と大きさは別々に丸めるので、並べた範囲の境目が 1 ずれることがあります。
+- `rate` が `double.NaN` や無限大の場合、または結果が `int` の範囲を超える場合は `OverflowException` を投げます。
+
 #### ToString()
 
 位置、デバイス名、解像度を `"0: \\.\DISPLAY1 1920x1080 (プライマリ)"` の形式で返します。プライマリでない場合は `" (プライマリ)"` が付きません。
@@ -175,6 +190,13 @@ var info = new ScreenInfo
     Bounds = new Rectangle(0, 0, 1920, 1080),
     WorkingArea = new Rectangle(0, 0, 1920, 1040),
 };
+
+// 作業領域の右半分の位置と大きさを取得する
+var rightHalf = new Rectangle(
+    info.GetLeftByRate(0.5),     // 960
+    info.GetTopByRate(0.0),      // 0
+    info.GetWidthByRate(0.5),    // 960
+    info.GetHeightByRate(1.0));  // 1040
 ```
 
 ### 継承して使う
@@ -200,6 +222,7 @@ public class MyScreenInfo : ScreenInfo
 
 | バージョン | 日付 | 変更点 |
 | --- | --- | --- |
+| 2.2.0 | 2026-12-23 | `ScreenInfo` に `GetLeftByRate(double rate)`・`GetTopByRate(double rate)`・`GetWidthByRate(double rate)`・`GetHeightByRate(double rate)` を追加。 |
 | 2.1.0 | 2026-12-23 | `IsRectOverlap(int left1, int top1, int right1, int bottom1, int left2, int top2, int right2, int bottom2)` を追加。 |
 | 2.0.0 | 2026-12-18 | 仕様変更: 名前空間を `CSharpSamples` から `CommonUtil` に変更（型名・メンバーは変更なし）。`using CSharpSamples;` や `CSharpSamples.ScreenUtility` のような完全修飾名で参照している箇所は、そのままではビルドエラーになるため `CommonUtil` に書き換える。 |
 | 1.0.0 | 2026-12-17 | 更新履歴の記録を開始（この時点の内容を 1.0.0 とする）。 |
