@@ -543,7 +543,18 @@ namespace CommonUtil
                     thread.SetApartmentState(ApartmentState.STA);
 
                     // 最初の呼び出し元の実行コンテキスト（偽装など）を引き継がない
-                    thread.UnsafeStart();
+                    if (ExecutionContext.IsFlowSuppressed())
+                    {
+                        thread.Start();
+                    }
+                    else
+                    {
+                        using (ExecutionContext.SuppressFlow())
+                        {
+                            thread.Start();
+                        }
+                    }
+
                     staThread = thread;
                 }
 
