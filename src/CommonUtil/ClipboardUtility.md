@@ -8,14 +8,14 @@
 
 ## 前提と注意点
 
-- 設定するメソッド（`Set～`・`TrySet～`）は STA スレッドから呼び出す必要があります（Windows フォームの UI スレッドは STA です。コンソール アプリでは `Main` に `[STAThread]` を付けます）。STA でないスレッドから呼び出すと、`Try～` を含めて `ThreadStateException` を投げます。取得・有無の確認・クリアはどのスレッドからでも呼び出せます（STA でないスレッドから呼び出した場合は、内部で一時的な STA スレッドを作って実行し、終わるまで待ちます）。
+- 設定するメソッド（`Set～`・`TrySet～`）は STA スレッドから呼び出す必要があります（Windows フォームの UI スレッドは STA です。コンソール アプリでは `Main` に `[STAThread]` を付けます）。STA でないスレッドから呼び出すと、`Try～` を含めて `ThreadStateException` を投げます。取得・有無の確認・クリアはどのスレッドからでも呼び出せます（STA でないスレッドから呼び出した場合は、内部で共有の STA スレッド〔バックグラウンド〕を 1 つ作り、そこで順に実行して終わるまで待ちます）。
 - 再試行の間は呼び出し元のスレッドが止まります。既定値では、使用中のままの場合に失敗が分かるまで約 1 秒かかります。
 - 設定すると、クリップボードにあった他の形式のデータは無くなります（テキストと画像を同時に設定することはできません）。設定した内容は、アプリケーションの終了後も残ります。
 - 設定に失敗した場合、クリップボードの内容は元のままとは限りません（設定しようとしたデータが入っていることもあります）。
 
 ## 再試行と失敗したときの動作
 
-失敗した場合は、`retryInterval` ミリ秒待ってから、最大 `retryCount` 回まで再試行します（最初の 1 回を含めると最大 `retryCount + 1` 回）。設定は「クリップボードへの登録」と「終了後も残すためのコピー」の 2 段階で行い、それぞれで最大 `retryCount` 回まで再試行します。
+失敗した場合は、`retryInterval` ミリ秒待ってから、最大 `retryCount` 回まで再試行します（最初の 1 回を含めると最大 `retryCount + 1` 回）。設定とクリアは「クリップボードへの登録」と「終了後も残すためのコピー」の 2 段階で行い、それぞれで最大 `retryCount` 回まで再試行します。
 
 取得は、標準の `Clipboard` が内部でも再試行する（100 ミリ秒間隔で 10 回。変更できません）ため、`retryCount` 回に加えて、経過時間が `retryCount × retryInterval` ミリ秒に達した場合も打ち切ります。使用中のままの場合、失敗が分かるまで、指定にかかわらず約 1 秒以上かかります（`retryCount` が 0 の場合も同じです）。
 
@@ -81,7 +81,7 @@
 | `Execute(Action action, int retryCount, int retryInterval)` | 処理を実行し、`ExternalException`（派生型を含む）が発生した場合は再試行します（`ErrorCode` が `CLIPBRD_E_BAD_DATA`〔0x800401D3〕の場合を除く）。再試行しても失敗した場合は最後の例外を投げます。それ以外の例外は再試行せずにそのまま投げます |
 | `TryExecute(Action action, int retryCount, int retryInterval)` | `Execute` と同じですが、再試行しても失敗した場合は false を返します |
 | `ExecuteRead(Action action, int retryCount, int retryInterval)` | 読み取りの処理を実行し、`ExternalException`（派生型を含む）が発生した場合は再試行します。最大 `retryCount` 回か、経過時間が `retryCount × retryInterval` ミリ秒に達するまでで打ち切り、最後の例外を投げます |
-| `RunInSta(Action action)` | 処理を STA スレッドで実行します。現在のスレッドが STA ならそのまま、そうでなければ一時的な STA スレッドで実行して終わるまで待ちます。処理の例外は呼び出し元に投げます |
+| `RunInSta(Action action)` | 処理を STA スレッドで実行します。現在のスレッドが STA ならそのまま、そうでなければ共有の STA スレッドで実行して終わるまで待ちます（複数の呼び出しは順に実行します。待機中に `Thread.Interrupt` で割り込まれても、終わるまで戻りません）。処理の例外は呼び出し元に投げます |
 | `ContainsFormat(string format)` | 指定したクリップボード形式（`DataFormats.Html` など）のデータがある場合は true。形式の自動変換はしません。確認できない場合は `ExternalException` |
 | `ReadData<T>(string format)` | 指定したクリップボード形式のデータを読み取ります。形式の自動変換はしません。データが無い場合は null、読み取れない場合や型が `T` でない場合は `ExternalException` |
 | `ReadText()` / `ReadImage()` / `ReadFileDropList()` | 標準の `Clipboard` の内部の再試行だけで読み取ります。失敗した場合は `ExternalException` |

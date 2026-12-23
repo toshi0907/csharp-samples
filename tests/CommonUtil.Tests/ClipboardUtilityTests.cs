@@ -249,6 +249,11 @@ namespace CommonUtil.Tests
             // Try～ も引数の誤りは例外で知らせる
             Assert.Throws<ArgumentNullException>(() => ClipboardUtility.TrySetText(null));
             Assert.Throws<ArgumentOutOfRangeException>(() => ClipboardUtility.TryClear(-1, 0));
+            using (Bitmap bitmap = CreateBitmap())
+            {
+                Assert.Throws<ArgumentOutOfRangeException>(() => ClipboardUtility.SetImage(bitmap, -1, 0));
+                Assert.Throws<ArgumentOutOfRangeException>(() => ClipboardUtility.TrySetImage(bitmap, 0, -1));
+            }
         }
 
         [Test]
@@ -357,6 +362,55 @@ namespace CommonUtil.Tests
         }
 
         [Test]
+        public void MtaThread_DoesNotRaiseApplicationExit()
+        {
+            int count = 0;
+            EventHandler handler = (sender, e) => count++;
+            Application.ApplicationExit += handler;
+            try
+            {
+                RunInMta(() =>
+                {
+                    ClipboardUtility.ContainsText();
+                    ClipboardUtility.Clear();
+                });
+            }
+            finally
+            {
+                Application.ApplicationExit -= handler;
+            }
+
+            Assert.AreEqual(0, count);
+        }
+
+        [Test]
+        public void MtaThread_InterruptedWhileWaiting_CompletesBeforeReturning()
+        {
+            ClipboardUtility.SetText("abc");
+            bool cleared = false;
+            bool interrupted = false;
+            RunInMta(() =>
+            {
+                Thread.CurrentThread.Interrupt();
+                ClipboardUtility.Clear();
+                try
+                {
+                    // 割り込みは、クリアが終わった後の待機で通知される
+                    Thread.Sleep(1);
+                }
+                catch (ThreadInterruptedException)
+                {
+                    interrupted = true;
+                }
+
+                cleared = !ClipboardUtility.ContainsText();
+            });
+
+            Assert.IsTrue(interrupted);
+            Assert.IsTrue(cleared);
+        }
+
+        [Test]
         public void CanBeInheritedButNotInstantiated()
         {
             Assert.IsInheritable(typeof(ClipboardUtility));
@@ -383,6 +437,27 @@ namespace CommonUtil.Tests
 
             // 時間の上限（回数 × 間隔）を超えたら、回数が残っていても再試行しない
             Assert.AreEqual(1, DerivedClipboardUtility.CountSlowReadAttempts(5, 10));
+        }
+
+        /// <summary>STA でないスレッドで処理を実行し、発生した例外があれば確認に失敗させる。</summary>
+        private static void RunInMta(Action action)
+        {
+            Exception error = null;
+            var thread = new Thread(() =>
+            {
+                try
+                {
+                    action();
+                }
+                catch (Exception ex)
+                {
+                    error = ex;
+                }
+            });
+            thread.SetApartmentState(ApartmentState.MTA);
+            thread.Start();
+            thread.Join();
+            Assert.AreEqual(null, error);
         }
 
         private static Bitmap CreateBitmap()

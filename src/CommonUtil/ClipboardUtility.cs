@@ -35,6 +35,16 @@ namespace CommonUtil
         private const int ClipboardBadData = unchecked((int)0x800401D3);
 
         /// <summary>
+        /// 共有の STA スレッドで実行する処理です。
+        /// </summary>
+        private static readonly Queue<Action> StaActions = new Queue<Action>();
+
+        /// <summary>
+        /// 共有の STA スレッドです。
+        /// </summary>
+        private static Thread staThread;
+
+        /// <summary>
         /// 派生クラスから呼び出される初期化処理です。
         /// </summary>
         protected ClipboardUtility()
@@ -218,6 +228,7 @@ namespace CommonUtil
         public static void SetImage(Image image, int retryCount, int retryInterval)
         {
             ThrowIfNull(image, "image");
+            ThrowIfInvalidRetry(retryCount, retryInterval);
             WriteImage(CreateOpaqueCopy(image), retryCount, retryInterval);
         }
 
@@ -241,6 +252,7 @@ namespace CommonUtil
         public static bool TrySetImage(Image image, int retryCount, int retryInterval)
         {
             ThrowIfNull(image, "image");
+            ThrowIfInvalidRetry(retryCount, retryInterval);
 
             // 元の画像の問題による例外まで false にしないよう、コピーは TryExecute の外で作る
             Bitmap copy = CreateOpaqueCopy(image);
@@ -364,7 +376,8 @@ namespace CommonUtil
         /// <param name="retryInterval">再試行する間隔（ミリ秒）。</param>
         public static void Clear(int retryCount, int retryInterval)
         {
-            Execute(EmptyClipboard, retryCount, retryInterval);
+            ThrowIfInvalidRetry(retryCount, retryInterval);
+            EmptyClipboard(retryCount, retryInterval);
         }
 
         /// <summary>
@@ -384,7 +397,7 @@ namespace CommonUtil
         /// <returns>クリアできた場合は true。</returns>
         public static bool TryClear(int retryCount, int retryInterval)
         {
-            return TryExecute(EmptyClipboard, retryCount, retryInterval);
+            return TryExecute(() => Clear(retryCount, retryInterval), 0, 0);
         }
 
         /// <summary>
@@ -396,8 +409,7 @@ namespace CommonUtil
         protected static void Execute(Action action, int retryCount, int retryInterval)
         {
             ThrowIfNull(action, "action");
-            ThrowIfOutOfRange(retryCount, 0, int.MaxValue, "retryCount");
-            ThrowIfOutOfRange(retryInterval, 0, int.MaxValue, "retryInterval");
+            ThrowIfInvalidRetry(retryCount, retryInterval);
 
             int remaining = retryCount;
             while (true)
@@ -450,8 +462,7 @@ namespace CommonUtil
         protected static void ExecuteRead(Action action, int retryCount, int retryInterval)
         {
             ThrowIfNull(action, "action");
-            ThrowIfOutOfRange(retryCount, 0, int.MaxValue, "retryCount");
-            ThrowIfOutOfRange(retryInterval, 0, int.MaxValue, "retryInterval");
+            ThrowIfInvalidRetry(retryCount, retryInterval);
 
             // 標準の Clipboard.GetDataObject は内部でも約 1 秒再試行するため、回数だけでなく経過時間でも打ち切る
             long limit = (long)retryCount * retryInterval;
@@ -478,7 +489,7 @@ namespace CommonUtil
         }
 
         /// <summary>
-        /// 処理を STA スレッドで実行します（現在のスレッドが STA でない場合は一時的なスレッドを使います）。
+        /// 処理を STA スレッドで実行します（現在のスレッドが STA でない場合は共有の STA スレッドを使います）。
         /// </summary>
         /// <param name="action">実行する処理。</param>
         protected static void RunInSta(Action action)
@@ -490,8 +501,10 @@ namespace CommonUtil
                 return;
             }
 
+            // 待機中にスレッドが中止されても STA スレッドが使うため、completed は破棄しない
             ExceptionDispatchInfo error = null;
-            var thread = new Thread(() =>
+            var completed = new ManualResetEventSlim(false);
+            EnqueueStaAction(() =>
             {
                 try
                 {
@@ -503,18 +516,92 @@ namespace CommonUtil
                 }
                 finally
                 {
-                    // Windows フォームがスレッドごとに持つ情報（スレッドのハンドルなど）を解放する
-                    Application.ExitThread();
+                    completed.Set();
                 }
             });
-            thread.IsBackground = true;
-            thread.SetApartmentState(ApartmentState.STA);
-            thread.Start();
-            thread.Join();
+            WaitUninterruptibly(completed);
 
             if (error != null)
             {
                 error.Throw();
+            }
+        }
+
+        /// <summary>
+        /// 共有の STA スレッドで実行する処理を登録します。
+        /// </summary>
+        private static void EnqueueStaAction(Action action)
+        {
+            lock (StaActions)
+            {
+                if (staThread == null)
+                {
+                    // 呼び出しごとに作ると、Windows フォームがスレッドごとに持つ情報を解放するときに ApplicationExit イベントが発生するため、1 つを使い続ける
+                    var thread = new Thread(RunStaActions);
+                    thread.Name = "ClipboardUtility";
+                    thread.IsBackground = true;
+                    thread.SetApartmentState(ApartmentState.STA);
+
+                    // 最初の呼び出し元の実行コンテキスト（偽装など）を引き継がない
+                    thread.UnsafeStart();
+                    staThread = thread;
+                }
+
+                StaActions.Enqueue(action);
+                Monitor.Pulse(StaActions);
+            }
+        }
+
+        /// <summary>
+        /// 登録された処理を順に実行します。
+        /// </summary>
+        private static void RunStaActions()
+        {
+            while (true)
+            {
+                DequeueStaAction()();
+            }
+        }
+
+        /// <summary>
+        /// 登録された処理を取り出し、無い場合は登録されるまで待ちます。
+        /// </summary>
+        private static Action DequeueStaAction()
+        {
+            lock (StaActions)
+            {
+                while (StaActions.Count == 0)
+                {
+                    Monitor.Wait(StaActions);
+                }
+
+                return StaActions.Dequeue();
+            }
+        }
+
+        /// <summary>
+        /// 割り込まれても完了まで待ち、割り込みは待機の後に改めて通知します。
+        /// </summary>
+        private static void WaitUninterruptibly(ManualResetEventSlim completed)
+        {
+            bool interrupted = false;
+            while (true)
+            {
+                try
+                {
+                    completed.Wait();
+                    break;
+                }
+                catch (ThreadInterruptedException)
+                {
+                    // 途中で戻ると、呼び出し元が失敗と判断した後に処理が実行されることがある
+                    interrupted = true;
+                }
+            }
+
+            if (interrupted)
+            {
+                Thread.CurrentThread.Interrupt();
             }
         }
 
@@ -601,8 +688,7 @@ namespace CommonUtil
         protected static void WriteDataObject(IDataObject data, int retryCount, int retryInterval)
         {
             ThrowIfNull(data, "data");
-            ThrowIfOutOfRange(retryCount, 0, int.MaxValue, "retryCount");
-            ThrowIfOutOfRange(retryInterval, 0, int.MaxValue, "retryInterval");
+            ThrowIfInvalidRetry(retryCount, retryInterval);
 
             // Execute で再試行すると、コピーだけに失敗した場合も設定からやり直して変更の通知を繰り返すため、標準の再試行を使う
             Clipboard.SetDataObject(data, true, retryCount, retryInterval);
@@ -613,8 +699,16 @@ namespace CommonUtil
         /// </summary>
         protected static void EmptyClipboard()
         {
-            // 一時的なスレッドが終了しても状態が残らないよう、終了後も残す設定（copy = true）にする
-            RunInSta(() => Clipboard.SetDataObject(new DataObject(), true, 0, 0));
+            EmptyClipboard(0, 0);
+        }
+
+        /// <summary>
+        /// 再試行しながらクリップボードを空にします。
+        /// </summary>
+        private static void EmptyClipboard(int retryCount, int retryInterval)
+        {
+            // 空にした後の確定だけに失敗した場合に、他でコピーされた内容を消さないよう、Execute ではなく標準の再試行を使う
+            RunInSta(() => WriteDataObject(new DataObject(), retryCount, retryInterval));
         }
 
         /// <summary>
@@ -673,6 +767,15 @@ namespace CommonUtil
             }
 
             return fullPaths;
+        }
+
+        /// <summary>
+        /// 再試行の回数か間隔が負の値の場合に例外を投げます。
+        /// </summary>
+        private static void ThrowIfInvalidRetry(int retryCount, int retryInterval)
+        {
+            ThrowIfOutOfRange(retryCount, 0, int.MaxValue, "retryCount");
+            ThrowIfOutOfRange(retryInterval, 0, int.MaxValue, "retryInterval");
         }
 
         /// <summary>
