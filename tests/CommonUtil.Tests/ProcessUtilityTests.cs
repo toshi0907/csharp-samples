@@ -73,7 +73,8 @@ namespace CommonUtil.Tests
 
         [TestCase(FileAttributes.ReadOnly)]
         [TestCase(FileAttributes.Hidden)]
-        public void CopyToDirectory_ReadOnlyOrHiddenFile_CanBeCopiedAgain(FileAttributes attribute)
+        [TestCase(FileAttributes.System)]
+        public void CopyToDirectory_ReadOnlyOrHiddenOrSystemFile_CanBeCopiedAgain(FileAttributes attribute)
         {
             string source = CreateFile("a.txt", "a");
             string copyDirectory = Path.Combine(workDirectory, "copy");
@@ -143,6 +144,7 @@ namespace CommonUtil.Tests
             Assert.Throws<ArgumentNullException>(() => ProcessUtility.OpenInVsCode(null, "Code.exe"));
             Assert.Throws<ArgumentException>(() => ProcessUtility.OpenInVsCode(string.Empty, "Code.exe"));
             Assert.Throws<ArgumentException>(() => ProcessUtility.OpenInVsCode("\"a.code-workspace\"", "Code.exe"));
+            Assert.Throws<ArgumentException>(() => ProcessUtility.OpenInVsCode("-a.code-workspace", "Code.exe"));
             Assert.Throws<ArgumentNullException>(() => ProcessUtility.OpenInVsCode("a.code-workspace", null));
             Assert.Throws<ArgumentException>(() => ProcessUtility.OpenInVsCode("a.code-workspace", string.Empty));
         }

@@ -104,8 +104,8 @@ namespace CommonUtil
             string copiedPath = Path.GetFullPath(Path.Combine(copyDirPath, Path.GetFileName(path)));
             File.Copy(path, copiedPath, true);
 
-            // 読み取り専用・隠しファイルの属性もコピーされ、次に上書きできなくなるため外す
-            File.SetAttributes(copiedPath, File.GetAttributes(copiedPath) & ~(FileAttributes.ReadOnly | FileAttributes.Hidden));
+            // 読み取り専用・隠しファイル・システムの属性もコピーされ、次に上書きできなくなるため外す
+            File.SetAttributes(copiedPath, File.GetAttributes(copiedPath) & ~(FileAttributes.ReadOnly | FileAttributes.Hidden | FileAttributes.System));
             return copiedPath;
         }
 
@@ -123,6 +123,12 @@ namespace CommonUtil
             if (workspaceFile.IndexOf('"') >= 0)
             {
                 throw new ArgumentException("二重引用符を含むパスは指定できません。", "workspaceFile");
+            }
+
+            // - で始まると、ファイルではなく VSCode のオプションとして解釈される
+            if (workspaceFile[0] == '-')
+            {
+                throw new ArgumentException("- で始まるパスは指定できません。", "workspaceFile");
             }
 
             // 末尾の \ が閉じの二重引用符をエスケープしないよう、末尾の \ だけ 2 重にする
