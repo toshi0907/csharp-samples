@@ -4,18 +4,18 @@
 
 ソース: [ConsoleUtility.cs](ConsoleUtility.cs)
 
-バージョン: 1.0.0（変更点は末尾の「[更新履歴](#更新履歴)」を参照）
+バージョン: 1.1.0（変更点は末尾の「[更新履歴](#更新履歴)」を参照）
 
 ## メソッド
 
 すべて `public static` です。
 
-### SetLogRedirect(string strFilePath)
+### SetLogRedirect(string strFilePath, bool append = false)
 
 コンソールの標準出力を、指定したファイルへの出力に切り替えます。以降の `Console.Write`・`Console.WriteLine` はファイルだけに書かれ、コンソールには表示されません。
 
 - 書き込むたびに自動でフラッシュします。複数のスレッドから同時に書き込めます。
-- ファイルが無ければ作り、既にある場合は**上書き**します（追記はしません）。文字コードは BOM なしの UTF-8 で、変換できない文字（片方だけのサロゲートなど）は置換文字（U+FFFD）で書きます。フォルダは作りません。
+- ファイルが無ければ作ります。既にある場合は、`append` が false（既定値）なら**上書き**、true なら末尾に**追記**します。文字コードは BOM なしの UTF-8 で、変換できない文字（片方だけのサロゲートなど）は置換文字（U+FFFD）で書きます。フォルダは作りません。
 - 切り替わるのは標準出力だけです。標準エラー（`Console.Error`）は変わりません。
 - `strFilePath` が null の場合は `ArgumentNullException`、空文字列の場合は `ArgumentException`。
 - フォルダが無い、書き込めないなどでファイルを開けない場合は、`StreamWriter` のコンストラクターの例外（`DirectoryNotFoundException`、`UnauthorizedAccessException`、`IOException` など）をそのまま投げます。標準出力は切り替わりません。
@@ -27,6 +27,10 @@
 ```csharp
 // アプリケーションの起動時に呼び、以降の出力をファイルに残す
 ConsoleUtility.SetLogRedirect(@"C:\Logs\app.log");
+Console.WriteLine("開始");
+
+// 前回までの内容を残して追記する
+ConsoleUtility.SetLogRedirect(@"C:\Logs\history.log", true);
 Console.WriteLine("開始");
 
 // 一部の処理の出力だけをファイルに残し、元の出力先に戻す
@@ -70,4 +74,5 @@ public class MyConsoleUtility : ConsoleUtility
 
 | バージョン | 日付 | 変更点 |
 | --- | --- | --- |
+| 1.1.0 | 2026-12-24 | `SetLogRedirect` に、追記するかどうかを指定する省略可能な引数 `bool append = false` を追加（`SetLogRedirect(string strFilePath, bool append = false)`）。省略した場合の動作は 1.0.0 と同じ（上書き）で、`SetLogRedirect(path)` の呼び出しは書き換え不要。`Action<string>` などのデリゲートに直接渡している箇所は、ラムダ式（`path => ConsoleUtility.SetLogRedirect(path)`）に書き換える。 |
 | 1.0.0 | 2026-12-23 | 新規作成。 |

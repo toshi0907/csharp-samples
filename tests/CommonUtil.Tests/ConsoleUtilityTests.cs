@@ -39,6 +39,37 @@ namespace CommonUtil.Tests
         }
 
         [Test]
+        public void SetLogRedirect_AppendFalse_Overwrites()
+        {
+            string path = Path.Combine(workDirectory, "overwrite.txt");
+            File.WriteAllText(path, "前回の内容");
+            RunWithRedirect(() => ConsoleUtility.SetLogRedirect(path, false), () => Console.Write("今回"));
+
+            Assert.AreEqual("今回", File.ReadAllText(path));
+        }
+
+        [Test]
+        public void SetLogRedirect_AppendTrue_KeepsExistingContent()
+        {
+            // ファイルが無い場合は作り、ある場合は末尾に追記する
+            string path = Path.Combine(workDirectory, "append.txt");
+            RunWithRedirect(() => ConsoleUtility.SetLogRedirect(path, true), () => Console.Write("1回目"));
+            RunWithRedirect(() => ConsoleUtility.SetLogRedirect(path, true), () => Console.Write("2回目"));
+
+            Assert.AreEqual("1回目2回目", File.ReadAllText(path));
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void SetLogRedirect_WritesUtf8WithoutBom(bool append)
+        {
+            string path = Path.Combine(workDirectory, "bom.txt");
+            RunWithRedirect(() => ConsoleUtility.SetLogRedirect(path, append), () => Console.Write("あ"));
+
+            Assert.SequenceEqual(new byte[] { 0xE3, 0x81, 0x82 }, File.ReadAllBytes(path));
+        }
+
+        [Test]
         public void SetLogRedirect_ParallelWrites_KeepsAllLines()
         {
             string path = Path.Combine(workDirectory, "parallel.txt");

@@ -1,4 +1,4 @@
-﻿// バージョン: 1.0.0（変更点は ConsoleUtility.md の「更新履歴」を参照）
+﻿// バージョン: 1.1.0（変更点は ConsoleUtility.md の「更新履歴」を参照）
 
 using System;
 using System.IO;
@@ -22,13 +22,14 @@ namespace CommonUtil
         /// コンソールの標準出力を、指定したファイルへの出力に切り替えます。
         /// </summary>
         /// <param name="strFilePath">出力先のファイルのパス。</param>
-        public static void SetLogRedirect(string strFilePath)
+        /// <param name="append">既にあるファイルに追記する場合は true、上書きする場合は false。</param>
+        public static void SetLogRedirect(string strFilePath, bool append = false)
         {
             ThrowIfNullOrEmpty(strFilePath, "strFilePath");
 
             // 切り替えた後も標準出力として使い続けるため、ここでは閉じない
             // 既定のエンコーディングは不正な文字（片方だけのサロゲートなど）で例外を投げるため、置き換えるものを指定する
-            var writer = new StreamWriter(strFilePath, false, new UTF8Encoding(false));
+            var writer = new StreamWriter(strFilePath, append, new UTF8Encoding(false));
             writer.AutoFlush = true;
             Console.SetOut(TextWriter.Synchronized(writer));
         }
