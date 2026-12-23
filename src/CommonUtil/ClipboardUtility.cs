@@ -478,12 +478,17 @@ namespace CommonUtil
         {
             ThrowIfNull(action, "action");
 
-            // ウィンドウを指定せずに開くと、同じように開いた他の処理との競合を検出できないことがあるため、専用のウィンドウで開く
-            var window = new NativeWindow();
-            window.CreateHandle(new CreateParams { Parent = HwndMessage });
+            // ウィンドウを指定せずに開くと、同じように開いた他の処理との競合を検出できないことがあるため、専用のウィンドウで開く。
+            // NativeWindow を使うと、後から Application.SetCompatibleTextRenderingDefault を呼べなくなるため、API で作る
+            IntPtr window = NativeMethods.CreateWindowEx(0, "Static", null, 0, 0, 0, 0, 0, HwndMessage, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero);
+            if (window == IntPtr.Zero)
+            {
+                throw new ExternalException("クリップボードを開くためのウィンドウを作れませんでした。", ClipboardCannotOpen);
+            }
+
             try
             {
-                if (!NativeMethods.OpenClipboard(window.Handle))
+                if (!NativeMethods.OpenClipboard(window))
                 {
                     throw new ExternalException("クリップボードを開けませんでした。他のプロセスが使用している可能性があります。", ClipboardCannotOpen);
                 }
@@ -499,7 +504,7 @@ namespace CommonUtil
             }
             finally
             {
-                window.DestroyHandle();
+                NativeMethods.DestroyWindow(window);
             }
         }
 
@@ -648,11 +653,19 @@ namespace CommonUtil
 
             try
             {
-                // 終端の null 文字が無いデータでも範囲外を読まないよう、メモリの大きさまでを読み取る
-                int length = checked((int)(NativeMethods.GlobalSize(handle).ToUInt64() / 2));
-                string text = Marshal.PtrToStringUni(pointer, length);
-                int end = text.IndexOf('\0');
-                return end < 0 ? text : text.Substring(0, end);
+                // 終端の null 文字が無いデータでも範囲外を読まないよう、メモリの大きさまでを調べる
+                int max = (int)Math.Min(NativeMethods.GlobalSize(handle).ToUInt64() / 2, int.MaxValue / 2);
+                int length = 0;
+                while (length < max && Marshal.ReadInt16(pointer, length * 2) != 0)
+                {
+                    length++;
+                }
+
+                return Marshal.PtrToStringUni(pointer, length);
+            }
+            catch (OutOfMemoryException)
+            {
+                throw CreateBadDataException();
             }
             finally
             {
@@ -800,6 +813,25 @@ namespace CommonUtil
         /// </summary>
         private class NativeMethods
         {
+            [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+            public static extern IntPtr CreateWindowEx(
+                int dwExStyle,
+                string lpClassName,
+                string lpWindowName,
+                int dwStyle,
+                int x,
+                int y,
+                int nWidth,
+                int nHeight,
+                IntPtr hWndParent,
+                IntPtr hMenu,
+                IntPtr hInstance,
+                IntPtr lpParam);
+
+            [DllImport("user32.dll", SetLastError = true)]
+            [return: MarshalAs(UnmanagedType.Bool)]
+            public static extern bool DestroyWindow(IntPtr hWnd);
+
             [DllImport("user32.dll", SetLastError = true)]
             [return: MarshalAs(UnmanagedType.Bool)]
             public static extern bool OpenClipboard(IntPtr hWndNewOwner);
