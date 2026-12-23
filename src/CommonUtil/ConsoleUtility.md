@@ -4,7 +4,7 @@
 
 ソース: [ConsoleUtility.cs](ConsoleUtility.cs)
 
-バージョン: 1.1.0（変更点は末尾の「[更新履歴](#更新履歴)」を参照）
+バージョン: 2.0.0（変更点は末尾の「[更新履歴](#更新履歴)」を参照）
 
 ## メソッド
 
@@ -74,5 +74,5 @@ public class MyConsoleUtility : ConsoleUtility
 
 | バージョン | 日付 | 変更点 |
 | --- | --- | --- |
-| 1.1.0 | 2026-12-24 | `SetLogRedirect` に、追記するかどうかを指定する省略可能な引数 `bool append = false` を追加（`SetLogRedirect(string strFilePath, bool append = false)`）。省略した場合の動作は 1.0.0 と同じ（上書き）で、`SetLogRedirect(path)` の呼び出しは書き換え不要。`Action<string>` などのデリゲートに直接渡している箇所は、ラムダ式（`path => ConsoleUtility.SetLogRedirect(path)`）に書き換える。 |
+| 2.0.0 | 2026-12-24 | `SetLogRedirect(string strFilePath)` を削除し、追記するかどうかを指定できる `SetLogRedirect(string strFilePath, bool append = false)` に置き換え。`append` を省略した場合の動作は 1.0.0 と同じ（上書き）で、`SetLogRedirect(path)` の呼び出しは書き換え不要。`Action<string>` などのデリゲートに直接渡している箇所はビルドエラーになるため、ラムダ式（`path => ConsoleUtility.SetLogRedirect(path)`）に書き換える。DLL を参照している場合は、DLL だけを差し替えず、利用側もビルドし直す。 |
 | 1.0.0 | 2026-12-23 | 新規作成。 |
