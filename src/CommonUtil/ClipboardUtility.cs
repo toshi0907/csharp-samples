@@ -377,7 +377,9 @@ namespace CommonUtil
         public static void Clear(int retryCount, int retryInterval)
         {
             ThrowIfInvalidRetry(retryCount, retryInterval);
-            EmptyClipboard(retryCount, retryInterval);
+
+            // 空にした後の確定だけに失敗した場合に、他でコピーされた内容を消さないよう、Execute ではなく標準の再試行を使う
+            RunInSta(() => WriteDataObject(new DataObject(), retryCount, retryInterval));
         }
 
         /// <summary>
@@ -706,32 +708,24 @@ namespace CommonUtil
         }
 
         /// <summary>
-        /// クリップボードを 1 回だけ空にします。
-        /// </summary>
-        protected static void EmptyClipboard()
-        {
-            EmptyClipboard(0, 0);
-        }
-
-        /// <summary>
-        /// 再試行しながらクリップボードを空にします。
-        /// </summary>
-        private static void EmptyClipboard(int retryCount, int retryInterval)
-        {
-            // 空にした後の確定だけに失敗した場合に、他でコピーされた内容を消さないよう、Execute ではなく標準の再試行を使う
-            RunInSta(() => WriteDataObject(new DataObject(), retryCount, retryInterval));
-        }
-
-        /// <summary>
         /// ビットマップをクリップボードに設定し、成功した場合は破棄します。
         /// </summary>
         private static void WriteImage(Bitmap bitmap, int retryCount, int retryInterval)
         {
             var data = new DataObject();
             data.SetImage(bitmap);
-            WriteDataObject(data, retryCount, retryInterval);
+            try
+            {
+                WriteDataObject(data, retryCount, retryInterval);
+            }
+            catch (ThreadStateException)
+            {
+                // STA でないため登録されていない
+                bitmap.Dispose();
+                throw;
+            }
 
-            // 失敗した場合は、登録だけ成功してクリップボードが参照していることがあるため、破棄しない
+            // その他の理由で失敗した場合は、登録だけ成功してクリップボードが参照していることがあるため、破棄しない
             bitmap.Dispose();
         }
 

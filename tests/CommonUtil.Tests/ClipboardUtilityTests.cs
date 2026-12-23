@@ -386,28 +386,31 @@ namespace CommonUtil.Tests
         [Test]
         public void MtaThread_InterruptedWhileWaiting_CompletesBeforeReturning()
         {
-            ClipboardUtility.SetText("abc");
-            bool cleared = false;
+            bool completed = false;
+            bool completedOnReturn = false;
             bool interrupted = false;
             RunInMta(() =>
             {
                 Thread.CurrentThread.Interrupt();
-                ClipboardUtility.Clear();
+                DerivedClipboardUtility.RunAction(() =>
+                {
+                    Thread.Sleep(200);
+                    completed = true;
+                });
+                completedOnReturn = completed;
                 try
                 {
-                    // 割り込みは、クリアが終わった後の待機で通知される
+                    // 割り込みは、処理が終わった後の待機で通知される
                     Thread.Sleep(1);
                 }
                 catch (ThreadInterruptedException)
                 {
                     interrupted = true;
                 }
-
-                cleared = !ClipboardUtility.ContainsText();
             });
 
             Assert.IsTrue(interrupted);
-            Assert.IsTrue(cleared);
+            Assert.IsTrue(completedOnReturn);
         }
 
         [Test]
@@ -516,6 +519,11 @@ namespace CommonUtil.Tests
                     0);
                 Assert.IsFalse(succeeded);
                 return attempts;
+            }
+
+            public static void RunAction(Action action)
+            {
+                RunInSta(action);
             }
 
             public static void SetHtml(string html)

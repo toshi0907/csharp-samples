@@ -11,7 +11,8 @@
 - 設定するメソッド（`Set～`・`TrySet～`）は STA スレッドから呼び出す必要があります（Windows フォームの UI スレッドは STA です。コンソール アプリでは `Main` に `[STAThread]` を付けます）。STA でないスレッドから呼び出すと、`Try～` を含めて `ThreadStateException` を投げます。取得・有無の確認・クリアはどのスレッドからでも呼び出せます（STA でないスレッドから呼び出した場合は、内部で共有の STA スレッド〔バックグラウンド〕を 1 つ作り、そこで順に実行して終わるまで待ちます）。
 - 再試行の間は呼び出し元のスレッドが止まります。既定値では、使用中のままの場合に失敗が分かるまで約 1 秒かかります。
 - 設定すると、クリップボードにあった他の形式のデータは無くなります（テキストと画像を同時に設定することはできません）。設定した内容は、アプリケーションの終了後も残ります。
-- 設定に失敗した場合、クリップボードの内容は元のままとは限りません（設定しようとしたデータが入っていることもあります）。
+- 設定・クリアに失敗した場合、クリップボードの内容は元のままとは限りません（設定しようとしたデータが入っていることや、空になっていることもあります）。失敗した後に呼び出し直すと、その間に他のアプリケーションがコピーした内容を消すことがあるので、再試行には引数の `retryCount` を使ってください。
+- STA でないスレッドからの呼び出しは、アプリケーション全体で 1 つずつ実行します。コピー元の応答が遅いなどで先の呼び出しに時間がかかると、後の呼び出しは（`retryCount` が 0 でも）その間待ちます。待ち時間の上限の指定や取り消しはできません。
 
 ## 再試行と失敗したときの動作
 
@@ -86,7 +87,6 @@
 | `ReadData<T>(string format)` | 指定したクリップボード形式のデータを読み取ります。形式の自動変換はしません。データが無い場合は null、読み取れない場合や型が `T` でない場合は `ExternalException` |
 | `ReadText()` / `ReadImage()` / `ReadFileDropList()` | 標準の `Clipboard` の内部の再試行だけで読み取ります。失敗した場合は `ExternalException` |
 | `WriteDataObject(IDataObject data, int retryCount, int retryInterval)` | 再試行しながらデータを設定します。再試行しても失敗した場合は `ExternalException`、`data` が null の場合は `ArgumentNullException`。STA スレッドから呼び出します |
-| `EmptyClipboard()` | 再試行せずに 1 回だけ空にします。失敗した場合は `ExternalException` |
 
 ## 使用例
 
@@ -159,5 +159,5 @@ public class MyClipboardUtility : ClipboardUtility
 
 | バージョン | 日付 | 変更点 |
 | --- | --- | --- |
-| 2.0.0 | 2026-12-24 | `System.Windows.Forms.Clipboard` を使う実装に書き直し（Windows の関数の直接の呼び出しを廃止）。公開メソッドの名前・引数・戻り値は同じ。<br>仕様変更（名前は同じ）: `ContainsText`・`ContainsImage`・`ContainsFileDropList` は、他のプロセスが使用中でも必ず結果を返していたが、約 1 秒再試行しても確認できない場合は `ExternalException` を投げる。<br>仕様変更（名前は同じ）: `GetText`・`GetImage`・`GetFileDropList` と `TryGet～` は、使用中の場合に `retryCount`・`retryInterval` の指定どおりに打ち切っていたが、標準のクラスの内部の再試行のため、短い時間を指定しても失敗が分かるまで約 1 秒かかることがある（既定値の場合は以前と同じ約 1 秒）。データを読み取れない場合は再試行しなかったが、使用中の場合と区別できないため再試行する。派生クラス向けの `ReadText`・`ReadImage`・`ReadFileDropList` も、使用中の場合に約 1 秒再試行する。<br>削除: 派生クラス向けの `ExecuteWithOpenClipboard`・`GetClipboardHandle`・`ContainsFormat(int format)`。移行先は `ReadData<T>(string format)`・`ContainsFormat(string format)`。<br>追加: 派生クラス向けの `ExecuteRead`・`RunInSta`。 |
+| 2.0.0 | 2026-12-24 | `System.Windows.Forms.Clipboard` を使う実装に書き直し（Windows の関数の直接の呼び出しを廃止）。公開メソッドの名前・引数・戻り値は同じ。<br>仕様変更（名前は同じ）: `ContainsText`・`ContainsImage`・`ContainsFileDropList` は、他のプロセスが使用中でも必ず結果を返していたが、約 1 秒再試行しても確認できない場合は `ExternalException` を投げる。<br>仕様変更（名前は同じ）: `GetText`・`GetImage`・`GetFileDropList` と `TryGet～` は、使用中の場合に `retryCount`・`retryInterval` の指定どおりに打ち切っていたが、標準のクラスの内部の再試行のため、短い時間を指定しても失敗が分かるまで約 1 秒かかることがある（既定値の場合は以前と同じ約 1 秒）。データを読み取れない場合は再試行しなかったが、使用中の場合と区別できないため再試行する。派生クラス向けの `ReadText`・`ReadImage`・`ReadFileDropList` も、使用中の場合に約 1 秒再試行する。<br>削除: 派生クラス向けの `ExecuteWithOpenClipboard`・`GetClipboardHandle`・`ContainsFormat(int format)`・`EmptyClipboard`。移行先は `ReadData<T>(string format)`・`ContainsFormat(string format)`・`Clear(0, 0)`。<br>追加: 派生クラス向けの `ExecuteRead`・`RunInSta`。 |
 | 1.0.0 | 2026-12-23 | 新規作成。 |
