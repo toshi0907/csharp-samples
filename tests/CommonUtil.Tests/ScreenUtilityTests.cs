@@ -206,6 +206,24 @@ namespace CommonUtil.Tests
             Assert.AreEqual(new Rectangle(-1280, 0, 1280, 720), ScreenUtility.CenterInArea(new Size(2000, 1000), left.WorkingArea));
         }
 
+        [TestCase(5, 5, 15, 15, true)]
+        [TestCase(2, 2, 8, 8, true)]
+        [TestCase(-5, -5, 15, 15, true)]
+        [TestCase(10, 0, 20, 10, true)]
+        [TestCase(-10, 0, 0, 10, true)]
+        [TestCase(0, 10, 10, 20, true)]
+        [TestCase(0, -10, 10, 0, true)]
+        [TestCase(10, 10, 20, 20, true)]
+        [TestCase(11, 0, 20, 10, false)]
+        [TestCase(-10, 0, -1, 10, false)]
+        [TestCase(0, 11, 10, 20, false)]
+        [TestCase(0, -10, 10, -1, false)]
+        public void IsRectOverlap_ReturnsTrueWhenOverlappingOrTouching(int left, int top, int right, int bottom, bool expected)
+        {
+            Assert.AreEqual(expected, ScreenUtility.IsRectOverlap(0, 0, 10, 10, left, top, right, bottom));
+            Assert.AreEqual(expected, ScreenUtility.IsRectOverlap(left, top, right, bottom, 0, 0, 10, 10));
+        }
+
         [Test]
         public void CanBeInheritedButNotInstantiated()
         {

@@ -39,6 +39,7 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="ClipboardUtility.cs" />
+    <Compile Include="ConsoleUtility.cs" />
     <Compile Include="CsvUtility.cs" />
     <Compile Include="DateTimeUtility.cs" />
     <Compile Include="ExcelFile.cs" />
@@ -49,6 +50,7 @@
     <Compile Include="NoWheelNumericUpDown.cs" />
     <Compile Include="OutlookClient.cs" />
     <Compile Include="PathTypeUtility.cs" />
+    <Compile Include="ProcessUtility.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
     <Compile Include="ScreenUtility.cs" />
     <Compile Include="SingleSelectCheckBoxGroup.cs" />

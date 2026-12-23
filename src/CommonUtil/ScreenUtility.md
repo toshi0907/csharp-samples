@@ -1,10 +1,10 @@
 # ScreenUtility
 
-画面（モニター）の情報を取得するメソッドと、マルチモニターでのウィンドウ配置を助けるメソッドを提供します。モニターの情報は [ScreenInfo](#screeninfo) で返します。
+画面（モニター）の情報を取得するメソッドと、マルチモニターでのウィンドウ配置を助けるメソッドを提供します。2 つの矩形の重なりも判定できます。モニターの情報は [ScreenInfo](#screeninfo) で返します。
 
 ソース: [ScreenUtility.cs](ScreenUtility.cs)（`ScreenInfo` クラスも同じファイルに含みます）
 
-バージョン: 2.0.0（変更点は末尾の「[更新履歴](#更新履歴)」を参照）
+バージョン: 2.1.0（変更点は末尾の「[更新履歴](#更新履歴)」を参照）
 
 ## 座標とモニターの一覧
 
@@ -45,6 +45,12 @@
 | `FitToArea(Rectangle bounds, Rectangle area)` | 範囲が領域（モニターの作業領域など）に収まるように、位置を移動し、はみ出す場合は大きさを縮めます。すでに収まっている場合はそのまま返します |
 | `CenterInArea(Size size, Rectangle area)` | 指定した大きさの範囲を、領域の中央に置いたときの位置と大きさを返します。領域より大きい場合は領域の大きさに縮めます |
 
+### 矩形の重なりの判定
+
+| メソッド | 説明 |
+| --- | --- |
+| `IsRectOverlap(int left1, int top1, int right1, int bottom1, int left2, int top2, int right2, int bottom2)` | 左端・上端・右端・下端で指定した 2 つの矩形が重なっている場合は true を返します。`IsOnScreen` と違い、辺や角が接しているだけの場合も true です。左右や上下が逆の矩形（`left1 > right1` など）は補正しないので、正しく判定できません |
+
 ## 派生クラス向けのメンバー
 
 すべて `protected static` です。
@@ -76,6 +82,11 @@ form.Bounds = ScreenUtility.FitToScreen(saved);
 // マウス カーソルのあるモニターの中央にフォームを置く
 ScreenInfo current = ScreenUtility.GetScreen(Cursor.Position);
 form.Bounds = ScreenUtility.CenterInArea(form.Size, current.WorkingArea);
+
+// 2 つの矩形（左・上・右・下）が重なっているかを判定する
+bool overlap = ScreenUtility.IsRectOverlap(0, 0, 100, 100, 50, 50, 150, 150);   // true
+bool touching = ScreenUtility.IsRectOverlap(0, 0, 100, 100, 100, 0, 200, 100);  // true（辺が接している）
+bool separate = ScreenUtility.IsRectOverlap(0, 0, 100, 100, 101, 0, 200, 100);  // false
 
 // テスト用のモニターの一覧で計算する
 var screens = new List<ScreenInfo>
@@ -189,5 +200,6 @@ public class MyScreenInfo : ScreenInfo
 
 | バージョン | 日付 | 変更点 |
 | --- | --- | --- |
+| 2.1.0 | 2026-12-23 | `IsRectOverlap(int left1, int top1, int right1, int bottom1, int left2, int top2, int right2, int bottom2)` を追加。 |
 | 2.0.0 | 2026-12-18 | 仕様変更: 名前空間を `CSharpSamples` から `CommonUtil` に変更（型名・メンバーは変更なし）。`using CSharpSamples;` や `CSharpSamples.ScreenUtility` のような完全修飾名で参照している箇所は、そのままではビルドエラーになるため `CommonUtil` に書き換える。 |
 | 1.0.0 | 2026-12-17 | 更新履歴の記録を開始（この時点の内容を 1.0.0 とする）。 |
