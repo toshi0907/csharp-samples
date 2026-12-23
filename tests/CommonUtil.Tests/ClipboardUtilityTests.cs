@@ -328,6 +328,9 @@ namespace CommonUtil.Tests
             Assert.AreEqual(3, DerivedClipboardUtility.CountAttempts(2, 5));
             Assert.AreEqual(1, DerivedClipboardUtility.CountAttempts(5, 0));
 
+            // データを読み取れない場合（CLIPBRD_E_BAD_DATA）は再試行しない
+            Assert.AreEqual(1, DerivedClipboardUtility.CountBadDataAttempts(5));
+
             DerivedClipboardUtility.SetHtml("<b>abc</b>");
             Assert.IsTrue(DerivedClipboardUtility.ContainsHtml());
         }
@@ -372,6 +375,21 @@ namespace CommonUtil.Tests
                     retryCount,
                     0);
                 Assert.AreEqual(failures <= retryCount, succeeded);
+                return attempts;
+            }
+
+            public static int CountBadDataAttempts(int retryCount)
+            {
+                int attempts = 0;
+                bool succeeded = TryExecute(
+                    () =>
+                    {
+                        attempts++;
+                        throw new ExternalException("読み取れない", unchecked((int)0x800401D3));
+                    },
+                    retryCount,
+                    0);
+                Assert.IsFalse(succeeded);
                 return attempts;
             }
 

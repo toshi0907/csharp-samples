@@ -29,8 +29,8 @@
 | `Get～`・`Set～`・`Clear` | `System.Runtime.InteropServices.ExternalException` を投げる |
 | `TryGet～`・`TrySet～`・`TryClear` | false を返す。`TryGet～` の `out` 引数はデータが無い場合と同じ値（空文字列、null、空の一覧）になる |
 
-- 他のプロセスが使用している場合のほか、コピー元のアプリケーションが応答しないなどでデータを読み取れない場合も、失敗として扱います。
-- `Try～` メソッドも、引数の誤り（null など）と STA でないスレッドからの設定は例外で知らせます。
+- 他のプロセスが使用している場合のほか、データが壊れている、コピー元のアプリケーションが応答しないなどでデータを読み取れない場合も、失敗として扱います。この場合は再試行しません（応答を待つため、失敗が分かるまで時間がかかることがあります）。
+- `Try～` メソッドも、引数の誤り（null、描画できない画像など）と STA でないスレッドからの設定は例外で知らせます。
 
 ## メソッド
 
@@ -76,7 +76,7 @@
 
 | メソッド | 説明 |
 | --- | --- |
-| `Execute(Action action, int retryCount, int retryInterval)` | 処理を実行し、`ExternalException`（派生型を含む）が発生した場合は再試行します。再試行しても失敗した場合は最後の例外を投げます。それ以外の例外は再試行せずにそのまま投げます |
+| `Execute(Action action, int retryCount, int retryInterval)` | 処理を実行し、`ExternalException`（派生型を含む）が発生した場合は再試行します（`ErrorCode` が `CLIPBRD_E_BAD_DATA`〔0x800401D3〕の場合を除く）。再試行しても失敗した場合は最後の例外を投げます。それ以外の例外は再試行せずにそのまま投げます |
 | `TryExecute(Action action, int retryCount, int retryInterval)` | `Execute` と同じですが、再試行しても失敗した場合は false を返します |
 | `ExecuteWithOpenClipboard(Action action)` | クリップボードを開いて処理を実行し、閉じます。再試行はしません。開けない場合は `ExternalException` |
 | `ContainsFormat(int format)` | 指定したクリップボード形式（`DataFormats.GetFormat(名前).Id` など）のデータがある場合は true |

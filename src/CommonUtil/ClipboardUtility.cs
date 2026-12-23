@@ -247,22 +247,7 @@ namespace CommonUtil
         public static void SetImage(Image image, int retryCount, int retryInterval)
         {
             ThrowIfNull(image, "image");
-
-            Bitmap copy = CreateOpaqueCopy(image);
-            var data = new DataObject();
-            data.SetImage(copy);
-            try
-            {
-                WriteDataObject(data, retryCount, retryInterval);
-            }
-            finally
-            {
-                // 登録だけ成功した場合はクリップボードが copy を参照したままなので、破棄しない
-                if (NativeMethods.OleIsCurrentClipboard(data) != 0)
-                {
-                    copy.Dispose();
-                }
-            }
+            WriteImage(CreateOpaqueCopy(image), retryCount, retryInterval);
         }
 
         /// <summary>
@@ -284,7 +269,11 @@ namespace CommonUtil
         /// <returns>クリップボードに設定できた場合は true。</returns>
         public static bool TrySetImage(Image image, int retryCount, int retryInterval)
         {
-            return TryExecute(() => SetImage(image, retryCount, retryInterval), 0, 0);
+            ThrowIfNull(image, "image");
+
+            // 元の画像の問題による例外まで false にしないよう、コピーは TryExecute の外で作る
+            Bitmap copy = CreateOpaqueCopy(image);
+            return TryExecute(() => WriteImage(copy, retryCount, retryInterval), 0, 0);
         }
 
         /// <summary>
@@ -428,7 +417,7 @@ namespace CommonUtil
         }
 
         /// <summary>
-        /// 処理を実行し、<see cref="ExternalException"/> が発生した場合は指定した回数まで再試行します。
+        /// 処理を実行し、クリップボードを使用できない場合は指定した回数まで再試行します。
         /// </summary>
         /// <param name="action">実行する処理。</param>
         /// <param name="retryCount">再試行する回数。</param>
@@ -447,9 +436,10 @@ namespace CommonUtil
                     action();
                     return;
                 }
-                catch (ExternalException)
+                catch (ExternalException ex)
                 {
-                    if (remaining == 0)
+                    // データを読み取れない場合はコピー元の応答待ちに時間がかかることがあり、やり直しても直らないため再試行しない
+                    if (remaining == 0 || ex.ErrorCode == ClipboardBadData)
                     {
                         throw;
                     }
@@ -580,6 +570,11 @@ namespace CommonUtil
                 for (uint i = 0; i < count; i++)
                 {
                     uint length = NativeMethods.DragQueryFile(handle, i, null, 0);
+                    if (length == 0)
+                    {
+                        throw CreateBadDataException();
+                    }
+
                     var buffer = new StringBuilder((int)length + 1);
                     NativeMethods.DragQueryFile(handle, i, buffer, (uint)buffer.Capacity);
                     paths.Add(buffer.ToString());
@@ -674,6 +669,27 @@ namespace CommonUtil
         }
 
         /// <summary>
+        /// ビットマップをクリップボードに設定し、クリップボードから参照されていなければ破棄します。
+        /// </summary>
+        private static void WriteImage(Bitmap bitmap, int retryCount, int retryInterval)
+        {
+            var data = new DataObject();
+            data.SetImage(bitmap);
+            try
+            {
+                WriteDataObject(data, retryCount, retryInterval);
+            }
+            finally
+            {
+                // 登録だけ成功した場合はクリップボードが bitmap を参照したままなので、破棄しない
+                if (NativeMethods.OleIsCurrentClipboard(data) != 0)
+                {
+                    bitmap.Dispose();
+                }
+            }
+        }
+
+        /// <summary>
         /// ビットマップのハンドルから、クリップボードを閉じた後も使える画像を作ります。
         /// </summary>
         private static Image CopyFromHbitmap(IntPtr handle)
@@ -681,6 +697,10 @@ namespace CommonUtil
             try
             {
                 return Image.FromHbitmap(handle);
+            }
+            catch (ExternalException)
+            {
+                throw CreateBadDataException();
             }
             catch (ArgumentException)
             {
