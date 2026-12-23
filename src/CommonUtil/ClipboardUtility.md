@@ -1,0 +1,159 @@
+# ClipboardUtility
+
+クリップボードのテキスト・画像・ファイルのドロップリスト（エクスプローラーでコピーしたファイルの一覧）の取得・設定・有無の確認と、クリップボードのクリアを行うメソッドを提供します。クリップボードが他のプロセスに使用されている場合は再試行し、それでも失敗したときに例外を投げるメソッドと、戻り値で知らせる `Try～` メソッドがあります。
+
+ソース: [ClipboardUtility.cs](ClipboardUtility.cs)
+
+バージョン: 1.0.0（変更点は末尾の「[更新履歴](#更新履歴)」を参照）
+
+## 前提と注意点
+
+- 設定するメソッド（`Set～`・`TrySet～`）は STA スレッドから呼び出す必要があります（Windows フォームの UI スレッドは STA です。コンソール アプリでは `Main` に `[STAThread]` を付けます）。STA でないスレッドから呼び出すと、`Try～` を含めて `ThreadStateException` を投げます。取得・有無の確認・クリアはどのスレッドからでも呼び出せます。
+- 再試行の間は呼び出し元のスレッドが止まります。既定値では、使用中のままの場合に失敗が分かるまで約 1 秒かかります。
+- 設定すると、クリップボードにあった他の形式のデータは無くなります（テキストと画像を同時に設定することはできません）。設定した内容は、アプリケーションの終了後も残ります。
+- 設定に失敗した場合、クリップボードの内容は元のままとは限りません（設定しようとしたデータが入っていることもあります）。
+
+## 再試行と失敗したときの動作
+
+失敗した場合は、`retryInterval` ミリ秒待ってから、最大 `retryCount` 回まで再試行します（最初の 1 回を含めると最大 `retryCount + 1` 回）。設定は「クリップボードへの登録」と「終了後も残すためのコピー」の 2 段階で行い、それぞれで最大 `retryCount` 回まで再試行します。
+
+| 定数 | 値 | 説明 |
+| --- | --- | --- |
+| `DefaultRetryCount` | 10 | 再試行する回数の既定値 |
+| `DefaultRetryInterval` | 100 | 再試行する間隔（ミリ秒）の既定値 |
+
+取得・設定・クリアの各メソッドには、末尾に `int retryCount, int retryInterval` を付けて回数と間隔を指定できるオーバーロードがあります（例: `GetText(3, 50)`、`TrySetText("abc", 3, 50)`）。どちらも 0 以上で、負の値の場合は `ArgumentOutOfRangeException` です。`retryCount` が 0 の場合は再試行しません。
+
+| メソッド | 再試行しても失敗した場合 |
+| --- | --- |
+| `Get～`・`Set～`・`Clear` | `System.Runtime.InteropServices.ExternalException` を投げる |
+| `TryGet～`・`TrySet～`・`TryClear` | false を返す。`TryGet～` の `out` 引数はデータが無い場合と同じ値（空文字列、null、空の一覧）になる |
+
+- 他のプロセスが使用している場合のほか、データが壊れている、コピー元のアプリケーションが応答しないなどでデータを読み取れない場合も、失敗として扱います。この場合は再試行しません（応答を待つため、失敗が分かるまで時間がかかることがあります）。
+- `Try～` メソッドも、引数の誤り（null、描画できない画像など）と STA でないスレッドからの設定は例外で知らせます。
+
+## メソッド
+
+すべて `public static` です。再試行の回数と間隔を指定するオーバーロードは省略しています。
+
+### 有無の確認
+
+| メソッド | 説明 |
+| --- | --- |
+| `ContainsText()` | テキストがある場合は true |
+| `ContainsImage()` | 画像（ビットマップ）がある場合は true |
+| `ContainsFileDropList()` | ファイルのドロップリストがある場合は true |
+
+クリップボードを開かずに確認するので、他のプロセスが使用していても失敗しません。そのため再試行の指定や `Try～` メソッドはありません。
+
+### 取得
+
+| メソッド | 説明 |
+| --- | --- |
+| `GetText()` / `TryGetText(out string text)` | テキストを取得します。テキストが無い場合は空文字列 |
+| `GetImage()` / `TryGetImage(out Image image)` | 画像を取得します。画像が無い場合は null。取得した画像は呼び出し元で `Dispose` します |
+| `GetFileDropList()` / `TryGetFileDropList(out IList<string> paths)` | ファイルやフォルダのパスの一覧を取得します。無い場合は空の一覧 |
+
+**`TryGet～` の戻り値は、クリップボードを読み取れたかどうかです**。目的の形式のデータが無い場合も、読み取れていれば true を返します（`TryGetImage` は true でも `image` が null のことがあります）。使用中で読み取れなかった場合と、データが無い場合を区別できるようにするためです。
+
+### 設定
+
+| メソッド | 説明 |
+| --- | --- |
+| `SetText(string text)` / `TrySetText(string text)` | テキストを設定します。null の場合は `ArgumentNullException`、空文字列の場合は `ArgumentException`（空にするときは `Clear()` を使います） |
+| `SetImage(Image image)` / `TrySetImage(Image image)` | 画像を設定します。null の場合は `ArgumentNullException`。コピーをビットマップとして設定するので、透過部分は白になり（標準の `Clipboard.SetImage` では薄い灰色）、メタファイルはビットマップに変換されます。設定した後は `image` を破棄してかまいません |
+| `SetFileDropList(IEnumerable<string> paths)` / `TrySetFileDropList(IEnumerable<string> paths)` | ファイルやフォルダのパスの一覧を設定します（エクスプローラーに貼り付けるとコピーになります）。相対パスは絶対パスに変換します。存在するかどうかは確認しません。`paths` または要素が null の場合は `ArgumentNullException`、一覧や要素が空の場合は `ArgumentException`、パスとして正しくない要素がある場合は `Path.GetFullPath` の例外（`ArgumentException`、`NotSupportedException`、`PathTooLongException` など） |
+
+### クリア
+
+| メソッド | 説明 |
+| --- | --- |
+| `Clear()` / `TryClear()` | クリップボードを空にします。このクラスで扱わない形式のデータも消えます |
+
+## 派生クラス向けのメンバー
+
+すべて `protected static` です。
+
+| メソッド | 説明 |
+| --- | --- |
+| `Execute(Action action, int retryCount, int retryInterval)` | 処理を実行し、`ExternalException`（派生型を含む）が発生した場合は再試行します（`ErrorCode` が `CLIPBRD_E_BAD_DATA`〔0x800401D3〕の場合を除く）。再試行しても失敗した場合は最後の例外を投げます。それ以外の例外は再試行せずにそのまま投げます |
+| `TryExecute(Action action, int retryCount, int retryInterval)` | `Execute` と同じですが、再試行しても失敗した場合は false を返します |
+| `ExecuteWithOpenClipboard(Action action)` | クリップボードを開いて処理を実行し、閉じます。再試行はしません。開けない場合は `ExternalException` |
+| `ContainsFormat(int format)` | 指定したクリップボード形式（`DataFormats.GetFormat(名前).Id` など）のデータがある場合は true |
+| `GetClipboardHandle(int format)` | データのハンドルを返します。`ExecuteWithOpenClipboard` の処理の中で使います。データが無い場合は `IntPtr.Zero`、読み取れない場合は `ExternalException`。ハンドルはクリップボードのものなので解放しません |
+| `ReadText()` / `ReadImage()` / `ReadFileDropList()` | 再試行せずに 1 回だけ読み取ります。失敗した場合は `ExternalException` |
+| `WriteDataObject(IDataObject data, int retryCount, int retryInterval)` | 再試行しながらデータを設定します。再試行しても失敗した場合は `ExternalException`、`data` が null の場合は `ArgumentNullException`。STA スレッドから呼び出します |
+| `EmptyClipboard()` | 再試行せずに 1 回だけ空にします。失敗した場合は `ExternalException` |
+
+## 使用例
+
+```csharp
+// テキスト
+ClipboardUtility.SetText("コピーする文字列");
+if (ClipboardUtility.ContainsText())
+{
+    Console.WriteLine(ClipboardUtility.GetText());
+}
+
+// 使用中の場合に例外ではなく戻り値で受け取る
+if (!ClipboardUtility.TrySetText("コピーする文字列"))
+{
+    MessageBox.Show("クリップボードが使用中です。もう一度実行してください。");
+}
+
+// 再試行の回数と間隔（ミリ秒）を変える
+string text;
+if (ClipboardUtility.TryGetText(out text, 3, 50))
+{
+    Console.WriteLine(text.Length == 0 ? "テキストはありません。" : text);
+}
+
+// 画像（画像が無い場合は null。using は null でもかまわない）
+using (Image image = ClipboardUtility.GetImage())
+{
+    if (image != null)
+    {
+        image.Save(@"C:\temp\clipboard.png", ImageFormat.Png);
+    }
+}
+
+// ファイルのドロップリスト（エクスプローラーに貼り付けられる）
+ClipboardUtility.SetFileDropList(new[] { @"C:\temp\a.txt", @"C:\temp\b.txt" });
+foreach (string path in ClipboardUtility.GetFileDropList())
+{
+    Console.WriteLine(path);
+}
+
+// 空にする
+ClipboardUtility.Clear();
+```
+
+## 継承して使う
+
+インスタンスは作れませんが、継承してメソッドを追加できます。
+
+```csharp
+public class MyClipboardUtility : ClipboardUtility
+{
+    protected MyClipboardUtility()
+    {
+    }
+
+    // テキストと画像を同時に設定する
+    public static void SetTextAndImage(string text, Image image)
+    {
+        var data = new DataObject();
+        data.SetText(text);
+        data.SetImage(image);
+        WriteDataObject(data, DefaultRetryCount, DefaultRetryInterval);
+    }
+}
+```
+
+## 更新履歴
+
+新しいバージョンを上に書きます。バージョンの付け方は README の「バージョン管理と更新履歴」を参照してください。
+
+| バージョン | 日付 | 変更点 |
+| --- | --- | --- |
+| 1.0.0 | 2026-12-23 | 新規作成。 |

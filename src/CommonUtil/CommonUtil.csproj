@@ -38,6 +38,7 @@
     <Reference Include="System.Windows.Forms" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="ClipboardUtility.cs" />
     <Compile Include="ConsoleUtility.cs" />
     <Compile Include="CsvUtility.cs" />
     <Compile Include="DateTimeUtility.cs" />
