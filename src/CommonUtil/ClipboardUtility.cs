@@ -1,13 +1,14 @@
-﻿// バージョン: 1.0.0（変更点は ClipboardUtility.md の「更新履歴」を参照）
+﻿// バージョン: 2.0.0（変更点は ClipboardUtility.md の「更新履歴」を参照）
 
 using System;
 using System.Collections.Generic;
 using System.Collections.Specialized;
+using System.Diagnostics;
 using System.Drawing;
 using System.Drawing.Imaging;
 using System.IO;
+using System.Runtime.ExceptionServices;
 using System.Runtime.InteropServices;
-using System.Text;
 using System.Threading;
 using System.Windows.Forms;
 
@@ -29,39 +30,19 @@ namespace CommonUtil
         public const int DefaultRetryInterval = 100;
 
         /// <summary>
-        /// ビットマップのクリップボード形式です。
-        /// </summary>
-        private const int CfBitmap = 2;
-
-        /// <summary>
-        /// Unicode テキストのクリップボード形式です。
-        /// </summary>
-        private const int CfUnicodeText = 13;
-
-        /// <summary>
-        /// ファイルのドロップリストのクリップボード形式です。
-        /// </summary>
-        private const int CfHDrop = 15;
-
-        /// <summary>
-        /// クリップボードを開けないことを表す HRESULT（CLIPBRD_E_CANT_OPEN）です。
-        /// </summary>
-        private const int ClipboardCannotOpen = unchecked((int)0x800401D0);
-
-        /// <summary>
-        /// クリップボードを空にできないことを表す HRESULT（CLIPBRD_E_CANT_EMPTY）です。
-        /// </summary>
-        private const int ClipboardCannotEmpty = unchecked((int)0x800401D1);
-
-        /// <summary>
         /// クリップボードのデータが正しくないことを表す HRESULT（CLIPBRD_E_BAD_DATA）です。
         /// </summary>
         private const int ClipboardBadData = unchecked((int)0x800401D3);
 
         /// <summary>
-        /// メッセージ専用ウィンドウの親に指定する値（HWND_MESSAGE）です。
+        /// 共有の STA スレッドで実行する処理です。
         /// </summary>
-        private static readonly IntPtr HwndMessage = new IntPtr(-3);
+        private static readonly Queue<Action> StaActions = new Queue<Action>();
+
+        /// <summary>
+        /// 共有の STA スレッドです。
+        /// </summary>
+        private static Thread staThread;
 
         /// <summary>
         /// 派生クラスから呼び出される初期化処理です。
@@ -76,7 +57,7 @@ namespace CommonUtil
         /// <returns>テキストがある場合は true。</returns>
         public static bool ContainsText()
         {
-            return ContainsFormat(CfUnicodeText);
+            return ContainsFormat(DataFormats.UnicodeText);
         }
 
         /// <summary>
@@ -97,7 +78,7 @@ namespace CommonUtil
         public static string GetText(int retryCount, int retryInterval)
         {
             string result = string.Empty;
-            Execute(() => { result = ReadText(); }, retryCount, retryInterval);
+            ExecuteRead(() => { result = ReadText(); }, retryCount, retryInterval);
             return result;
         }
 
@@ -122,7 +103,7 @@ namespace CommonUtil
         {
             // out 引数はラムダ式の中で使えないため、ローカル変数で受け取る
             string result = string.Empty;
-            bool succeeded = TryExecute(() => { result = ReadText(); }, retryCount, retryInterval);
+            bool succeeded = TryExecute(() => ExecuteRead(() => { result = ReadText(); }, retryCount, retryInterval), 0, 0);
             text = result;
             return succeeded;
         }
@@ -178,7 +159,7 @@ namespace CommonUtil
         /// <returns>画像がある場合は true。</returns>
         public static bool ContainsImage()
         {
-            return ContainsFormat(CfBitmap);
+            return ContainsFormat(DataFormats.Bitmap);
         }
 
         /// <summary>
@@ -199,7 +180,7 @@ namespace CommonUtil
         public static Image GetImage(int retryCount, int retryInterval)
         {
             Image result = null;
-            Execute(() => { result = ReadImage(); }, retryCount, retryInterval);
+            ExecuteRead(() => { result = ReadImage(); }, retryCount, retryInterval);
             return result;
         }
 
@@ -224,7 +205,7 @@ namespace CommonUtil
         {
             // out 引数はラムダ式の中で使えないため、ローカル変数で受け取る
             Image result = null;
-            bool succeeded = TryExecute(() => { result = ReadImage(); }, retryCount, retryInterval);
+            bool succeeded = TryExecute(() => ExecuteRead(() => { result = ReadImage(); }, retryCount, retryInterval), 0, 0);
             image = result;
             return succeeded;
         }
@@ -247,6 +228,7 @@ namespace CommonUtil
         public static void SetImage(Image image, int retryCount, int retryInterval)
         {
             ThrowIfNull(image, "image");
+            ThrowIfInvalidRetry(retryCount, retryInterval);
             WriteImage(CreateOpaqueCopy(image), retryCount, retryInterval);
         }
 
@@ -270,6 +252,7 @@ namespace CommonUtil
         public static bool TrySetImage(Image image, int retryCount, int retryInterval)
         {
             ThrowIfNull(image, "image");
+            ThrowIfInvalidRetry(retryCount, retryInterval);
 
             // 元の画像の問題による例外まで false にしないよう、コピーは TryExecute の外で作る
             Bitmap copy = CreateOpaqueCopy(image);
@@ -282,7 +265,7 @@ namespace CommonUtil
         /// <returns>ファイルのドロップリストがある場合は true。</returns>
         public static bool ContainsFileDropList()
         {
-            return ContainsFormat(CfHDrop);
+            return ContainsFormat(DataFormats.FileDrop);
         }
 
         /// <summary>
@@ -303,7 +286,7 @@ namespace CommonUtil
         public static IList<string> GetFileDropList(int retryCount, int retryInterval)
         {
             IList<string> result = new List<string>();
-            Execute(() => { result = ReadFileDropList(); }, retryCount, retryInterval);
+            ExecuteRead(() => { result = ReadFileDropList(); }, retryCount, retryInterval);
             return result;
         }
 
@@ -328,7 +311,7 @@ namespace CommonUtil
         {
             // out 引数はラムダ式の中で使えないため、ローカル変数で受け取る
             IList<string> result = new List<string>();
-            bool succeeded = TryExecute(() => { result = ReadFileDropList(); }, retryCount, retryInterval);
+            bool succeeded = TryExecute(() => ExecuteRead(() => { result = ReadFileDropList(); }, retryCount, retryInterval), 0, 0);
             paths = result;
             return succeeded;
         }
@@ -393,7 +376,10 @@ namespace CommonUtil
         /// <param name="retryInterval">再試行する間隔（ミリ秒）。</param>
         public static void Clear(int retryCount, int retryInterval)
         {
-            Execute(EmptyClipboard, retryCount, retryInterval);
+            ThrowIfInvalidRetry(retryCount, retryInterval);
+
+            // 空にした後の確定だけに失敗した場合に、他でコピーされた内容を消さないよう、Execute ではなく標準の再試行を使う
+            RunInSta(() => WriteDataObject(new DataObject(), retryCount, retryInterval));
         }
 
         /// <summary>
@@ -413,7 +399,7 @@ namespace CommonUtil
         /// <returns>クリアできた場合は true。</returns>
         public static bool TryClear(int retryCount, int retryInterval)
         {
-            return TryExecute(EmptyClipboard, retryCount, retryInterval);
+            return TryExecute(() => Clear(retryCount, retryInterval), 0, 0);
         }
 
         /// <summary>
@@ -425,8 +411,7 @@ namespace CommonUtil
         protected static void Execute(Action action, int retryCount, int retryInterval)
         {
             ThrowIfNull(action, "action");
-            ThrowIfOutOfRange(retryCount, 0, int.MaxValue, "retryCount");
-            ThrowIfOutOfRange(retryInterval, 0, int.MaxValue, "retryInterval");
+            ThrowIfInvalidRetry(retryCount, retryInterval);
 
             int remaining = retryCount;
             while (true)
@@ -471,122 +456,240 @@ namespace CommonUtil
         }
 
         /// <summary>
-        /// クリップボードを開いた状態で処理を 1 回実行します。
+        /// クリップボードを読み取る処理を実行し、失敗した場合は指定した回数と間隔に相当する時間まで再試行します。
         /// </summary>
         /// <param name="action">実行する処理。</param>
-        protected static void ExecuteWithOpenClipboard(Action action)
+        /// <param name="retryCount">再試行する回数。</param>
+        /// <param name="retryInterval">再試行する間隔（ミリ秒）。</param>
+        protected static void ExecuteRead(Action action, int retryCount, int retryInterval)
         {
             ThrowIfNull(action, "action");
+            ThrowIfInvalidRetry(retryCount, retryInterval);
 
-            // ウィンドウを指定せずに開くと、同じように開いた他の処理との競合を検出できないことがあるため、専用のウィンドウで開く。
-            // NativeWindow を使うと、後から Application.SetCompatibleTextRenderingDefault を呼べなくなるため、API で作る
-            IntPtr window = NativeMethods.CreateWindowEx(0, "Static", null, 0, 0, 0, 0, 0, HwndMessage, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero);
-            if (window == IntPtr.Zero)
+            // 標準の Clipboard.GetDataObject は内部でも約 1 秒再試行するため、回数だけでなく経過時間でも打ち切る
+            long limit = (long)retryCount * retryInterval;
+            int remaining = retryCount;
+            Stopwatch stopwatch = Stopwatch.StartNew();
+            while (true)
             {
-                throw new ExternalException("クリップボードを開くためのウィンドウを作れませんでした。", ClipboardCannotOpen);
-            }
-
-            try
-            {
-                if (!NativeMethods.OpenClipboard(window))
+                try
                 {
-                    throw new ExternalException("クリップボードを開けませんでした。他のプロセスが使用している可能性があります。", ClipboardCannotOpen);
+                    action();
+                    return;
+                }
+                catch (ExternalException)
+                {
+                    if (remaining == 0 || stopwatch.ElapsedMilliseconds + retryInterval > limit)
+                    {
+                        throw;
+                    }
                 }
 
+                remaining--;
+                Thread.Sleep(retryInterval);
+            }
+        }
+
+        /// <summary>
+        /// 処理を STA スレッドで実行します（現在のスレッドが STA でない場合は共有の STA スレッドを使います）。
+        /// </summary>
+        /// <param name="action">実行する処理。</param>
+        protected static void RunInSta(Action action)
+        {
+            ThrowIfNull(action, "action");
+            if (Thread.CurrentThread.GetApartmentState() == ApartmentState.STA)
+            {
+                action();
+                return;
+            }
+
+            // 待機中にスレッドが中止されても STA スレッドが使うため、completed は破棄しない
+            ExceptionDispatchInfo error = null;
+            var completed = new ManualResetEventSlim(false);
+            EnqueueStaAction(() =>
+            {
                 try
                 {
                     action();
                 }
+                catch (Exception ex)
+                {
+                    error = ExceptionDispatchInfo.Capture(ex);
+                }
                 finally
                 {
-                    NativeMethods.CloseClipboard();
+                    completed.Set();
+                }
+            });
+            WaitUninterruptibly(completed);
+
+            if (error != null)
+            {
+                error.Throw();
+            }
+        }
+
+        /// <summary>
+        /// 共有の STA スレッドで実行する処理を登録します。
+        /// </summary>
+        private static void EnqueueStaAction(Action action)
+        {
+            lock (StaActions)
+            {
+                if (staThread == null)
+                {
+                    // 呼び出しごとに作ると、Windows フォームがスレッドごとに持つ情報を解放するときに ApplicationExit イベントが発生するため、1 つを使い続ける
+                    var thread = new Thread(RunStaActions);
+                    thread.Name = "ClipboardUtility";
+                    thread.IsBackground = true;
+                    thread.SetApartmentState(ApartmentState.STA);
+
+                    // 最初の呼び出し元の実行コンテキスト（偽装など）を引き継がない
+                    if (ExecutionContext.IsFlowSuppressed())
+                    {
+                        thread.Start();
+                    }
+                    else
+                    {
+                        using (ExecutionContext.SuppressFlow())
+                        {
+                            thread.Start();
+                        }
+                    }
+
+                    staThread = thread;
+                }
+
+                StaActions.Enqueue(action);
+                Monitor.Pulse(StaActions);
+            }
+        }
+
+        /// <summary>
+        /// 登録された処理を順に実行します。
+        /// </summary>
+        private static void RunStaActions()
+        {
+            while (true)
+            {
+                DequeueStaAction()();
+            }
+        }
+
+        /// <summary>
+        /// 登録された処理を取り出し、無い場合は登録されるまで待ちます。
+        /// </summary>
+        private static Action DequeueStaAction()
+        {
+            lock (StaActions)
+            {
+                while (StaActions.Count == 0)
+                {
+                    Monitor.Wait(StaActions);
+                }
+
+                return StaActions.Dequeue();
+            }
+        }
+
+        /// <summary>
+        /// 割り込まれても完了まで待ち、割り込みは待機の後に改めて通知します。
+        /// </summary>
+        private static void WaitUninterruptibly(ManualResetEventSlim completed)
+        {
+            bool interrupted = false;
+            while (true)
+            {
+                try
+                {
+                    completed.Wait();
+                    break;
+                }
+                catch (ThreadInterruptedException)
+                {
+                    // 途中で戻ると、呼び出し元が失敗と判断した後に処理が実行されることがある
+                    interrupted = true;
                 }
             }
-            finally
+
+            if (interrupted)
             {
-                NativeMethods.DestroyWindow(window);
+                Thread.CurrentThread.Interrupt();
             }
         }
 
         /// <summary>
         /// クリップボードに指定した形式のデータがあるかどうかを返します。
         /// </summary>
-        /// <param name="format">クリップボード形式の番号。</param>
+        /// <param name="format">クリップボード形式の名前。</param>
         /// <returns>データがある場合は true。</returns>
-        protected static bool ContainsFormat(int format)
+        protected static bool ContainsFormat(string format)
         {
-            return NativeMethods.IsClipboardFormatAvailable((uint)format);
-        }
-
-        /// <summary>
-        /// クリップボードのテキストを 1 回だけ読み取ります。
-        /// </summary>
-        /// <returns>テキスト。無い場合は空文字列。</returns>
-        protected static string ReadText()
-        {
-            string text = string.Empty;
-            ExecuteWithOpenClipboard(() =>
+            ThrowIfNullOrEmpty(format, "format");
+            bool result = false;
+            RunInSta(() =>
             {
-                IntPtr handle = GetClipboardHandle(CfUnicodeText);
-                if (handle != IntPtr.Zero)
-                {
-                    text = ReadUnicodeString(handle);
-                }
+                IDataObject data = Clipboard.GetDataObject();
+                result = data != null && data.GetDataPresent(format, false);
             });
 
-            return text;
+            return result;
         }
 
         /// <summary>
-        /// クリップボードの画像を 1 回だけ読み取ります。
+        /// クリップボードから指定した形式のデータを読み取ります。
         /// </summary>
-        /// <returns>画像。無い場合は null。</returns>
-        protected static Image ReadImage()
+        /// <typeparam name="T">データの型。</typeparam>
+        /// <param name="format">クリップボード形式の名前。</param>
+        /// <returns>データ。無い場合は null。</returns>
+        protected static T ReadData<T>(string format) where T : class
         {
-            Image image = null;
-            ExecuteWithOpenClipboard(() =>
+            ThrowIfNullOrEmpty(format, "format");
+            T result = null;
+            RunInSta(() =>
             {
-                IntPtr handle = GetClipboardHandle(CfBitmap);
-                if (handle != IntPtr.Zero)
-                {
-                    image = CopyFromHbitmap(handle);
-                }
-            });
-
-            return image;
-        }
-
-        /// <summary>
-        /// クリップボードのファイルのドロップリストを 1 回だけ読み取ります。
-        /// </summary>
-        /// <returns>パスの一覧。無い場合は空の一覧。</returns>
-        protected static IList<string> ReadFileDropList()
-        {
-            var paths = new List<string>();
-            ExecuteWithOpenClipboard(() =>
-            {
-                IntPtr handle = GetClipboardHandle(CfHDrop);
-                if (handle == IntPtr.Zero)
+                IDataObject data = Clipboard.GetDataObject();
+                if (data == null || !data.GetDataPresent(format, false))
                 {
                     return;
                 }
 
-                uint count = NativeMethods.DragQueryFile(handle, uint.MaxValue, null, 0);
-                for (uint i = 0; i < count; i++)
+                // 標準のクラスは読み取りの失敗を null で返すため、データが無い場合と区別できるように例外にする
+                result = data.GetData(format, false) as T;
+                if (result == null)
                 {
-                    uint length = NativeMethods.DragQueryFile(handle, i, null, 0);
-                    if (length == 0)
-                    {
-                        throw CreateBadDataException();
-                    }
-
-                    var buffer = new StringBuilder((int)length + 1);
-                    NativeMethods.DragQueryFile(handle, i, buffer, (uint)buffer.Capacity);
-                    paths.Add(buffer.ToString());
+                    throw new ExternalException("クリップボードのデータを読み取れませんでした。", ClipboardBadData);
                 }
             });
 
-            return paths;
+            return result;
+        }
+
+        /// <summary>
+        /// クリップボードのテキストを読み取ります。
+        /// </summary>
+        /// <returns>テキスト。無い場合は空文字列。</returns>
+        protected static string ReadText()
+        {
+            return ReadData<string>(DataFormats.UnicodeText) ?? string.Empty;
+        }
+
+        /// <summary>
+        /// クリップボードの画像を読み取ります。
+        /// </summary>
+        /// <returns>画像。無い場合は null。</returns>
+        protected static Image ReadImage()
+        {
+            return ReadData<Image>(DataFormats.Bitmap);
+        }
+
+        /// <summary>
+        /// クリップボードのファイルのドロップリストを読み取ります。
+        /// </summary>
+        /// <returns>パスの一覧。無い場合は空の一覧。</returns>
+        protected static IList<string> ReadFileDropList()
+        {
+            return new List<string>(ReadData<string[]>(DataFormats.FileDrop) ?? new string[0]);
         }
 
         /// <summary>
@@ -598,91 +701,14 @@ namespace CommonUtil
         protected static void WriteDataObject(IDataObject data, int retryCount, int retryInterval)
         {
             ThrowIfNull(data, "data");
-            ThrowIfOutOfRange(retryCount, 0, int.MaxValue, "retryCount");
-            ThrowIfOutOfRange(retryInterval, 0, int.MaxValue, "retryInterval");
+            ThrowIfInvalidRetry(retryCount, retryInterval);
 
             // Execute で再試行すると、コピーだけに失敗した場合も設定からやり直して変更の通知を繰り返すため、標準の再試行を使う
             Clipboard.SetDataObject(data, true, retryCount, retryInterval);
         }
 
         /// <summary>
-        /// クリップボードを 1 回だけ空にします。
-        /// </summary>
-        protected static void EmptyClipboard()
-        {
-            ExecuteWithOpenClipboard(() =>
-            {
-                if (!NativeMethods.EmptyClipboard())
-                {
-                    throw new ExternalException("クリップボードを空にできませんでした。", ClipboardCannotEmpty);
-                }
-            });
-        }
-
-        /// <summary>
-        /// 開いているクリップボードから、指定した形式のデータのハンドルを取得します。
-        /// </summary>
-        /// <param name="format">クリップボード形式の番号。</param>
-        /// <returns>データのハンドル。データが無い場合は IntPtr.Zero。</returns>
-        protected static IntPtr GetClipboardHandle(int format)
-        {
-            if (!ContainsFormat(format))
-            {
-                return IntPtr.Zero;
-            }
-
-            IntPtr handle = NativeMethods.GetClipboardData((uint)format);
-            if (handle == IntPtr.Zero)
-            {
-                throw CreateBadDataException();
-            }
-
-            return handle;
-        }
-
-        /// <summary>
-        /// グローバル メモリにある Unicode 文字列を読み取ります。
-        /// </summary>
-        private static string ReadUnicodeString(IntPtr handle)
-        {
-            IntPtr pointer = NativeMethods.GlobalLock(handle);
-            if (pointer == IntPtr.Zero)
-            {
-                throw CreateBadDataException();
-            }
-
-            try
-            {
-                // 終端の null 文字が無いデータでも範囲外を読まないよう、メモリの大きさまでを調べる
-                int max = (int)Math.Min(NativeMethods.GlobalSize(handle).ToUInt64() / 2, int.MaxValue / 2);
-                int length = 0;
-                while (length < max && Marshal.ReadInt16(pointer, length * 2) != 0)
-                {
-                    length++;
-                }
-
-                return Marshal.PtrToStringUni(pointer, length);
-            }
-            catch (OutOfMemoryException)
-            {
-                throw CreateBadDataException();
-            }
-            finally
-            {
-                NativeMethods.GlobalUnlock(handle);
-            }
-        }
-
-        /// <summary>
-        /// クリップボードのデータを読み取れないことを表す例外を作ります。
-        /// </summary>
-        private static ExternalException CreateBadDataException()
-        {
-            return new ExternalException("クリップボードのデータを読み取れませんでした。", ClipboardBadData);
-        }
-
-        /// <summary>
-        /// ビットマップをクリップボードに設定し、クリップボードから参照されていなければ破棄します。
+        /// ビットマップをクリップボードに設定し、成功した場合は破棄します。
         /// </summary>
         private static void WriteImage(Bitmap bitmap, int retryCount, int retryInterval)
         {
@@ -692,38 +718,15 @@ namespace CommonUtil
             {
                 WriteDataObject(data, retryCount, retryInterval);
             }
-            finally
+            catch (ThreadStateException)
             {
-                // 登録だけ成功した場合はクリップボードが bitmap を参照したままなので、破棄しない
-                if (NativeMethods.OleIsCurrentClipboard(data) != 0)
-                {
-                    bitmap.Dispose();
-                }
+                // STA でないため登録されていない
+                bitmap.Dispose();
+                throw;
             }
-        }
 
-        /// <summary>
-        /// ビットマップのハンドルから、クリップボードを閉じた後も使える画像を作ります。
-        /// </summary>
-        private static Image CopyFromHbitmap(IntPtr handle)
-        {
-            try
-            {
-                return Image.FromHbitmap(handle);
-            }
-            catch (ExternalException)
-            {
-                throw CreateBadDataException();
-            }
-            catch (ArgumentException)
-            {
-                // GDI+ は、扱えないビットマップやメモリ不足を ExternalException 以外の例外で知らせることがある
-                throw CreateBadDataException();
-            }
-            catch (OutOfMemoryException)
-            {
-                throw CreateBadDataException();
-            }
+            // その他の理由で失敗した場合は、登録だけ成功してクリップボードが参照していることがあるため、破棄しない
+            bitmap.Dispose();
         }
 
         /// <summary>
@@ -772,6 +775,15 @@ namespace CommonUtil
         }
 
         /// <summary>
+        /// 再試行の回数か間隔が負の値の場合に例外を投げます。
+        /// </summary>
+        private static void ThrowIfInvalidRetry(int retryCount, int retryInterval)
+        {
+            ThrowIfOutOfRange(retryCount, 0, int.MaxValue, "retryCount");
+            ThrowIfOutOfRange(retryInterval, 0, int.MaxValue, "retryInterval");
+        }
+
+        /// <summary>
         /// 値が null の場合に <see cref="ArgumentNullException"/> を投げます。
         /// </summary>
         private static void ThrowIfNull(object value, string paramName)
@@ -806,66 +818,6 @@ namespace CommonUtil
                     value,
                     string.Format("{0} 以上 {1} 以下の値を指定してください。", min, max));
             }
-        }
-
-        /// <summary>
-        /// Windows の関数の宣言です。
-        /// </summary>
-        private class NativeMethods
-        {
-            [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
-            public static extern IntPtr CreateWindowEx(
-                int dwExStyle,
-                string lpClassName,
-                string lpWindowName,
-                int dwStyle,
-                int x,
-                int y,
-                int nWidth,
-                int nHeight,
-                IntPtr hWndParent,
-                IntPtr hMenu,
-                IntPtr hInstance,
-                IntPtr lpParam);
-
-            [DllImport("user32.dll", SetLastError = true)]
-            [return: MarshalAs(UnmanagedType.Bool)]
-            public static extern bool DestroyWindow(IntPtr hWnd);
-
-            [DllImport("user32.dll", SetLastError = true)]
-            [return: MarshalAs(UnmanagedType.Bool)]
-            public static extern bool OpenClipboard(IntPtr hWndNewOwner);
-
-            [DllImport("user32.dll", SetLastError = true)]
-            [return: MarshalAs(UnmanagedType.Bool)]
-            public static extern bool CloseClipboard();
-
-            [DllImport("user32.dll", SetLastError = true)]
-            [return: MarshalAs(UnmanagedType.Bool)]
-            public static extern bool EmptyClipboard();
-
-            [DllImport("user32.dll", SetLastError = true)]
-            [return: MarshalAs(UnmanagedType.Bool)]
-            public static extern bool IsClipboardFormatAvailable(uint format);
-
-            [DllImport("user32.dll", SetLastError = true)]
-            public static extern IntPtr GetClipboardData(uint uFormat);
-
-            [DllImport("ole32.dll")]
-            public static extern int OleIsCurrentClipboard(System.Runtime.InteropServices.ComTypes.IDataObject pDataObj);
-
-            [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
-            public static extern uint DragQueryFile(IntPtr hDrop, uint iFile, StringBuilder lpszFile, uint cch);
-
-            [DllImport("kernel32.dll", SetLastError = true)]
-            public static extern IntPtr GlobalLock(IntPtr hMem);
-
-            [DllImport("kernel32.dll", SetLastError = true)]
-            [return: MarshalAs(UnmanagedType.Bool)]
-            public static extern bool GlobalUnlock(IntPtr hMem);
-
-            [DllImport("kernel32.dll", SetLastError = true)]
-            public static extern UIntPtr GlobalSize(IntPtr hMem);
         }
     }
 }

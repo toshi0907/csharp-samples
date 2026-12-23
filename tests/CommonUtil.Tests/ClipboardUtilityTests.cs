@@ -52,6 +52,34 @@ namespace CommonUtil.Tests
         }
 
         [Test]
+        public void Get_ReadsFormatsConvertedByWindows()
+        {
+            // ANSI テキストだけ、DIB だけのデータも、Windows が変換した形式で読み取れる
+            var text = new DataObject();
+            text.SetData(DataFormats.Text, false, "abc");
+            Clipboard.SetDataObject(text, true);
+            Assert.IsTrue(ClipboardUtility.ContainsText());
+            Assert.AreEqual("abc", ClipboardUtility.GetText());
+
+            // 1×1 ピクセル、24 ビットの赤（BITMAPINFOHEADER と画素）
+            var dib = new byte[44];
+            dib[0] = 40;
+            dib[4] = 1;
+            dib[8] = 1;
+            dib[12] = 1;
+            dib[14] = 24;
+            dib[42] = 255;
+            var image = new DataObject();
+            image.SetData(DataFormats.Dib, false, new MemoryStream(dib));
+            Clipboard.SetDataObject(image, true);
+            Assert.IsTrue(ClipboardUtility.ContainsImage());
+            using (var bitmap = new Bitmap(ClipboardUtility.GetImage()))
+            {
+                Assert.AreEqual(Color.Red.ToArgb(), bitmap.GetPixel(0, 0).ToArgb());
+            }
+        }
+
+        [Test]
         public void SetImage_CanBeReadBack()
         {
             using (Bitmap bitmap = CreateBitmap())
@@ -221,6 +249,11 @@ namespace CommonUtil.Tests
             // Try～ も引数の誤りは例外で知らせる
             Assert.Throws<ArgumentNullException>(() => ClipboardUtility.TrySetText(null));
             Assert.Throws<ArgumentOutOfRangeException>(() => ClipboardUtility.TryClear(-1, 0));
+            using (Bitmap bitmap = CreateBitmap())
+            {
+                Assert.Throws<ArgumentOutOfRangeException>(() => ClipboardUtility.SetImage(bitmap, -1, 0));
+                Assert.Throws<ArgumentOutOfRangeException>(() => ClipboardUtility.TrySetImage(bitmap, 0, -1));
+            }
         }
 
         [Test]
@@ -253,8 +286,7 @@ namespace CommonUtil.Tests
                 Assert.IsFalse(ClipboardUtility.TrySetFileDropList(paths, 1, 10));
                 Assert.IsFalse(ClipboardUtility.TryClear(1, 10));
 
-                // 有無の確認は使用中でもできる
-                Assert.IsTrue(ClipboardUtility.ContainsText());
+                Assert.Throws<ExternalException>(() => ClipboardUtility.ContainsText());
             }
 
             Assert.AreEqual("abc", ClipboardUtility.GetText());
@@ -279,13 +311,28 @@ namespace CommonUtil.Tests
         {
             ClipboardUtility.SetText("abc");
             string text = null;
+            bool contains = false;
+            Exception busyError = null;
             Exception setError = null;
             Exception error = null;
             var thread = new Thread(() =>
             {
                 try
                 {
+                    contains = ClipboardUtility.ContainsText();
                     text = ClipboardUtility.GetText();
+                    using (new ClipboardHolder(Timeout.Infinite))
+                    {
+                        try
+                        {
+                            ClipboardUtility.GetText(0, 0);
+                        }
+                        catch (ExternalException ex)
+                        {
+                            busyError = ex;
+                        }
+                    }
+
                     try
                     {
                         ClipboardUtility.TrySetText("def");
@@ -307,9 +354,63 @@ namespace CommonUtil.Tests
             thread.Join();
 
             Assert.AreEqual(null, error);
+            Assert.IsTrue(contains);
             Assert.AreEqual("abc", text);
+            Assert.IsTrue(busyError != null, "ExternalException が投げられませんでした。");
             Assert.IsTrue(setError != null, "ThreadStateException が投げられませんでした。");
             Assert.IsFalse(ClipboardUtility.ContainsText());
+        }
+
+        [Test]
+        public void MtaThread_DoesNotRaiseApplicationExit()
+        {
+            int count = 0;
+            EventHandler handler = (sender, e) => count++;
+            Application.ApplicationExit += handler;
+            try
+            {
+                RunInMta(() =>
+                {
+                    ClipboardUtility.ContainsText();
+                    ClipboardUtility.Clear();
+                });
+            }
+            finally
+            {
+                Application.ApplicationExit -= handler;
+            }
+
+            Assert.AreEqual(0, count);
+        }
+
+        [Test]
+        public void MtaThread_InterruptedWhileWaiting_CompletesBeforeReturning()
+        {
+            bool completed = false;
+            bool completedOnReturn = false;
+            bool interrupted = false;
+            RunInMta(() =>
+            {
+                Thread.CurrentThread.Interrupt();
+                DerivedClipboardUtility.RunAction(() =>
+                {
+                    Thread.Sleep(200);
+                    completed = true;
+                });
+                completedOnReturn = completed;
+                try
+                {
+                    // 割り込みは、処理が終わった後の待機で通知される
+                    Thread.Sleep(1);
+                }
+                catch (ThreadInterruptedException)
+                {
+                    interrupted = true;
+                }
+            });
+
+            Assert.IsTrue(interrupted);
+            Assert.IsTrue(completedOnReturn);
         }
 
         [Test]
@@ -333,6 +434,33 @@ namespace CommonUtil.Tests
 
             DerivedClipboardUtility.SetHtml("<b>abc</b>");
             Assert.IsTrue(DerivedClipboardUtility.ContainsHtml());
+            Assert.IsTrue(DerivedClipboardUtility.GetHtml().Contains("<b>abc</b>"));
+            ClipboardUtility.Clear();
+            Assert.AreEqual(null, DerivedClipboardUtility.GetHtml());
+
+            // 時間の上限（回数 × 間隔）を超えたら、回数が残っていても再試行しない
+            Assert.AreEqual(1, DerivedClipboardUtility.CountSlowReadAttempts(5, 10));
+        }
+
+        /// <summary>STA でないスレッドで処理を実行し、発生した例外があれば確認に失敗させる。</summary>
+        private static void RunInMta(Action action)
+        {
+            Exception error = null;
+            var thread = new Thread(() =>
+            {
+                try
+                {
+                    action();
+                }
+                catch (Exception ex)
+                {
+                    error = ex;
+                }
+            });
+            thread.SetApartmentState(ApartmentState.MTA);
+            thread.Start();
+            thread.Join();
+            Assert.AreEqual(null, error);
         }
 
         private static Bitmap CreateBitmap()
@@ -393,6 +521,11 @@ namespace CommonUtil.Tests
                 return attempts;
             }
 
+            public static void RunAction(Action action)
+            {
+                RunInSta(action);
+            }
+
             public static void SetHtml(string html)
             {
                 var data = new DataObject();
@@ -402,7 +535,27 @@ namespace CommonUtil.Tests
 
             public static bool ContainsHtml()
             {
-                return ContainsFormat(DataFormats.GetFormat(DataFormats.Html).Id);
+                return ContainsFormat(DataFormats.Html);
+            }
+
+            public static string GetHtml()
+            {
+                return ReadData<string>(DataFormats.Html);
+            }
+
+            public static int CountSlowReadAttempts(int retryCount, int retryInterval)
+            {
+                int attempts = 0;
+                Assert.Throws<ExternalException>(() => ExecuteRead(
+                    () =>
+                    {
+                        attempts++;
+                        Thread.Sleep(200);
+                        throw new ExternalException();
+                    },
+                    retryCount,
+                    retryInterval));
+                return attempts;
             }
         }
 
