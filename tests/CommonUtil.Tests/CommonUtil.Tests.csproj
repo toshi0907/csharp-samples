@@ -38,6 +38,7 @@
     <Reference Include="System.Windows.Forms" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="AssemblyUtilityTests.cs" />
     <Compile Include="Assert.cs" />
     <Compile Include="AssertionException.cs" />
     <Compile Include="ClipboardUtilityTests.cs" />
