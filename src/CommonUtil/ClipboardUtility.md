@@ -11,11 +11,11 @@
 - 設定するメソッド（`Set～`・`TrySet～`）は STA スレッドから呼び出す必要があります（Windows フォームの UI スレッドは STA です。コンソール アプリでは `Main` に `[STAThread]` を付けます）。STA でないスレッドから呼び出すと、`Try～` を含めて `ThreadStateException` を投げます。取得・有無の確認・クリアはどのスレッドからでも呼び出せます。
 - 再試行の間は呼び出し元のスレッドが止まります。既定値では、使用中のままの場合に失敗が分かるまで約 1 秒かかります。
 - 設定すると、クリップボードにあった他の形式のデータは無くなります（テキストと画像を同時に設定することはできません）。設定した内容は、アプリケーションの終了後も残ります。
-- 設定に失敗した場合、クリップボードの内容は元のままとは限りません。
+- 設定に失敗した場合、クリップボードの内容は元のままとは限りません（設定しようとしたデータが入っていることもあります）。
 
 ## 再試行と失敗したときの動作
 
-失敗した場合は、`retryInterval` ミリ秒待ってから、最大 `retryCount` 回まで再試行します（最初の 1 回を含めると最大 `retryCount + 1` 回）。
+失敗した場合は、`retryInterval` ミリ秒待ってから、最大 `retryCount` 回まで再試行します（最初の 1 回を含めると最大 `retryCount + 1` 回）。設定は「クリップボードへの登録」と「終了後も残すためのコピー」の 2 段階で行い、それぞれで最大 `retryCount` 回まで再試行します。
 
 | 定数 | 値 | 説明 |
 | --- | --- | --- |
@@ -61,7 +61,7 @@
 | メソッド | 説明 |
 | --- | --- |
 | `SetText(string text)` / `TrySetText(string text)` | テキストを設定します。null の場合は `ArgumentNullException`、空文字列の場合は `ArgumentException`（空にするときは `Clear()` を使います） |
-| `SetImage(Image image)` / `TrySetImage(Image image)` | 画像を設定します。null の場合は `ArgumentNullException`。ビットマップとして設定するので、透過は保持されず、メタファイルはビットマップに変換します。設定した後は `image` を破棄してかまいません |
+| `SetImage(Image image)` / `TrySetImage(Image image)` | 画像を設定します。null の場合は `ArgumentNullException`。コピーをビットマップとして設定するので、透過部分は白になり（標準の `Clipboard.SetImage` では薄い灰色）、メタファイルはビットマップに変換されます。設定した後は `image` を破棄してかまいません |
 | `SetFileDropList(IEnumerable<string> paths)` / `TrySetFileDropList(IEnumerable<string> paths)` | ファイルやフォルダのパスの一覧を設定します（エクスプローラーに貼り付けるとコピーになります）。相対パスは絶対パスに変換します。存在するかどうかは確認しません。`paths` または要素が null の場合は `ArgumentNullException`、一覧や要素が空の場合は `ArgumentException`、パスとして正しくない要素がある場合は `Path.GetFullPath` の例外（`ArgumentException`、`NotSupportedException`、`PathTooLongException` など） |
 
 ### クリア
@@ -82,7 +82,7 @@
 | `ContainsFormat(int format)` | 指定したクリップボード形式（`DataFormats.GetFormat(名前).Id` など）のデータがある場合は true |
 | `GetClipboardHandle(int format)` | データのハンドルを返します。`ExecuteWithOpenClipboard` の処理の中で使います。データが無い場合は `IntPtr.Zero`、読み取れない場合は `ExternalException`。ハンドルはクリップボードのものなので解放しません |
 | `ReadText()` / `ReadImage()` / `ReadFileDropList()` | 再試行せずに 1 回だけ読み取ります。失敗した場合は `ExternalException` |
-| `WriteDataObject(IDataObject data)` | 再試行せずに 1 回だけ設定します。失敗した場合は `ExternalException`。STA スレッドから呼び出します |
+| `WriteDataObject(IDataObject data, int retryCount, int retryInterval)` | 再試行しながらデータを設定します。再試行しても失敗した場合は `ExternalException`、`data` が null の場合は `ArgumentNullException`。STA スレッドから呼び出します |
 | `EmptyClipboard()` | 再試行せずに 1 回だけ空にします。失敗した場合は `ExternalException` |
 
 ## 使用例
@@ -145,7 +145,7 @@ public class MyClipboardUtility : ClipboardUtility
         var data = new DataObject();
         data.SetText(text);
         data.SetImage(image);
-        Execute(() => WriteDataObject(data), DefaultRetryCount, DefaultRetryInterval);
+        WriteDataObject(data, DefaultRetryCount, DefaultRetryInterval);
     }
 }
 ```

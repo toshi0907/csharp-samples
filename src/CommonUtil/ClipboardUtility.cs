@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections.Specialized;
 using System.Drawing;
+using System.Drawing.Imaging;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Text;
@@ -146,7 +147,7 @@ namespace CommonUtil
             ThrowIfNullOrEmpty(text, "text");
             var data = new DataObject();
             data.SetText(text, TextDataFormat.UnicodeText);
-            Execute(() => WriteDataObject(data), retryCount, retryInterval);
+            WriteDataObject(data, retryCount, retryInterval);
         }
 
         /// <summary>
@@ -168,10 +169,7 @@ namespace CommonUtil
         /// <returns>クリップボードに設定できた場合は true。</returns>
         public static bool TrySetText(string text, int retryCount, int retryInterval)
         {
-            ThrowIfNullOrEmpty(text, "text");
-            var data = new DataObject();
-            data.SetText(text, TextDataFormat.UnicodeText);
-            return TryExecute(() => WriteDataObject(data), retryCount, retryInterval);
+            return TryExecute(() => SetText(text, retryCount, retryInterval), 0, 0);
         }
 
         /// <summary>
@@ -250,14 +248,13 @@ namespace CommonUtil
         {
             ThrowIfNull(image, "image");
 
-            // Bitmap 以外（メタファイル）はそのままではビットマップとして設定されないため、変換する
-            Bitmap converted = image is Bitmap ? null : new Bitmap(image);
-            using (converted)
-            {
-                var data = new DataObject();
-                data.SetImage(converted ?? image);
-                Execute(() => WriteDataObject(data), retryCount, retryInterval);
-            }
+            Bitmap copy = CreateOpaqueCopy(image);
+            var data = new DataObject();
+            data.SetImage(copy);
+            WriteDataObject(data, retryCount, retryInterval);
+
+            // 失敗した場合はクリップボードが copy を参照したままのことがあるため、成功した場合だけ破棄する
+            copy.Dispose();
         }
 
         /// <summary>
@@ -279,16 +276,7 @@ namespace CommonUtil
         /// <returns>クリップボードに設定できた場合は true。</returns>
         public static bool TrySetImage(Image image, int retryCount, int retryInterval)
         {
-            ThrowIfNull(image, "image");
-
-            // Bitmap 以外（メタファイル）はそのままではビットマップとして設定されないため、変換する
-            Bitmap converted = image is Bitmap ? null : new Bitmap(image);
-            using (converted)
-            {
-                var data = new DataObject();
-                data.SetImage(converted ?? image);
-                return TryExecute(() => WriteDataObject(data), retryCount, retryInterval);
-            }
+            return TryExecute(() => SetImage(image, retryCount, retryInterval), 0, 0);
         }
 
         /// <summary>
@@ -368,7 +356,7 @@ namespace CommonUtil
             StringCollection fullPaths = ToFullPaths(paths);
             var data = new DataObject();
             data.SetFileDropList(fullPaths);
-            Execute(() => WriteDataObject(data), retryCount, retryInterval);
+            WriteDataObject(data, retryCount, retryInterval);
         }
 
         /// <summary>
@@ -390,10 +378,7 @@ namespace CommonUtil
         /// <returns>クリップボードに設定できた場合は true。</returns>
         public static bool TrySetFileDropList(IEnumerable<string> paths, int retryCount, int retryInterval)
         {
-            StringCollection fullPaths = ToFullPaths(paths);
-            var data = new DataObject();
-            data.SetFileDropList(fullPaths);
-            return TryExecute(() => WriteDataObject(data), retryCount, retryInterval);
+            return TryExecute(() => SetFileDropList(paths, retryCount, retryInterval), 0, 0);
         }
 
         /// <summary>
@@ -598,13 +583,19 @@ namespace CommonUtil
         }
 
         /// <summary>
-        /// データをクリップボードに 1 回だけ設定します。
+        /// 再試行しながらデータをクリップボードに設定します。
         /// </summary>
         /// <param name="data">設定するデータ。</param>
-        protected static void WriteDataObject(IDataObject data)
+        /// <param name="retryCount">再試行する回数。</param>
+        /// <param name="retryInterval">再試行する間隔（ミリ秒）。</param>
+        protected static void WriteDataObject(IDataObject data, int retryCount, int retryInterval)
         {
-            // 再試行は Execute で行うので、ここでは行わない。アプリケーションの終了後もデータが残るようにコピーする
-            Clipboard.SetDataObject(data, true, 0, 0);
+            ThrowIfNull(data, "data");
+            ThrowIfOutOfRange(retryCount, 0, int.MaxValue, "retryCount");
+            ThrowIfOutOfRange(retryInterval, 0, int.MaxValue, "retryInterval");
+
+            // Execute で再試行すると、コピーだけに失敗した場合も設定からやり直して変更の通知を繰り返すため、標準の再試行を使う
+            Clipboard.SetDataObject(data, true, retryCount, retryInterval);
         }
 
         /// <summary>
@@ -673,6 +664,21 @@ namespace CommonUtil
         private static ExternalException CreateBadDataException()
         {
             return new ExternalException("クリップボードのデータを読み取れませんでした。", ClipboardBadData);
+        }
+
+        /// <summary>
+        /// 画像を、透過部分を白で塗りつぶしたビットマップにコピーします。
+        /// </summary>
+        private static Bitmap CreateOpaqueCopy(Image image)
+        {
+            var copy = new Bitmap(image.Width, image.Height, PixelFormat.Format32bppRgb);
+            using (Graphics graphics = Graphics.FromImage(copy))
+            {
+                graphics.Clear(Color.White);
+                graphics.DrawImage(image, 0, 0, copy.Width, copy.Height);
+            }
+
+            return copy;
         }
 
         /// <summary>

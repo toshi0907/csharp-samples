@@ -75,7 +75,7 @@ namespace CommonUtil.Tests
         }
 
         [Test]
-        public void SetImage_ConvertsMetafile()
+        public void SetImage_ConvertsMetafileOnWhiteBackground()
         {
             using (Bitmap reference = new Bitmap(1, 1))
             using (Graphics referenceGraphics = Graphics.FromImage(reference))
@@ -87,7 +87,7 @@ namespace CommonUtil.Tests
                     {
                         using (Graphics graphics = Graphics.FromImage(metafile))
                         {
-                            graphics.FillRectangle(Brushes.Red, 0, 0, 20, 10);
+                            graphics.FillRectangle(Brushes.Red, 0, 0, 10, 10);
                         }
 
                         ClipboardUtility.SetImage(metafile);
@@ -102,6 +102,27 @@ namespace CommonUtil.Tests
             using (Image image = ClipboardUtility.GetImage())
             {
                 Assert.IsTrue(image != null, "画像が設定されていません。");
+                using (var bitmap = new Bitmap(image))
+                {
+                    Assert.AreEqual(Color.Red.ToArgb(), bitmap.GetPixel(1, bitmap.Height / 2).ToArgb());
+                    Assert.AreEqual(Color.White.ToArgb(), bitmap.GetPixel(bitmap.Width - 1, bitmap.Height / 2).ToArgb());
+                }
+            }
+        }
+
+        [Test]
+        public void SetImage_FillsTransparentPixelsWithWhite()
+        {
+            using (var transparent = new Bitmap(2, 2, PixelFormat.Format32bppArgb))
+            {
+                transparent.SetPixel(0, 0, Color.Red);
+                ClipboardUtility.SetImage(transparent);
+            }
+
+            using (var bitmap = new Bitmap(ClipboardUtility.GetImage()))
+            {
+                Assert.AreEqual(Color.Red.ToArgb(), bitmap.GetPixel(0, 0).ToArgb());
+                Assert.AreEqual(Color.White.ToArgb(), bitmap.GetPixel(1, 1).ToArgb());
             }
         }
 
@@ -358,7 +379,7 @@ namespace CommonUtil.Tests
             {
                 var data = new DataObject();
                 data.SetText(html, TextDataFormat.Html);
-                Execute(() => WriteDataObject(data), DefaultRetryCount, DefaultRetryInterval);
+                WriteDataObject(data, DefaultRetryCount, DefaultRetryInterval);
             }
 
             public static bool ContainsHtml()
