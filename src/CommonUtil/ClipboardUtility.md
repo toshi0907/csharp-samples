@@ -17,7 +17,7 @@
 
 失敗した場合は、`retryInterval` ミリ秒待ってから、最大 `retryCount` 回まで再試行します（最初の 1 回を含めると最大 `retryCount + 1` 回）。設定とクリアは「クリップボードへの登録」と「終了後も残すためのコピー」の 2 段階で行い、それぞれで最大 `retryCount` 回まで再試行します。
 
-取得は、標準の `Clipboard` が内部でも再試行する（100 ミリ秒間隔で 10 回。変更できません）ため、`retryCount` 回に加えて、経過時間が `retryCount × retryInterval` ミリ秒に達した場合も打ち切ります。使用中のままの場合、失敗が分かるまで、指定にかかわらず約 1 秒以上かかります（`retryCount` が 0 の場合も同じです）。
+取得は、標準の `Clipboard` が内部でも再試行する（100 ミリ秒間隔で 10 回。変更できません）ため、`retryCount` 回に加えて、経過時間が `retryCount × retryInterval` ミリ秒に達した場合も打ち切ります。使用中のままの場合、失敗が分かるまで、短い時間を指定しても約 1 秒かかることがあります（`retryCount` が 0 の場合も同じです）。
 
 | 定数 | 値 | 説明 |
 | --- | --- | --- |
@@ -159,5 +159,5 @@ public class MyClipboardUtility : ClipboardUtility
 
 | バージョン | 日付 | 変更点 |
 | --- | --- | --- |
-| 2.0.0 | 2026-12-24 | `System.Windows.Forms.Clipboard` を使う実装に書き直し（Windows の関数の直接の呼び出しを廃止）。公開メソッドの名前・引数・戻り値は同じ。<br>仕様変更（名前は同じ）: `ContainsText`・`ContainsImage`・`ContainsFileDropList` は、他のプロセスが使用中でも必ず結果を返していたが、約 1 秒再試行しても確認できない場合は `ExternalException` を投げる。<br>仕様変更（名前は同じ）: `GetText`・`GetImage`・`GetFileDropList` と `TryGet～` は、使用中の場合に `retryCount`・`retryInterval` の指定どおりに打ち切っていたが、標準のクラスの内部の再試行のため、失敗が分かるまで最短でも約 1 秒かかる（既定値の場合は以前と同じ約 1 秒）。データを読み取れない場合は再試行しなかったが、使用中の場合と区別できないため再試行する。派生クラス向けの `ReadText`・`ReadImage`・`ReadFileDropList` も、使用中の場合に約 1 秒再試行する。<br>削除: 派生クラス向けの `ExecuteWithOpenClipboard`・`GetClipboardHandle`・`ContainsFormat(int format)`。移行先は `ReadData<T>(string format)`・`ContainsFormat(string format)`。<br>追加: 派生クラス向けの `ExecuteRead`・`RunInSta`。 |
+| 2.0.0 | 2026-12-24 | `System.Windows.Forms.Clipboard` を使う実装に書き直し（Windows の関数の直接の呼び出しを廃止）。公開メソッドの名前・引数・戻り値は同じ。<br>仕様変更（名前は同じ）: `ContainsText`・`ContainsImage`・`ContainsFileDropList` は、他のプロセスが使用中でも必ず結果を返していたが、約 1 秒再試行しても確認できない場合は `ExternalException` を投げる。<br>仕様変更（名前は同じ）: `GetText`・`GetImage`・`GetFileDropList` と `TryGet～` は、使用中の場合に `retryCount`・`retryInterval` の指定どおりに打ち切っていたが、標準のクラスの内部の再試行のため、短い時間を指定しても失敗が分かるまで約 1 秒かかることがある（既定値の場合は以前と同じ約 1 秒）。データを読み取れない場合は再試行しなかったが、使用中の場合と区別できないため再試行する。派生クラス向けの `ReadText`・`ReadImage`・`ReadFileDropList` も、使用中の場合に約 1 秒再試行する。<br>削除: 派生クラス向けの `ExecuteWithOpenClipboard`・`GetClipboardHandle`・`ContainsFormat(int format)`。移行先は `ReadData<T>(string format)`・`ContainsFormat(string format)`。<br>追加: 派生クラス向けの `ExecuteRead`・`RunInSta`。 |
 | 1.0.0 | 2026-12-23 | 新規作成。 |
