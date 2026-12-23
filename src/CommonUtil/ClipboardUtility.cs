@@ -251,10 +251,18 @@ namespace CommonUtil
             Bitmap copy = CreateOpaqueCopy(image);
             var data = new DataObject();
             data.SetImage(copy);
-            WriteDataObject(data, retryCount, retryInterval);
-
-            // 失敗した場合はクリップボードが copy を参照したままのことがあるため、成功した場合だけ破棄する
-            copy.Dispose();
+            try
+            {
+                WriteDataObject(data, retryCount, retryInterval);
+            }
+            finally
+            {
+                // 登録だけ成功した場合はクリップボードが copy を参照したままなので、破棄しない
+                if (NativeMethods.OleIsCurrentClipboard(data) != 0)
+                {
+                    copy.Dispose();
+                }
+            }
         }
 
         /// <summary>
@@ -546,8 +554,7 @@ namespace CommonUtil
                 IntPtr handle = GetClipboardHandle(CfBitmap);
                 if (handle != IntPtr.Zero)
                 {
-                    // FromHbitmap は画素をコピーするので、クリップボードを閉じた後も使える
-                    image = Image.FromHbitmap(handle);
+                    image = CopyFromHbitmap(handle);
                 }
             });
 
@@ -667,18 +674,46 @@ namespace CommonUtil
         }
 
         /// <summary>
+        /// ビットマップのハンドルから、クリップボードを閉じた後も使える画像を作ります。
+        /// </summary>
+        private static Image CopyFromHbitmap(IntPtr handle)
+        {
+            try
+            {
+                return Image.FromHbitmap(handle);
+            }
+            catch (ArgumentException)
+            {
+                // GDI+ は、扱えないビットマップやメモリ不足を ExternalException 以外の例外で知らせることがある
+                throw CreateBadDataException();
+            }
+            catch (OutOfMemoryException)
+            {
+                throw CreateBadDataException();
+            }
+        }
+
+        /// <summary>
         /// 画像を、透過部分を白で塗りつぶしたビットマップにコピーします。
         /// </summary>
         private static Bitmap CreateOpaqueCopy(Image image)
         {
             var copy = new Bitmap(image.Width, image.Height, PixelFormat.Format32bppRgb);
-            using (Graphics graphics = Graphics.FromImage(copy))
+            try
             {
-                graphics.Clear(Color.White);
-                graphics.DrawImage(image, 0, 0, copy.Width, copy.Height);
-            }
+                using (Graphics graphics = Graphics.FromImage(copy))
+                {
+                    graphics.Clear(Color.White);
+                    graphics.DrawImage(image, 0, 0, copy.Width, copy.Height);
+                }
 
-            return copy;
+                return copy;
+            }
+            catch
+            {
+                copy.Dispose();
+                throw;
+            }
         }
 
         /// <summary>
@@ -763,6 +798,9 @@ namespace CommonUtil
 
             [DllImport("user32.dll", SetLastError = true)]
             public static extern IntPtr GetClipboardData(uint uFormat);
+
+            [DllImport("ole32.dll")]
+            public static extern int OleIsCurrentClipboard(System.Runtime.InteropServices.ComTypes.IDataObject pDataObj);
 
             [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
             public static extern uint DragQueryFile(IntPtr hDrop, uint iFile, StringBuilder lpszFile, uint cch);
