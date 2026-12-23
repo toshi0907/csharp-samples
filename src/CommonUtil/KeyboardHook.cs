@@ -132,8 +132,10 @@ namespace CommonUtil
 
             pressedKeys.Clear();
 
-            // フックしている間にデリゲートが GC で回収されないようにする
-            callback = HookCallback;
+            // フックの処理中に Stop と Start が呼ばれても、実行中のデリゲートが GC で回収されないように使い回す
+            callback = callback ?? HookCallback;
+
+            // フックしている間は、このオブジェクトが参照されなくなっても GC で回収されないようにする
             callbackHandle = GCHandle.Alloc(callback);
             hookHandle = SetWindowsHookEx(WH_KEYBOARD_LL, callback, GetModuleHandle(null), 0);
             if (hookHandle == IntPtr.Zero)
