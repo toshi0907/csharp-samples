@@ -26,11 +26,11 @@
 ファイルを `copyDirPath` のフォルダへ同じ名前でコピーし、コピー先のファイルを既定のアプリで開きます。元のファイルをロックしたり書き換えたりせずに中身を見たいときに使います。
 
 - コピー先に同じ名前のファイルがある場合は**上書き**します。コピーしたファイルは削除しません。
-- 元のファイルが読み取り専用でも、コピー先のファイルの読み取り専用の属性は外します（次に開くときに上書きできるようにするため）。
+- 元のファイルが読み取り専用や隠しファイルでも、コピー先のファイルのこれらの属性は外します（次に開くときに上書きできるようにするため）。
 - `path` が null・空文字列の場合や、ファイルが存在しない場合は何もしません。
 - `copyDirPath` が null の場合は `ArgumentNullException`、空文字列の場合は `ArgumentException`（`path` が空の場合も同じです）。
 - コピー先のフォルダは作りません。フォルダが無い場合は `DirectoryNotFoundException` です。
-- コピーに失敗した場合は `File.Copy` の例外をそのまま投げ、ファイルは開きません。前にコピーしたファイルをアプリが開いたままの場合や、`copyDirPath` が元のファイルのあるフォルダの場合は `IOException`、コピー先に読み取り専用の別のファイルが既にある場合は `UnauthorizedAccessException` です。
+- コピーに失敗した場合は `File.Copy` の例外をそのまま投げ、ファイルは開きません。前にコピーしたファイルをアプリが開いたままの場合や、`copyDirPath` が元のファイルのあるフォルダの場合は `IOException`、コピー先に同じ名前の読み取り専用ファイルや隠しファイルが既にある場合は `UnauthorizedAccessException` です。
 
 ### OpenWebUrl(string url)
 
@@ -45,8 +45,8 @@ VSCode の実行ファイル `vsCodeExePath` を、引数 `--no-sandbox "<worksp
 
 - `--no-sandbox` を付けるので、VSCode のサンドボックス（画面の表示処理などを隔離する保護）は無効になります。信頼できないワークスペースを開く用途には使わないでください。
 - `workspaceFile` は存在するかどうかを確認せず、そのまま渡します。
-- `vsCodeExePath` には `Code.exe` のパスを指定します。環境変数 `PATH` のフォルダにある場合はファイル名だけでもかまいません。
-- `workspaceFile` または `vsCodeExePath` が null の場合は `ArgumentNullException`、空文字列の場合は `ArgumentException`。
+- `vsCodeExePath` には `Code.exe` のパスを指定します。ファイル名だけを指定すると、`PATH` のフォルダより先にカレント ディレクトリなどから探され、別の `Code.exe` が起動するおそれがあるので、絶対パスを指定してください。
+- `workspaceFile` または `vsCodeExePath` が null の場合は `ArgumentNullException`、空文字列の場合は `ArgumentException`。`workspaceFile` が二重引用符（`"`）を含む場合も、引数の区切りが変わるため `ArgumentException`。
 - 起動に失敗した場合（実行ファイルが無い場合など）は `Win32Exception`。
 
 ## 派生クラス向けのメンバー
@@ -56,7 +56,7 @@ VSCode の実行ファイル `vsCodeExePath` を、引数 `--no-sandbox "<worksp
 | メソッド | 説明 |
 | --- | --- |
 | `FindDirectory(string path)` | `path` がフォルダならそのフォルダ、ファイルならファイルのあるフォルダの絶対パスを返します。null・空文字列の場合や、どちらも存在しない場合は null |
-| `CopyToDirectory(string path, string copyDirPath)` | ファイルを `copyDirPath` へ同じ名前で上書きコピーし、読み取り専用の属性を外して、コピー先の絶対パスを返します。`path` が null・空文字列の場合や、ファイルが存在しない場合は null。例外は `OpenFileWithCopy` と同じです |
+| `CopyToDirectory(string path, string copyDirPath)` | ファイルを `copyDirPath` へ同じ名前で上書きコピーし、読み取り専用・隠しファイルの属性を外して、コピー先の絶対パスを返します。`path` が null・空文字列の場合や、ファイルが存在しない場合は null。例外は `OpenFileWithCopy` と同じです |
 | `CreateVsCodeStartInfo(string workspaceFile, string vsCodeExePath)` | `OpenInVsCode` で使う起動情報を作ります。`workspaceFile` の末尾の `\` は、閉じの二重引用符のエスケープにならないように 2 重にします |
 | `StartProcess(ProcessStartInfo startInfo)` | プロセスを起動し、終了を待たずに戻ります。`startInfo` が null の場合は `ArgumentNullException` |
 

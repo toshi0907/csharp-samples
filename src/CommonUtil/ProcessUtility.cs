@@ -104,8 +104,8 @@ namespace CommonUtil
             string copiedPath = Path.GetFullPath(Path.Combine(copyDirPath, Path.GetFileName(path)));
             File.Copy(path, copiedPath, true);
 
-            // 読み取り専用の属性もコピーされ、次に上書きできなくなるため外す
-            File.SetAttributes(copiedPath, File.GetAttributes(copiedPath) & ~FileAttributes.ReadOnly);
+            // 読み取り専用・隠しファイルの属性もコピーされ、次に上書きできなくなるため外す
+            File.SetAttributes(copiedPath, File.GetAttributes(copiedPath) & ~(FileAttributes.ReadOnly | FileAttributes.Hidden));
             return copiedPath;
         }
 
@@ -119,6 +119,11 @@ namespace CommonUtil
         {
             ThrowIfNullOrEmpty(workspaceFile, "workspaceFile");
             ThrowIfNullOrEmpty(vsCodeExePath, "vsCodeExePath");
+
+            if (workspaceFile.IndexOf('"') >= 0)
+            {
+                throw new ArgumentException("二重引用符を含むパスは指定できません。", "workspaceFile");
+            }
 
             // 末尾の \ が閉じの二重引用符をエスケープしないよう、末尾の \ だけ 2 重にする
             int trailingCount = workspaceFile.Length - workspaceFile.TrimEnd('\\').Length;

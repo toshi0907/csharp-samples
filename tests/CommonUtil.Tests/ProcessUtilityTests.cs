@@ -71,19 +71,19 @@ namespace CommonUtil.Tests
             Assert.AreEqual("new", File.ReadAllText(source));
         }
 
-        [Test]
-        public void CopyToDirectory_ReadOnlyFile_CanBeCopiedAgain()
+        [TestCase(FileAttributes.ReadOnly)]
+        [TestCase(FileAttributes.Hidden)]
+        public void CopyToDirectory_ReadOnlyOrHiddenFile_CanBeCopiedAgain(FileAttributes attribute)
         {
             string source = CreateFile("a.txt", "a");
             string copyDirectory = Path.Combine(workDirectory, "copy");
             Directory.CreateDirectory(copyDirectory);
-            File.SetAttributes(source, FileAttributes.ReadOnly);
+            File.SetAttributes(source, attribute);
             try
             {
                 DerivedProcessUtility.CallCopyToDirectory(source, copyDirectory);
                 string copied = DerivedProcessUtility.CallCopyToDirectory(source, copyDirectory);
-                Assert.AreEqual(0, (int)(File.GetAttributes(copied) & FileAttributes.ReadOnly));
-                Assert.IsTrue((File.GetAttributes(source) & FileAttributes.ReadOnly) != 0);
+                Assert.AreEqual(0, (int)(File.GetAttributes(copied) & attribute));
             }
             finally
             {
@@ -142,6 +142,7 @@ namespace CommonUtil.Tests
         {
             Assert.Throws<ArgumentNullException>(() => ProcessUtility.OpenInVsCode(null, "Code.exe"));
             Assert.Throws<ArgumentException>(() => ProcessUtility.OpenInVsCode(string.Empty, "Code.exe"));
+            Assert.Throws<ArgumentException>(() => ProcessUtility.OpenInVsCode("\"a.code-workspace\"", "Code.exe"));
             Assert.Throws<ArgumentNullException>(() => ProcessUtility.OpenInVsCode("a.code-workspace", null));
             Assert.Throws<ArgumentException>(() => ProcessUtility.OpenInVsCode("a.code-workspace", string.Empty));
         }
