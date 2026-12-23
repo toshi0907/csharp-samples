@@ -27,8 +27,11 @@ namespace CommonUtil
             string directory = FindDirectory(path);
             if (directory != null)
             {
+                // カレント ディレクトリなどにある同名のファイルを起動しないよう、Windows フォルダのものを指定する
+                string explorerPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "EXPLORER.EXE");
+
                 // コンマや空白を含むパスも 1 つの引数として渡すため、二重引用符で囲む
-                StartProcess(new ProcessStartInfo("EXPLORER.EXE", "\"" + directory + "\""));
+                StartProcess(new ProcessStartInfo(explorerPath, "\"" + directory + "\""));
             }
         }
 
@@ -100,6 +103,9 @@ namespace CommonUtil
 
             string copiedPath = Path.GetFullPath(Path.Combine(copyDirPath, Path.GetFileName(path)));
             File.Copy(path, copiedPath, true);
+
+            // 読み取り専用の属性もコピーされ、次に上書きできなくなるため外す
+            File.SetAttributes(copiedPath, File.GetAttributes(copiedPath) & ~FileAttributes.ReadOnly);
             return copiedPath;
         }
 

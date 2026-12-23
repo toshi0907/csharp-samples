@@ -72,6 +72,27 @@ namespace CommonUtil.Tests
         }
 
         [Test]
+        public void CopyToDirectory_ReadOnlyFile_CanBeCopiedAgain()
+        {
+            string source = CreateFile("a.txt", "a");
+            string copyDirectory = Path.Combine(workDirectory, "copy");
+            Directory.CreateDirectory(copyDirectory);
+            File.SetAttributes(source, FileAttributes.ReadOnly);
+            try
+            {
+                DerivedProcessUtility.CallCopyToDirectory(source, copyDirectory);
+                string copied = DerivedProcessUtility.CallCopyToDirectory(source, copyDirectory);
+                Assert.AreEqual(0, (int)(File.GetAttributes(copied) & FileAttributes.ReadOnly));
+                Assert.IsTrue((File.GetAttributes(source) & FileAttributes.ReadOnly) != 0);
+            }
+            finally
+            {
+                // 読み取り専用のままでは TearDown でフォルダを削除できない
+                File.SetAttributes(source, FileAttributes.Normal);
+            }
+        }
+
+        [Test]
         public void CopyToDirectory_FileNotFound_ReturnsNull()
         {
             Assert.AreEqual(null, DerivedProcessUtility.CallCopyToDirectory(null, workDirectory));

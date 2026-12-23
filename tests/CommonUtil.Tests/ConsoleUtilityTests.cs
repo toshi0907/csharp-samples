@@ -53,6 +53,19 @@ namespace CommonUtil.Tests
         }
 
         [Test]
+        public void SetLogRedirect_InvalidSurrogate_KeepsWriting()
+        {
+            string path = Path.Combine(workDirectory, "surrogate.txt");
+            RunWithRedirect(() => ConsoleUtility.SetLogRedirect(path), () =>
+            {
+                Console.Write("a\uD83D");
+                Console.Write("b");
+            });
+
+            Assert.AreEqual("a\uFFFDb", File.ReadAllText(path));
+        }
+
+        [Test]
         public void SetLogRedirect_InvalidPath_ThrowsAndKeepsOutput()
         {
             TextWriter original = Console.Out;
@@ -89,8 +102,9 @@ namespace CommonUtil.Tests
             }
             finally
             {
-                Console.Out.Close();
+                TextWriter log = Console.Out;
                 Console.SetOut(original);
+                log.Close();
             }
         }
 

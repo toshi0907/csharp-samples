@@ -2,6 +2,7 @@
 
 using System;
 using System.IO;
+using System.Text;
 
 namespace CommonUtil
 {
@@ -26,7 +27,8 @@ namespace CommonUtil
             ThrowIfNullOrEmpty(strFilePath, "strFilePath");
 
             // 切り替えた後も標準出力として使い続けるため、ここでは閉じない
-            var writer = new StreamWriter(strFilePath);
+            // 既定のエンコーディングは不正な文字（片方だけのサロゲートなど）で例外を投げるため、置き換えるものを指定する
+            var writer = new StreamWriter(strFilePath, false, new UTF8Encoding(false));
             writer.AutoFlush = true;
             Console.SetOut(TextWriter.Synchronized(writer));
         }
