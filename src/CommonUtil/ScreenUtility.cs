@@ -1,4 +1,4 @@
-﻿// バージョン: 2.1.0（変更点は ScreenUtility.md の「更新履歴」を参照）
+﻿// バージョン: 2.2.0（変更点は ScreenUtility.md の「更新履歴」を参照）
 
 using System;
 using System.Collections.Generic;
@@ -629,6 +629,46 @@ namespace CommonUtil
         /// リフレッシュレート（Hz）を取得または設定します。
         /// </summary>
         public virtual int RefreshRate { get; set; }
+
+        /// <summary>
+        /// 作業領域の左端から、幅に割合を掛けた分だけ右の X 座標を取得します。
+        /// </summary>
+        /// <param name="rate">割合（0.0 ～ 1.0。1.0 で作業領域全体）。</param>
+        /// <returns>仮想画面上の X 座標。</returns>
+        public virtual int GetLeftByRate(double rate)
+        {
+            return Convert.ToInt32(WorkingArea.Left + WorkingArea.Width * rate);
+        }
+
+        /// <summary>
+        /// 作業領域の上端から、高さに割合を掛けた分だけ下の Y 座標を取得します。
+        /// </summary>
+        /// <param name="rate">割合（0.0 ～ 1.0。1.0 で作業領域全体）。</param>
+        /// <returns>仮想画面上の Y 座標。</returns>
+        public virtual int GetTopByRate(double rate)
+        {
+            return Convert.ToInt32(WorkingArea.Top + WorkingArea.Height * rate);
+        }
+
+        /// <summary>
+        /// 作業領域の幅に割合を掛けた大きさを取得します。
+        /// </summary>
+        /// <param name="rate">割合（0.0 ～ 1.0。1.0 で作業領域全体）。</param>
+        /// <returns>幅。</returns>
+        public virtual int GetWidthByRate(double rate)
+        {
+            return Convert.ToInt32(WorkingArea.Width * rate);
+        }
+
+        /// <summary>
+        /// 作業領域の高さに割合を掛けた大きさを取得します。
+        /// </summary>
+        /// <param name="rate">割合（0.0 ～ 1.0。1.0 で作業領域全体）。</param>
+        /// <returns>高さ。</returns>
+        public virtual int GetHeightByRate(double rate)
+        {
+            return Convert.ToInt32(WorkingArea.Height * rate);
+        }
 
         /// <summary>
         /// 位置、デバイス名、解像度を表す文字列を返します。

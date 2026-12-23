@@ -4,7 +4,7 @@
 
 ソース: [ScreenUtility.cs](ScreenUtility.cs)（`ScreenInfo` クラスも同じファイルに含みます）
 
-バージョン: 2.1.0（変更点は末尾の「[更新履歴](#更新履歴)」を参照）
+バージョン: 2.2.0（変更点は末尾の「[更新履歴](#更新履歴)」を参照）
 
 ## 座標とモニターの一覧
 
@@ -154,6 +154,21 @@ public class MyScreenUtility : ScreenUtility
 
 ### メソッド
 
+#### 割合から位置・大きさを取得する
+
+作業領域（`WorkingArea`）に対する割合から、位置や大きさを整数で取得します。すべて `public virtual` です。
+
+| メソッド | 説明 |
+| --- | --- |
+| `int GetLeftByRate(double rate)` | X 座標（`WorkingArea.Left + WorkingArea.Width * rate`）を返します |
+| `int GetTopByRate(double rate)` | Y 座標（`WorkingArea.Top + WorkingArea.Height * rate`）を返します |
+| `int GetWidthByRate(double rate)` | 幅（`WorkingArea.Width * rate`）を返します |
+| `int GetHeightByRate(double rate)` | 高さ（`WorkingArea.Height * rate`）を返します |
+
+- `rate` は 0.0（0%）～ 1.0（100%）を想定していますが、範囲は確認しません。負の値や 1.0 を超える値もそのまま計算するので、作業領域の外の位置も求められます。
+- 端数は `Convert.ToInt32` で丸めます（最も近い整数。ちょうど 0.5 の場合は偶数の側）。
+- `rate` が NaN や無限大の場合や、結果が `int` の範囲を超える場合は `OverflowException` を投げます。
+
 #### ToString()
 
 位置、デバイス名、解像度を `"0: \\.\DISPLAY1 1920x1080 (プライマリ)"` の形式で返します。プライマリでない場合は `" (プライマリ)"` が付きません。
@@ -166,6 +181,15 @@ foreach (ScreenInfo screen in ScreenUtility.GetScreens())
     Console.WriteLine(screen); // 0: \\.\DISPLAY1 1920x1080 (プライマリ)
     Console.WriteLine("作業領域: {0}、{1} Hz", screen.WorkingArea, screen.RefreshRate);
 }
+
+// 作業領域の右半分にフォームを置く
+ScreenInfo primary = ScreenUtility.GetPrimaryScreen();
+form.StartPosition = FormStartPosition.Manual;
+form.Bounds = new Rectangle(
+    primary.GetLeftByRate(0.5),
+    primary.GetTopByRate(0),
+    primary.GetWidthByRate(0.5),
+    primary.GetHeightByRate(1));
 
 // テストや計算用に自分で作ることもできる
 var info = new ScreenInfo
@@ -200,6 +224,7 @@ public class MyScreenInfo : ScreenInfo
 
 | バージョン | 日付 | 変更点 |
 | --- | --- | --- |
+| 2.2.0 | 2026-12-23 | `ScreenInfo` に `GetLeftByRate(double rate)`・`GetTopByRate(double rate)`・`GetWidthByRate(double rate)`・`GetHeightByRate(double rate)` を追加。 |
 | 2.1.0 | 2026-12-23 | `IsRectOverlap(int left1, int top1, int right1, int bottom1, int left2, int top2, int right2, int bottom2)` を追加。 |
 | 2.0.0 | 2026-12-18 | 仕様変更: 名前空間を `CSharpSamples` から `CommonUtil` に変更（型名・メンバーは変更なし）。`using CSharpSamples;` や `CSharpSamples.ScreenUtility` のような完全修飾名で参照している箇所は、そのままではビルドエラーになるため `CommonUtil` に書き換える。 |
 | 1.0.0 | 2026-12-17 | 更新履歴の記録を開始（この時点の内容を 1.0.0 とする）。 |

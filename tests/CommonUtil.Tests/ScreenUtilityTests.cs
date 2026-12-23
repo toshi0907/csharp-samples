@@ -314,6 +314,29 @@ namespace CommonUtil.Tests
             Assert.AreEqual(1024, screen.Height);
         }
 
+        [TestCase(0.0, -1920, 40, 0, 0)]
+        [TestCase(0.25, -1440, 300, 480, 260)]
+        [TestCase(0.3333, -1280, 387, 640, 347)]
+        [TestCase(1.0, 0, 1080, 1920, 1040)]
+        [TestCase(1.5, 960, 1600, 2880, 1560)]
+        [TestCase(-0.5, -2880, -480, -960, -520)]
+        public void GetByRate_CalculatesFromWorkingArea(double rate, int left, int top, int width, int height)
+        {
+            var screen = new ScreenInfo();
+            screen.Bounds = new Rectangle(-1920, 0, 1920, 1080);
+            screen.WorkingArea = new Rectangle(-1920, 40, 1920, 1040);
+            Assert.AreEqual(left, screen.GetLeftByRate(rate));
+            Assert.AreEqual(top, screen.GetTopByRate(rate));
+            Assert.AreEqual(width, screen.GetWidthByRate(rate));
+            Assert.AreEqual(height, screen.GetHeightByRate(rate));
+        }
+
+        [Test]
+        public void GetByRate_NaN_Throws()
+        {
+            Assert.Throws<OverflowException>(() => new ScreenInfo().GetLeftByRate(double.NaN));
+        }
+
         [Test]
         public void ToString_ReturnsIndexDeviceNameAndResolution()
         {
