@@ -6,7 +6,7 @@
 
 | アプリ | 種類 | 内容 | 使っている `CommonUtil` のクラス |
 | --- | --- | --- | --- |
-| [`ClipOpen`](ClipOpen/ClipOpen.cs) | 画面なし（Windows アプリ） | クリップボードのファイル・フォルダ・URL を開く（ファイルは設定したフォルダへコピーして開く） | `ClipboardUtility`、`PathTypeUtility`、`ProcessUtility`、`StringUtility` |
+| [`ClipOpen`](ClipOpen/ClipOpen.cs) | 画面なし（Windows アプリ） | クリップボードのファイル・フォルダ・URL を開く（ファイルは設定したフォルダへコピーして開く） | `ClipboardUtility`、`PathTypeUtility`、`ProcessUtility`（継承）、`StringUtility` |
 | [`CsvToMarkdown`](CsvToMarkdown/CsvToMarkdown.cs) | コンソール | CSV ファイルを Markdown の表に変換する | `CsvUtility`、`FileUtility`、`StringUtility` |
 | [`ScreenViewer`](ScreenViewer/ScreenViewer.cs) | Windows フォーム | 接続されているモニターの情報を一覧表示し、CSV としてクリップボードにコピーする | `ScreenUtility`、`ClipboardUtility`、`CsvUtility` |
 
@@ -23,7 +23,7 @@
 - コピー先は、`ClipOpen.exe` と同じフォルダの `ClipOpen.exe.config` にある `CopyDirectory` に絶対パスで指定します。`%TEMP%` などの環境変数を使えます。既定値は `%TEMP%\ClipOpen` で、フォルダが無ければ作成します。
 - コピー先に同じ名前のファイルがある場合は**上書き**します（前のコピーに加えた変更は消えます）。前のコピーをアプリが開いたままで上書きできない場合は、メッセージを表示します。コピーしたファイルは削除しません。
 - 複数のファイルやフォルダがある場合は、先頭の 1 つだけを開きます。テキストが複数行の場合も、空でない最初の行だけを使います。
-- テキストの前後の空白と、前後を囲む二重引用符は取り除きます。相対パスは対象にしません。
+- テキストの前後の空白と、前後を囲む二重引用符は取り除きます。相対パス（`C:file.txt` や `\file.txt` のように、カレント ディレクトリやカレント ドライブによって変わるものを含む）は対象にしません。
 - 実行ファイルやスクリプトも、ほかのファイルと同じように開く（実行する）ので、信頼できないファイルには使わないでください。
 - 空の場合、どれにも当てはまらない場合、パスが存在しない場合、開けなかった場合は、理由をメッセージで表示します。
 - 終了コードは、開いた場合が 0、開けなかった場合が 1 です。

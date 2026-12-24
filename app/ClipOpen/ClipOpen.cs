@@ -24,6 +24,7 @@ namespace ClipOpen
     public class Program
     {
         private const string CopyDirectoryKey = "CopyDirectory";
+        private const string ReadErrorMessage = "クリップボードを読み取れませんでした。";
         private const int MaxPathLengthInMessage = 300;
 
         /// <summary>
@@ -64,14 +65,19 @@ namespace ClipOpen
         private static string OpenClipboard()
         {
             IList<string> paths;
-            string text;
-            if (!ClipboardUtility.TryGetFileDropList(out paths) || !ClipboardUtility.TryGetText(out text))
+            if (!ClipboardUtility.TryGetFileDropList(out paths))
             {
-                return "クリップボードを読み取れませんでした。";
+                return ReadErrorMessage;
             }
 
             // 複数ある場合は先頭の 1 つだけを開く
-            return paths.Count > 0 ? OpenPath(paths[0]) : OpenText(GetFirstLine(text));
+            if (paths.Count > 0)
+            {
+                return OpenPath(paths[0]);
+            }
+
+            string text;
+            return ClipboardUtility.TryGetText(out text) ? OpenText(GetFirstLine(text)) : ReadErrorMessage;
         }
 
         private static string GetFirstLine(string text)
@@ -97,19 +103,35 @@ namespace ClipOpen
 
         private static string OpenText(string text)
         {
-            if (PathTypeUtility.IsUrl(text, Uri.UriSchemeHttp, Uri.UriSchemeHttps))
+            // IsUrl は二重引用符を取り除いて判定するので、そのままでも URL として解析できることを確認する
+            Uri uri;
+            if (PathTypeUtility.IsUrl(text, Uri.UriSchemeHttp, Uri.UriSchemeHttps) && Uri.TryCreate(text, UriKind.Absolute, out uri))
             {
-                OpenUrl(text);
+                FileOpener.OpenUrl(uri);
                 return null;
             }
 
-            // 相対パスはカレント ディレクトリによって指すものが変わるので、パスとして扱わない
-            if (text.IndexOfAny(Path.GetInvalidPathChars()) >= 0 || !Path.IsPathRooted(text))
+            if (text.IndexOfAny(Path.GetInvalidPathChars()) >= 0 || !IsAbsolutePath(text))
             {
                 return "クリップボードに、開けるファイル・フォルダ・URL がありません。";
             }
 
             return OpenPath(text);
+        }
+
+        /// <summary>
+        /// カレント ディレクトリやカレント ドライブによって指すものが変わらないパスかどうかを判定します。
+        /// </summary>
+        private static bool IsAbsolutePath(string path)
+        {
+            // Path.IsPathRooted は "C:file" や "\\file" でも true になるので使わない
+            return path.Length >= 3
+                && ((path[1] == ':' && IsSeparator(path[2])) || (IsSeparator(path[0]) && IsSeparator(path[1])));
+        }
+
+        private static bool IsSeparator(char value)
+        {
+            return value == Path.DirectorySeparatorChar || value == Path.AltDirectorySeparatorChar;
         }
 
         private static string OpenPath(string path)
@@ -120,19 +142,19 @@ namespace ClipOpen
                 return null;
             }
 
-            if (!File.Exists(path))
-            {
-                return "ファイルまたはフォルダが見つかりません。\n" + StringUtility.Truncate(path, MaxPathLengthInMessage);
-            }
+            return File.Exists(path) ? OpenFile(path) : CreateNotFoundMessage(path);
+        }
 
-            return OpenFile(path);
+        private static string CreateNotFoundMessage(string path)
+        {
+            return "ファイルまたはフォルダが見つかりません。\n" + StringUtility.Truncate(path, MaxPathLengthInMessage);
         }
 
         private static string OpenFile(string path)
         {
             string setting = ConfigurationManager.AppSettings[CopyDirectoryKey];
             string copyDirectory = Environment.ExpandEnvironmentVariables(setting ?? string.Empty).Trim();
-            if (!Path.IsPathRooted(copyDirectory))
+            if (!IsAbsolutePath(copyDirectory))
             {
                 return "ClipOpen.exe.config の " + CopyDirectoryKey + " に、コピー先のフォルダを絶対パスで指定してください。";
             }
@@ -144,17 +166,7 @@ namespace ClipOpen
             }
 
             Directory.CreateDirectory(copyDirectory);
-            ProcessUtility.OpenFileWithCopy(path, copyDirectory);
-            return null;
-        }
-
-        private static void OpenUrl(string url)
-        {
-            // ProcessUtility.OpenWebUrl は、エスケープされていない文字を含む URL では何もしない。
-            // ブラウザーのアドレス バーと同じように開けるよう、エスケープした URL を渡す
-            using (Process.Start(new Uri(url).AbsoluteUri))
-            {
-            }
+            return FileOpener.TryOpenCopy(path, copyDirectory) ? null : CreateNotFoundMessage(path);
         }
 
         private static bool IsExpected(Exception ex)
@@ -166,6 +178,48 @@ namespace ClipOpen
                 || ex is NotSupportedException
                 || ex is Win32Exception
                 || ex is ConfigurationErrorsException;
+        }
+    }
+
+    /// <summary>
+    /// 開けなかった場合が分かるように、ファイルと URL を開くメソッドを提供します。
+    /// </summary>
+    public class FileOpener : ProcessUtility
+    {
+        /// <summary>
+        /// 派生クラスから呼び出される初期化処理です。
+        /// </summary>
+        protected FileOpener()
+        {
+        }
+
+        /// <summary>
+        /// ファイルをコピーし、コピー先のファイルを既定のアプリで開きます。
+        /// </summary>
+        /// <param name="path">開くファイルのパス。</param>
+        /// <param name="copyDirectory">コピー先のフォルダのパス。</param>
+        /// <returns>開いた場合は true、ファイルが存在しない場合は false。</returns>
+        public static bool TryOpenCopy(string path, string copyDirectory)
+        {
+            string copiedPath = CopyToDirectory(path, copyDirectory);
+            if (copiedPath == null)
+            {
+                return false;
+            }
+
+            StartProcess(new ProcessStartInfo(copiedPath));
+            return true;
+        }
+
+        /// <summary>
+        /// URL を既定のブラウザーで開きます。
+        /// </summary>
+        /// <param name="uri">開く URL。</param>
+        public static void OpenUrl(Uri uri)
+        {
+            // OpenWebUrl は、エスケープされていない文字を含む URL では何もしない。
+            // ブラウザーのアドレス バーと同じように開けるよう、エスケープした URL を渡す
+            StartProcess(new ProcessStartInfo(uri.AbsoluteUri));
         }
     }
 }

@@ -23,13 +23,17 @@ function Write-Result([string]$Name, [bool]$Passed) {
     $script:failed = $true
 }
 
-# アプリを実行して終了コードを返す。メッセージが表示された場合は閉じる
+# アプリを実行して終了コードを返す。メッセージが表示された場合は $messageShown に記録して閉じる
 function Invoke-App {
-    $process = Start-Process -FilePath $script:exe -PassThru
+    $script:messageShown = $false
+    $process = Start-Process -FilePath $script:exe -WorkingDirectory $script:root -PassThru
     $null = $process.Handle # 終了コードを取得できるよう、ハンドルを保持する
     $exited = Wait-Until {
         $process.Refresh()
-        if (-not $process.HasExited -and $process.MainWindowTitle -eq 'ClipOpen') { $null = $process.CloseMainWindow() }
+        if (-not $process.HasExited -and $process.MainWindowTitle -eq 'ClipOpen') {
+            $script:messageShown = $true
+            $null = $process.CloseMainWindow()
+        }
         $process.HasExited
     }
     if (-not $exited) { $process.Kill(); return -1 }
@@ -69,7 +73,8 @@ function Test-Folder([string]$Name, [string]$Path, [scriptblock]$SetClipboard) {
 
 function Test-Message([string]$Name, [scriptblock]$SetClipboard) {
     & $SetClipboard
-    Write-Result $Name ((Invoke-App) -eq 1)
+    $code = Invoke-App
+    Write-Result $Name ($code -eq 1 -and $script:messageShown)
 }
 
 $root = Join-Path ([System.IO.Path]::GetTempPath()) ('ClipOpenTest_' + [Guid]::NewGuid().ToString('N'))
@@ -134,7 +139,11 @@ try {
     Test-Message '該当なしのテキスト' { Set-Text 'hello <world>' }
     Test-Message 'http・https 以外の URL' { Set-Text 'ftp://example.com/' }
     Test-Message '存在しないパス' { Set-Text (Join-Path $root 'missing.txt') }
-    Test-Message '相対パス' { Set-Text 'ClipOpen.exe' }
+    Test-Message '二重に引用符で囲まれた URL' { Set-Text '""https://example.com/""' }
+    # カレント ディレクトリは $root なので、どれも実際にあるファイルを指す
+    Test-Message '相対パス' { Set-Text 'open me.cmd' }
+    Test-Message 'ドライブの相対パス' { Set-Text ($root.Substring(0, 2) + 'open me.cmd') }
+    Test-Message 'ドライブ名の無いパス' { Set-Text $source.Substring(2) }
     Test-Message '空のクリップボード' { [System.Windows.Forms.Clipboard]::Clear() }
     Test-Message 'コピー先のフォルダにあるファイル' { Set-FileDrop $copied }
 }
