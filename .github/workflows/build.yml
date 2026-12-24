@@ -66,6 +66,12 @@ jobs:
           Write-Host $actual
           if ($actual -cne $expected) { Write-Host '::error::Unexpected CsvToMarkdown output'; exit 1 }
 
+      # サンプルアプリ（画面なし）を実行し、クリップボードの内容が開かれることを確認する
+      - name: Check ClipOpen
+        shell: powershell
+        timeout-minutes: 5
+        run: ./scripts/Test-ClipOpen.ps1
+
       - uses: actions/upload-artifact@v4
         if: always()
         with:
