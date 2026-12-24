@@ -124,7 +124,7 @@ namespace ClipOpen
         /// </summary>
         private static bool IsAbsolutePath(string path)
         {
-            // Path.IsPathRooted は "C:file" や "\\file" でも true になるので使わない
+            // Path.IsPathRooted は "C:file" や "\file" でも true になるので使わない
             return path.Length >= 3
                 && ((path[1] == ':' && IsSeparator(path[2])) || (IsSeparator(path[0]) && IsSeparator(path[1])));
         }
