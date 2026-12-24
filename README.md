@@ -17,6 +17,7 @@
 | --- | --- |
 | `CommonUtil.sln` | ソリューション（VS2013 形式） |
 | `src/CommonUtil` | ライブラリ本体。`.cs` ファイルはすべてこのフォルダ直下に置く。ファイルごとのドキュメント（`ファイル名.md`）も同じフォルダに置く |
+| `app` | `CommonUtil` を使ったアプリ。アプリごとに別のプロジェクトにする（一覧と追加のルールは [app/README.md](app/README.md) を参照） |
 | `tests/CommonUtil.Tests` | 単体テストと簡易テストランナー（コンソール アプリ） |
 | `scripts/Test-CompileItems.ps1` | `.cs` ファイルが csproj に登録されているかの確認 |
 | `scripts/Test-Docs.ps1` | ファイルごとのドキュメントがあり、README からリンクされているかと、バージョンと更新履歴が揃っているかの確認 |
@@ -238,4 +239,4 @@ NUnit に似た書き方の簡易テストランナーを `tests/CommonUtil.Test
 
 ## GitHub Actions
 
-プルリクエストと `main` への push で、ビルド（C# 5.0、警告はエラー扱い）とテストを実行します。ランナーに .NET Framework 4.5 の Targeting Pack が無いため、CI でだけ NuGet から参照アセンブリを取得しています。実行結果の Artifacts から、ビルドしたライブラリ（`CommonUtil`）とテスト結果（`TestResults`）をダウンロードできます。
+プルリクエストと `main` への push で、ビルド（C# 5.0、警告はエラー扱い。`app` のアプリも含む）とテスト、`CsvToMarkdown` の動作確認を実行します。ランナーに .NET Framework 4.5 の Targeting Pack が無いため、CI でだけ NuGet から参照アセンブリを取得しています。実行結果の Artifacts から、ビルドしたライブラリ（`CommonUtil`）、アプリ（`Apps`）、テスト結果（`TestResults`）をダウンロードできます。

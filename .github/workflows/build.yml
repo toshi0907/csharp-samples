@@ -51,6 +51,21 @@ jobs:
           tests\CommonUtil.Tests\bin\Release\CommonUtil.Tests.exe | Tee-Object -FilePath TestResults\TestResult.txt
           exit $LASTEXITCODE
 
+      # サンプルアプリ（コンソール）を実行し、変換結果を確認する
+      - name: Check CsvToMarkdown
+        shell: powershell
+        run: |
+          $dir = New-Item -ItemType Directory -Force (Join-Path $env:RUNNER_TEMP 'CsvToMarkdown')
+          $in = Join-Path $dir.FullName 'in.csv'
+          $out = Join-Path $dir.FullName 'out.md'
+          Set-Content -LiteralPath $in -Encoding UTF8 -Value 'id,name', '1,"a|b, c"', '2'
+          app\CsvToMarkdown\bin\Release\CsvToMarkdown.exe $in $out
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          $actual = (Get-Content -LiteralPath $out) -join "`n"
+          $expected = '| id | name |', '| --- | --- |', '| 1 | a\|b, c |', '| 2 |  |' -join "`n"
+          Write-Host $actual
+          if ($actual -cne $expected) { Write-Host '::error::Unexpected CsvToMarkdown output'; exit 1 }
+
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -61,3 +76,8 @@ jobs:
         with:
           name: CommonUtil
           path: src/CommonUtil/bin/Release/
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Apps
+          path: app/*/bin/Release/
