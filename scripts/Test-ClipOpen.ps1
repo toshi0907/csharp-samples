@@ -112,13 +112,18 @@ try {
     try {
         Set-Text "http://127.0.0.1:$($listener.LocalEndpoint.Port)/clip open"
         $code = Invoke-App
-        $request = ''
-        if (Wait-Until { $listener.Pending() } 30) {
-            $client = $listener.AcceptTcpClient()
-            $client.ReceiveTimeout = 5000
-            $reader = New-Object System.IO.StreamReader $client.GetStream()
-            try { $request = $reader.ReadLine() } finally { $client.Close() }
-        }
+        # ブラウザーはリクエストを送らない接続（事前接続）もするので、リクエストが届くまで順に受け取る
+        $script:request = ''
+        $null = Wait-Until {
+            if ($listener.Pending()) {
+                $client = $listener.AcceptTcpClient()
+                $client.ReceiveTimeout = 2000
+                try { $script:request = (New-Object System.IO.StreamReader $client.GetStream()).ReadLine() }
+                catch { Write-Host "接続からリクエストを読み取れませんでした: $($_.Exception.Message)" }
+                finally { $client.Close() }
+            }
+            [bool]$script:request
+        } 30
         Write-Host "request: $request"
         Write-Result 'URL' ($code -eq 0 -and $request -like 'GET /clip%20open *')
     }
