@@ -240,4 +240,4 @@ NUnit に似た書き方の簡易テストランナーを `tests/CommonUtil.Test
 
 ## GitHub Actions
 
-プルリクエストと `main` への push で、ビルド（C# 5.0、警告はエラー扱い。`app` のアプリも含む）とテスト、`CsvToMarkdown` と `ClipOpen` の動作確認を実行します。ランナーに .NET Framework 4.5 の Targeting Pack が無いため、CI でだけ NuGet から参照アセンブリを取得しています。実行結果の Artifacts から、ビルドしたライブラリ（`CommonUtil`）、アプリ（`Apps`）、テスト結果（`TestResults`）をダウンロードできます。
+プルリクエストと `main` への push で、ビルド（C# 5.0、警告はエラー扱い。`app` のアプリも含む）とテスト、`CsvToMarkdown`・`CsvToPlantUml`・`ClipOpen` の動作確認を実行します。ランナーに .NET Framework 4.5 の Targeting Pack が無いため、CI でだけ NuGet から参照アセンブリを取得しています。実行結果の Artifacts から、ビルドしたライブラリ（`CommonUtil`）、アプリ（`Apps`）、テスト結果（`TestResults`）をダウンロードできます。
