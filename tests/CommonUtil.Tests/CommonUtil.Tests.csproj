@@ -62,6 +62,7 @@
     <Compile Include="RetryUtilityTests.cs" />
     <Compile Include="ScreenUtilityTests.cs" />
     <Compile Include="SetUpAttribute.cs" />
+    <Compile Include="SingleInstanceTests.cs" />
     <Compile Include="SingleSelectCheckBoxGroupTests.cs" />
     <Compile Include="StringUtilityTests.cs" />
     <Compile Include="TearDownAttribute.cs" />
