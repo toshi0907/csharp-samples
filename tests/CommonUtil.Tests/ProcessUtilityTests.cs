@@ -2,14 +2,21 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
+using System.Text;
+using System.Threading;
 
 namespace CommonUtil.Tests
 {
     /// <summary>
-    /// 画面が開かない範囲（パスの解決、コピー、起動情報、何もしない場合、起動の失敗）を確認する。
+    /// 画面が開かない範囲（パスの解決、コピー、起動情報、何もしない場合、起動の失敗）と、コマンドの実行を確認する。
     /// </summary>
     public class ProcessUtilityTests
     {
+        /// <summary>終了するはずのコマンドが止まったときに、テストを失敗させるためのタイムアウト。</summary>
+        private const int LongTimeout = 60000;
+
+        private static readonly string CmdPath = Path.Combine(Environment.SystemDirectory, "cmd.exe");
+
         private string workDirectory;
 
         [SetUp]
@@ -162,6 +169,152 @@ namespace CommonUtil.Tests
         }
 
         [Test]
+        public void Run_ReturnsOutputErrorAndExitCode()
+        {
+            ProcessRunResult result = ProcessUtility.Run(CmdPath, "/c echo out&(echo err>&2)&exit 3");
+            Assert.AreEqual("out\r\n", result.StandardOutput);
+            Assert.AreEqual("err\r\n", result.StandardError);
+            Assert.AreEqual(3, result.ExitCode);
+            Assert.IsFalse(result.TimedOut);
+        }
+
+        [Test]
+        public void Run_NoOutput_ReturnsEmptyStrings()
+        {
+            ProcessRunResult result = ProcessUtility.Run(CmdPath, "/c exit 0", LongTimeout);
+            Assert.AreEqual(string.Empty, result.StandardOutput);
+            Assert.AreEqual(string.Empty, result.StandardError);
+            Assert.AreEqual(0, result.ExitCode);
+            Assert.IsFalse(result.TimedOut);
+        }
+
+        [Test]
+        public void Run_LargeOutputAndError_DoesNotDeadlock()
+        {
+            const int count = 5000;
+            string line = new string('a', 100);
+            ProcessRunResult result = ProcessUtility.Run(
+                CmdPath,
+                "/c for /L %i in (1,1," + count + ") do @(echo " + line + "&echo " + line + ">&2)",
+                LongTimeout);
+            Assert.IsFalse(result.TimedOut);
+            Assert.AreEqual(0, result.ExitCode);
+            Assert.AreEqual(count * (line.Length + 2), result.StandardOutput.Length);
+            Assert.AreEqual(count * (line.Length + 2), result.StandardError.Length);
+        }
+
+        [TestCase("utf-8")]
+        [TestCase("shift_jis")]
+        public void Run_UsesWorkingDirectoryAndEncoding(string encodingName)
+        {
+            Encoding encoding = Encoding.GetEncoding(encodingName);
+            File.WriteAllBytes(Path.Combine(workDirectory, "a.txt"), encoding.GetBytes("日本語"));
+
+            ProcessRunResult result = ProcessUtility.Run(CmdPath, "/c type a.txt&type a.txt>&2", LongTimeout, workDirectory, encoding);
+            Assert.AreEqual("日本語", result.StandardOutput);
+            Assert.AreEqual("日本語", result.StandardError);
+        }
+
+        [Test]
+        public void Run_DecodingFails_ThrowsInCallerThread()
+        {
+            File.WriteAllBytes(Path.Combine(workDirectory, "a.txt"), new byte[] { 0x93, 0xFA });
+            Encoding encoding = new UTF8Encoding(false, true);
+            Assert.Throws<DecoderFallbackException>(() => ProcessUtility.Run(CmdPath, "/c type a.txt", LongTimeout, workDirectory, encoding));
+        }
+
+        [Test]
+        public void Run_CommandReadsInput_ReceivesEndOfInput()
+        {
+            string findstrPath = Path.Combine(Environment.SystemDirectory, "findstr.exe");
+            ProcessRunResult result = ProcessUtility.Run(findstrPath, "a", LongTimeout);
+            Assert.IsFalse(result.TimedOut);
+            Assert.AreEqual(1, result.ExitCode);
+        }
+
+        [Test]
+        public void Run_Timeout_KillsDescendantsAndReturnsPartialOutput()
+        {
+            // 子の cmd と孫の ping が動いている間は、リダイレクト先の child.txt を削除できない
+            string childOutput = Path.Combine(workDirectory, "child.txt");
+            var stopwatch = Stopwatch.StartNew();
+            ProcessRunResult result = ProcessUtility.Run(
+                CmdPath,
+                "/c echo before&>child.txt cmd /c ping -n 60 127.0.0.1&echo after",
+                3000,
+                workDirectory,
+                null);
+            Assert.IsTrue(result.TimedOut);
+            Assert.AreEqual(null, result.ExitCode);
+            Assert.AreEqual("before\r\n", result.StandardOutput);
+            Assert.IsTrue(stopwatch.ElapsedMilliseconds < 30000, "強制終了に時間がかかっています。");
+            Assert.IsTrue(File.Exists(childOutput), "子プロセスが起動していません。");
+            Assert.IsTrue(TryDelete(childOutput), "子プロセスが終了していません。");
+        }
+
+        [Test]
+        public void Run_ChildKeepsOutputOpenAfterParentExits_TimesOutAndKillsChild()
+        {
+            // cmd はすぐに終了し、標準出力を引き継いだ ping だけが残る
+            var stopwatch = Stopwatch.StartNew();
+            ProcessRunResult result = ProcessUtility.Run(CmdPath, "/c start \"\" /b ping -n 60 127.0.0.1", 3000);
+            Assert.IsTrue(result.TimedOut);
+            Assert.AreEqual(null, result.ExitCode);
+            Assert.IsTrue(result.StandardOutput.Contains("127.0.0.1"));
+
+            // ping が残ると、出力が閉じるのを待つ上限（5 秒）まで戻らない
+            Assert.IsTrue(stopwatch.ElapsedMilliseconds < 7500, "子プロセスが終了していません。");
+        }
+
+        [Test]
+        public void Run_InvalidArguments_Throws()
+        {
+            Assert.Throws<ArgumentNullException>(() => ProcessUtility.Run(null, string.Empty));
+            Assert.Throws<ArgumentException>(() => ProcessUtility.Run(string.Empty, string.Empty));
+            Assert.Throws<ArgumentOutOfRangeException>(() => ProcessUtility.Run(CmdPath, "/c exit 0", -2));
+            Assert.Throws<ArgumentNullException>(() => DerivedProcessUtility.CallRunProcess(null, 0));
+        }
+
+        [Test]
+        public void Run_ExeOrWorkingDirectoryNotFound_ThrowsWin32Exception()
+        {
+            string missing = Path.Combine(workDirectory, "missing");
+            Assert.Throws<Win32Exception>(() => ProcessUtility.Run(missing + ".exe", null));
+            Assert.Throws<Win32Exception>(() => ProcessUtility.Run(CmdPath, "/c exit 0", LongTimeout, missing, null));
+        }
+
+        [Test]
+        public void CreateRunStartInfo_HidesWindow()
+        {
+            ProcessStartInfo startInfo = DerivedProcessUtility.CallCreateRunStartInfo("a.exe", null, null, null);
+            Assert.AreEqual("a.exe", startInfo.FileName);
+            Assert.AreEqual(string.Empty, startInfo.Arguments);
+            Assert.AreEqual(string.Empty, startInfo.WorkingDirectory);
+            Assert.IsTrue(startInfo.CreateNoWindow);
+            Assert.IsFalse(startInfo.UseShellExecute);
+        }
+
+        [Test]
+        public void RunProcess_CustomStartInfo_ReturnsOutput()
+        {
+            // リダイレクトを設定していない起動情報でも、出力を取得できる
+            var startInfo = new ProcessStartInfo(CmdPath, "/c echo %COMMONUTIL_TEST%");
+            startInfo.UseShellExecute = false;
+            startInfo.CreateNoWindow = true;
+            startInfo.EnvironmentVariables["COMMONUTIL_TEST"] = "value";
+            Assert.AreEqual("value\r\n", DerivedProcessUtility.CallRunProcess(startInfo, LongTimeout).StandardOutput);
+        }
+
+        [Test]
+        public void ProcessRunResult_CanBeInherited()
+        {
+            Assert.IsInheritable(typeof(ProcessRunResult));
+            ProcessRunResult result = new DerivedProcessRunResult();
+            result.StandardOutput = "a\r\n";
+            Assert.AreEqual("a", result.StandardOutput);
+        }
+
+        [Test]
         public void CanBeInheritedButNotInstantiated()
         {
             // static class は継承できないため、protected コンストラクターを持つ通常のクラスにしている
@@ -175,6 +328,35 @@ namespace CommonUtil.Tests
             string path = Path.Combine(workDirectory, name);
             File.WriteAllText(path, contents);
             return path;
+        }
+
+        /// <summary>終了したプロセスのファイルが閉じるまで少し待ちながら、ファイルを削除する。</summary>
+        private static bool TryDelete(string path)
+        {
+            for (int i = 0; i < 20; i++)
+            {
+                try
+                {
+                    File.Delete(path);
+                    return true;
+                }
+                catch (IOException)
+                {
+                    Thread.Sleep(100);
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>継承できることを確認するための派生クラス。</summary>
+        private sealed class DerivedProcessRunResult : ProcessRunResult
+        {
+            public override string StandardOutput
+            {
+                get { return base.StandardOutput.TrimEnd(); }
+                set { base.StandardOutput = value; }
+            }
         }
 
         /// <summary>継承できることを確認するための派生クラス。</summary>
@@ -193,6 +375,16 @@ namespace CommonUtil.Tests
             public static ProcessStartInfo CallCreateVsCodeStartInfo(string workspaceFile, string vsCodeExePath)
             {
                 return CreateVsCodeStartInfo(workspaceFile, vsCodeExePath);
+            }
+
+            public static ProcessStartInfo CallCreateRunStartInfo(string fileName, string arguments, string workingDirectory, Encoding outputEncoding)
+            {
+                return CreateRunStartInfo(fileName, arguments, workingDirectory, outputEncoding);
+            }
+
+            public static ProcessRunResult CallRunProcess(ProcessStartInfo startInfo, int timeoutMilliseconds)
+            {
+                return RunProcess(startInfo, timeoutMilliseconds);
             }
 
             public static void CallStartProcess(ProcessStartInfo startInfo)
