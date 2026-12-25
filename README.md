@@ -44,7 +44,7 @@ Excel・Outlook を操作するクラスは COM の遅延バインディング�
 | [`CsvUtility`](src/CommonUtil/CsvUtility.md) | CSV の 1 行の分割と組み立て |
 | [`PathTypeUtility`](src/CommonUtil/PathTypeUtility.md) | 文字列が URL（http・https・ftp）・ファイル・フォルダのどれに当たるかの判定。ファイルとフォルダは存在するかどうかで判定し、結果は同じファイルにある `PathType` 列挙型（`None`・`Url`・`File`・`Directory`）で返す |
 | [`AssemblyUtility`](src/CommonUtil/AssemblyUtility.md) | アセンブリのビルド日付・ビルド日時（ファイルの最終書き込み日時）の文字列 |
-| [`ProcessUtility`](src/CommonUtil/ProcessUtility.md) | フォルダをエクスプローラーで開く、ファイルをコピーしてから既定のアプリで開く、URL を開く、ワークスペース ファイルを VSCode で開く |
+| [`ProcessUtility`](src/CommonUtil/ProcessUtility.md) | フォルダをエクスプローラーで開く、ファイルをコピーしてから既定のアプリで開く、URL を開く、ワークスペース ファイルを VSCode で開く、コマンドを実行して標準出力・標準エラー・終了コードを取得する（タイムアウト・作業フォルダ・文字コードを指定可）。実行した結果は同じファイルにある `ProcessRunResult` クラスで返す |
 | [`ConsoleUtility`](src/CommonUtil/ConsoleUtility.md) | コンソールの標準出力をファイルへの出力に切り替える |
 | [`ScreenUtility`](src/CommonUtil/ScreenUtility.md) | 画面（モニター）の情報の取得（モニターの数、すべてのモニター・プライマリ モニターの情報、仮想画面の範囲）と、マルチモニターでのウィンドウ配置の補助（点・範囲・フォームがあるモニターの判定、画面内に表示されるかの確認、作業領域に収める・中央に置く位置の計算）、2 つの矩形の重なりの判定。判定や計算はモニターの一覧を引数で渡しても使える。モニター 1 台分の情報（デバイス名、プライマリかどうか、範囲・作業領域、解像度、色数、表示設定の画素数、リフレッシュレート）は同じファイルにある `ScreenInfo` クラスで返す（作業領域の割合から位置・大きさを取得するメソッドもある） |
 | [`WindowHandleUtility`](src/CommonUtil/WindowHandleUtility.md) | ウィンドウ ハンドル（HWND）を使ったウィンドウの操作（表示中でタイトルのあるウィンドウの列挙、アクティブなウィンドウのハンドル・情報・位置と大きさの取得、指定したウィンドウの位置と大きさの取得、移動、アクティブ化、最前面表示の切り替え、最小化、ハンドルが有効かの判定、デバッグ用の一覧出力）。ウィンドウの情報（ハンドル、タイトル、プロセス ID・プロセス名）は同じファイルにある `WindowHandleItem` クラス、位置と大きさは `WindowRect` クラスで返す |
