@@ -57,6 +57,7 @@
     <Compile Include="ProcessUtilityTests.cs" />
     <Compile Include="Program.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
+    <Compile Include="RetryUtilityTests.cs" />
     <Compile Include="ScreenUtilityTests.cs" />
     <Compile Include="SetUpAttribute.cs" />
     <Compile Include="SingleSelectCheckBoxGroupTests.cs" />
