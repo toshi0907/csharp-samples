@@ -49,6 +49,7 @@
     <Compile Include="FileUtilityTests.cs" />
     <Compile Include="GlobalStopWatchTests.cs" />
     <Compile Include="GuardTests.cs" />
+    <Compile Include="HotKeyTests.cs" />
     <Compile Include="IniFileTests.cs" />
     <Compile Include="KeyboardHookTests.cs" />
     <Compile Include="LoggerTests.cs" />
