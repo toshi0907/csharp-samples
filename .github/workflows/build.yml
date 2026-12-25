@@ -66,6 +66,20 @@ jobs:
           Write-Host $actual
           if ($actual -cne $expected) { Write-Host '::error::Unexpected CsvToMarkdown output'; exit 1 }
 
+      # サンプルアプリ（Windows フォーム）の変換処理を画面なしで呼び出し、変換結果を確認する
+      - name: Check CsvToPlantUml
+        shell: powershell
+        run: |
+          $null = [System.Reflection.Assembly]::LoadFrom((Resolve-Path 'app\CsvToPlantUml\bin\Release\CsvToPlantUml.exe').ProviderPath)
+          $data = 'time,a,b,c', '0,0,0,5', '', '5,0,0,1', '10,1,0', '20,0,1,0' -join "`n"
+          $count = 0
+          $actual = [CsvToPlantUml.TimingChartConverter]::Convert($data, 'time,"clock",', [ref]$count)
+          Write-Host $actual
+          $expected = '@startuml', 'robust "clock" as CH1', 'robust "---" as CH2', 'robust "CH3" as CH3', '',
+            '@0', 'CH1 is 0', 'CH2 is 0', 'CH3 is 1', '', '@10', 'CH1 is 1', 'CH3 is 0', '',
+            '@20', 'CH1 is 0', 'CH2 is 1', '', '@enduml', '' -join "`r`n"
+          if ($actual -cne $expected -or $count -ne 3) { Write-Host '::error::Unexpected CsvToPlantUml output'; exit 1 }
+
       # サンプルアプリ（画面なし）を実行し、クリップボードの内容が開かれることを確認する
       - name: Check ClipOpen
         shell: powershell

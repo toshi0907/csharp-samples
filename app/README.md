@@ -8,6 +8,7 @@
 | --- | --- | --- | --- |
 | [`ClipOpen`](ClipOpen/ClipOpen.cs) | 画面なし（Windows アプリ） | クリップボードのファイル・フォルダ・URL を開く（ファイルは設定したフォルダへコピーして開く） | `ClipboardUtility`、`PathTypeUtility`、`ProcessUtility`（継承）、`StringUtility` |
 | [`CsvToMarkdown`](CsvToMarkdown/CsvToMarkdown.cs) | コンソール | CSV ファイルを Markdown の表に変換する | `CsvUtility`、`FileUtility`、`StringUtility` |
+| [`CsvToPlantUml`](CsvToPlantUml/CsvToPlantUml.cs) | Windows フォーム | CSV ファイルから PlantUML のタイミングチャートを作成する | `CsvUtility`、`FileUtility`、`StringUtility`、`ClipboardUtility` |
 | [`ScreenViewer`](ScreenViewer/ScreenViewer.cs) | Windows フォーム | 接続されているモニターの情報を一覧表示し、CSV としてクリップボードにコピーする | `ScreenUtility`、`ClipboardUtility`、`CsvUtility` |
 
 ### ClipOpen
@@ -39,6 +40,60 @@ CsvToMarkdown.exe <入力.csv> [出力.md]
 - 入力ファイルは UTF-8（BOM の有無は問わない）だけに対応します。項目の中の改行には対応しません。
 - セルの中の `|` と `\` はエスケープします。それ以外の Markdown の記号はそのまま出力します。
 - 終了コードは、成功が 0、変換の失敗が 1、引数の誤りが 2 です。
+
+### CsvToPlantUml
+
+データの CSV ファイルと系列名のファイルを指定して「作成」を押すと、PlantUML のタイミングチャートをテキストで表示します。結果は「コピー」でクリップボードに、「保存...」でファイル（UTF-8、BOM なし）に出力できます。
+
+ファイルは、「参照...」で選ぶか、それぞれの入力欄にドラッグ&ドロップして指定します（複数のファイルをドロップした場合は先頭の 1 つだけを使います）。
+
+データの CSV ファイル:
+
+```
+time,clock,enable
+0,0,0
+10,1,0
+20,0,1
+```
+
+- 1 列目は整数の時刻、2 列目以降は系列の値です。値は `0` なら 0、それ以外（空の項目や `0.0` も含む）はすべて 1 として扱います。列が足りない行は 0 で補います。
+- 先頭の行の 1 列目が整数でなければ、ヘッダーとして読み飛ばします（系列名には使いません）。2 行目以降の 1 列目が整数でない場合はエラーにします。
+- 空の行と 2 列未満の行は読み飛ばします。時刻の並べ替えはしません。
+
+系列名のファイル:
+
+```
+time,クロック,"有効"
+```
+
+- 全体をカンマで区切り、先頭の要素（時刻の列の名前）を読み飛ばします。2 番目の要素が、データの 2 列目の系列名です。
+- 系列名が足りない場合は `CH番号`、空の場合は `---` にします。ファイルを指定しない場合は、すべて `CH番号` になります。
+- 系列名の中の改行は空白に、二重引用符は `'` に置き換えます。
+
+出力:
+
+```
+@startuml
+robust "クロック" as CH1
+robust "有効" as CH2
+
+@0
+CH1 is 0
+CH2 is 0
+
+@10
+CH1 is 1
+
+@20
+CH1 is 0
+CH2 is 1
+
+@enduml
+```
+
+- いずれかの系列の値が変化した時刻だけを出力し、変化した系列の値だけを書きます。
+- データが 1 行もない場合は、`@startuml` と `@enduml` だけを出力します。
+- 入力ファイルは UTF-8（BOM の有無は問わない）として読み込み、UTF-8 として正しくない場合は Shift_JIS として読み込みます。項目の中の改行には対応しません（系列名のファイルを除く）。
 
 ### ScreenViewer
 
