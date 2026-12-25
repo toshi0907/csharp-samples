@@ -36,7 +36,7 @@ Excel・Outlook を操作するクラスは COM の遅延バインディング�
 | ファイル（主なクラス） | 内容 |
 | --- | --- |
 | [`Guard`](src/CommonUtil/Guard.md) | 引数チェック（null、空文字列、範囲） |
-| [`StringUtility`](src/CommonUtil/StringUtility.md) | 先頭・末尾の切り出し、省略記号付きの切り詰め、行分割 |
+| [`StringUtility`](src/CommonUtil/StringUtility.md) | 先頭・末尾の切り出し、省略記号付きの切り詰め、行分割、全角・半角の変換、ファイル名に使えない文字の置換。変換する文字の種類（英数字・記号・空白・カタカナ）は同じファイルにある `CharacterWidthTargets` 列挙型で指定する |
 | [`DateTimeUtility`](src/CommonUtil/DateTimeUtility.md) | 月初・月末、Unix 時間との変換、満年齢、現在時刻の文字列 |
 | [`GlobalStopWatch`](src/CommonUtil/GlobalStopWatch.md) | ID（文字列）ごとのストップウォッチの管理（開始・停止・リセット・再開始、経過時間の取得、経過ミリ秒のコンソール出力）。未登録の ID は最初に使った時点で作成して計測を開始する。スレッドセーフ |
 | [`RetryUtility`](src/CommonUtil/RetryUtility.md) | 失敗した処理（`Action`・`Func<T>`）の、回数と間隔を指定した再試行。再試行の対象にする例外を型または条件で指定できる |
