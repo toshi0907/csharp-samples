@@ -46,6 +46,7 @@ Excel・Outlook を操作するクラスは COM の遅延バインディング�
 | [`PathTypeUtility`](src/CommonUtil/PathTypeUtility.md) | 文字列が URL（http・https・ftp）・ファイル・フォルダのどれに当たるかの判定。ファイルとフォルダは存在するかどうかで判定し、結果は同じファイルにある `PathType` 列挙型（`None`・`Url`・`File`・`Directory`）で返す |
 | [`AssemblyUtility`](src/CommonUtil/AssemblyUtility.md) | アセンブリのビルド日付・ビルド日時（ファイルの最終書き込み日時）の文字列 |
 | [`ProcessUtility`](src/CommonUtil/ProcessUtility.md) | フォルダをエクスプローラーで開く、ファイルをコピーしてから既定のアプリで開く、URL を開く、ワークスペース ファイルを VSCode で開く、コマンドを実行して標準出力・標準エラー・終了コードを取得する（タイムアウト・作業フォルダ・文字コードを指定可）。実行した結果は同じファイルにある `ProcessRunResult` クラスで返す |
+| [`SingleInstance`](src/CommonUtil/SingleInstance.md) | 名前付きの `Mutex` を使ったアプリの二重起動の判定。破棄するか、プロセスが終了（異常終了を含む）すると、次のプロセスが起動できる。判定する範囲（ログオン中のセッション内・PC 全体）は同じファイルにある `SingleInstanceScope` 列挙型で指定する |
 | [`ConsoleUtility`](src/CommonUtil/ConsoleUtility.md) | コンソールの標準出力をファイルへの出力に切り替える |
 | [`Logger`](src/CommonUtil/Logger.md) | 日付別のログファイル（`<名前>_yyyyMMdd.log`）への出力。レベルによる絞り込み、例外の内容の出力、保存日数を過ぎたログファイルの削除ができる。スレッドセーフ。レベルは同じファイルにある `LogLevel` 列挙型（`Debug`・`Info`・`Warn`・`Error`）で指定し、書き込みの失敗は例外を投げずにイベント（`LogErrorEventArgs` クラス）で知らせる |
 | [`ScreenUtility`](src/CommonUtil/ScreenUtility.md) | 画面（モニター）の情報の取得（モニターの数、すべてのモニター・プライマリ モニターの情報、仮想画面の範囲）と、マルチモニターでのウィンドウ配置の補助（点・範囲・フォームがあるモニターの判定、画面内に表示されるかの確認、作業領域に収める・中央に置く位置の計算）、2 つの矩形の重なりの判定。判定や計算はモニターの一覧を引数で渡しても使える。モニター 1 台分の情報（デバイス名、プライマリかどうか、範囲・作業領域、解像度、色数、表示設定の画素数、リフレッシュレート）は同じファイルにある `ScreenInfo` クラスで返す（作業領域の割合から位置・大きさを取得するメソッドもある） |

@@ -58,6 +58,7 @@
     <Compile Include="Properties\AssemblyInfo.cs" />
     <Compile Include="RetryUtility.cs" />
     <Compile Include="ScreenUtility.cs" />
+    <Compile Include="SingleInstance.cs" />
     <Compile Include="SingleSelectCheckBoxGroup.cs" />
     <Compile Include="StringUtility.cs" />
     <Compile Include="WindowHandleUtility.cs" />
