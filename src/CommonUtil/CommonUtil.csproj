@@ -48,6 +48,7 @@
     <Compile Include="GlobalStopWatch.cs" />
     <Compile Include="Guard.cs" />
     <Compile Include="KeyboardHook.cs" />
+    <Compile Include="Logger.cs" />
     <Compile Include="NoWheelComboBox.cs" />
     <Compile Include="NoWheelNumericUpDown.cs" />
     <Compile Include="OutlookClient.cs" />
