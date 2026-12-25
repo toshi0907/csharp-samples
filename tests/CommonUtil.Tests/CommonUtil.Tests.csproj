@@ -50,6 +50,7 @@
     <Compile Include="GlobalStopWatchTests.cs" />
     <Compile Include="GuardTests.cs" />
     <Compile Include="KeyboardHookTests.cs" />
+    <Compile Include="LoggerTests.cs" />
     <Compile Include="NoWheelComboBoxTests.cs" />
     <Compile Include="NoWheelNumericUpDownTests.cs" />
     <Compile Include="OutlookClientTests.cs" />
