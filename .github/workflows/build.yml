@@ -70,7 +70,7 @@ jobs:
       - name: Check CsvToPlantUml
         shell: powershell
         run: |
-          Add-Type -Path app\CsvToPlantUml\bin\Release\CsvToPlantUml.exe
+          $null = [System.Reflection.Assembly]::LoadFrom((Resolve-Path 'app\CsvToPlantUml\bin\Release\CsvToPlantUml.exe').ProviderPath)
           $data = 'time,a,b,c', '0,0,0,5', '', '5,0,0,1', '10,1,0', '20,0,1,0' -join "`n"
           $count = 0
           $actual = [CsvToPlantUml.TimingChartConverter]::Convert($data, 'time,"clock",', [ref]$count)
