@@ -47,6 +47,7 @@
     <Compile Include="FileUtility.cs" />
     <Compile Include="GlobalStopWatch.cs" />
     <Compile Include="Guard.cs" />
+    <Compile Include="HotKey.cs" />
     <Compile Include="IniFile.cs" />
     <Compile Include="KeyboardHook.cs" />
     <Compile Include="Logger.cs" />
