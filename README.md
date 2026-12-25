@@ -39,6 +39,7 @@ Excel・Outlook を操作するクラスは COM の遅延バインディング�
 | [`StringUtility`](src/CommonUtil/StringUtility.md) | 先頭・末尾の切り出し、省略記号付きの切り詰め、行分割 |
 | [`DateTimeUtility`](src/CommonUtil/DateTimeUtility.md) | 月初・月末、Unix 時間との変換、満年齢、現在時刻の文字列 |
 | [`GlobalStopWatch`](src/CommonUtil/GlobalStopWatch.md) | ID（文字列）ごとのストップウォッチの管理（開始・停止・リセット・再開始、経過時間の取得、経過ミリ秒のコンソール出力）。未登録の ID は最初に使った時点で作成して計測を開始する。スレッドセーフ |
+| [`RetryUtility`](src/CommonUtil/RetryUtility.md) | 失敗した処理（`Action`・`Func<T>`）の、回数と間隔を指定した再試行。再試行の対象にする例外を型または条件で指定できる |
 | [`FileUtility`](src/CommonUtil/FileUtility.md) | フォルダ作成、共有モードでの読み込み、一時ファイル経由の安全な保存 |
 | [`CsvUtility`](src/CommonUtil/CsvUtility.md) | CSV の 1 行の分割と組み立て |
 | [`PathTypeUtility`](src/CommonUtil/PathTypeUtility.md) | 文字列が URL（http・https・ftp）・ファイル・フォルダのどれに当たるかの判定。ファイルとフォルダは存在するかどうかで判定し、結果は同じファイルにある `PathType` 列挙型（`None`・`Url`・`File`・`Directory`）で返す |

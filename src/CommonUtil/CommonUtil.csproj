@@ -54,6 +54,7 @@
     <Compile Include="PathTypeUtility.cs" />
     <Compile Include="ProcessUtility.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
+    <Compile Include="RetryUtility.cs" />
     <Compile Include="ScreenUtility.cs" />
     <Compile Include="SingleSelectCheckBoxGroup.cs" />
     <Compile Include="StringUtility.cs" />
