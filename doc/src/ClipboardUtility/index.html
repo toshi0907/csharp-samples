@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>ClipboardUtility - CommonUtil</title>
+<link rel="stylesheet" href="../../style.css" />
+</head>
+<body>
+<header class="path"><a href="../../index.html">csharp-samples</a> / <a href="../index.html">CommonUtil</a> / ClipboardUtility</header>
+<div class="page">
+<nav class="toc">
+<h2>目次</h2>
+<ul>
+<li><a href="#前提と注意点">前提と注意点</a></li>
+<li><a href="#再試行と失敗したときの動作">再試行と失敗したときの動作</a></li>
+<li><a href="#メソッド">メソッド</a>
+<ul>
+<li><a href="#有無の確認">有無の確認</a></li>
+<li><a href="#取得">取得</a></li>
+<li><a href="#設定">設定</a></li>
+<li><a href="#クリア">クリア</a></li>
+</ul>
+</li>
+<li><a href="#派生クラス向けのメンバー">派生クラス向けのメンバー</a></li>
+<li><a href="#使用例">使用例</a></li>
+<li><a href="#継承して使う">継承して使う</a></li>
+<li><a href="#history">更新履歴</a></li>
+</ul>
+</nav>
+<main>
+<h1>ClipboardUtility</h1>
+
+<p class="lead">クリップボードのテキスト・画像・ファイルのドロップリスト（エクスプローラーでコピーしたファイルの一覧）の取得・設定・有無の確認と、クリップボードのクリアを行うメソッドを提供します。クリップボードが他のプロセスに使用されている場合は再試行し、それでも失敗したときに例外を投げるメソッドと、戻り値で知らせる <code>Try～</code> メソッドがあります。クリップボードの操作には標準の <code>System.Windows.Forms.Clipboard</code> を使います。</p>
+
+<p class="source">ソース: <a href="../../../src/CommonUtil/ClipboardUtility.cs">ClipboardUtility.cs</a></p>
+
+<p class="version">バージョン: 2.0.1（変更点は末尾の「<a href="#history">更新履歴</a>」を参照）</p>
+
+<h2 id="前提と注意点">前提と注意点</h2>
+
+<ul>
+<li>設定するメソッド（<code>Set～</code>・<code>TrySet～</code>）は STA スレッドから呼び出す必要があります（Windows フォームの UI スレッドは STA です。コンソール アプリでは <code>Main</code> に <code>[STAThread]</code> を付けます）。STA でないスレッドから呼び出すと、<code>Try～</code> を含めて <code>ThreadStateException</code> を投げます。取得・有無の確認・クリアはどのスレッドからでも呼び出せます（STA でないスレッドから呼び出した場合は、内部で共有の STA スレッド〔バックグラウンド〕を 1 つ作り、そこで順に実行して終わるまで待ちます）。</li>
+<li>再試行の間は呼び出し元のスレッドが止まります。既定値では、使用中のままの場合に失敗が分かるまで約 1 秒かかります。</li>
+<li>設定すると、クリップボードにあった他の形式のデータは無くなります（テキストと画像を同時に設定することはできません）。設定した内容は、アプリケーションの終了後も残ります。</li>
+<li>設定・クリアに失敗した場合、クリップボードの内容は元のままとは限りません（設定しようとしたデータが入っていることや、空になっていることもあります）。失敗した後に呼び出し直すと、その間に他のアプリケーションがコピーした内容を消すことがあるので、再試行には引数の <code>retryCount</code> を使ってください。</li>
+<li>STA でないスレッドからの呼び出しは、アプリケーション全体で 1 つずつ実行します。コピー元の応答が遅いなどで先の呼び出しに時間がかかると、後の呼び出しは（<code>retryCount</code> が 0 でも）その間待ちます。待ち時間の上限の指定や取り消しはできません。クリアは順番が来た時点の内容を消すので、待っている間に他のアプリケーションがコピーした内容も消えます（避けたい場合は STA スレッドから呼び出します）。</li>
+</ul>
+
+<h2 id="再試行と失敗したときの動作">再試行と失敗したときの動作</h2>
+
+<p>失敗した場合は、<code>retryInterval</code> ミリ秒待ってから、最大 <code>retryCount</code> 回まで再試行します（最初の 1 回を含めると最大 <code>retryCount + 1</code> 回）。設定とクリアは「クリップボードへの登録」と「終了後も残すためのコピー」の 2 段階で行い、それぞれで最大 <code>retryCount</code> 回まで再試行します。</p>
+
+<p>取得は、標準の <code>Clipboard</code> が内部でも再試行する（100 ミリ秒間隔で 10 回。変更できません）ため、<code>retryCount</code> 回に加えて、経過時間が <code>retryCount × retryInterval</code> ミリ秒に達した場合も打ち切ります。使用中のままの場合、失敗が分かるまで、短い時間を指定しても約 1 秒かかることがあります（<code>retryCount</code> が 0 の場合も同じです）。</p>
+
+<div class="table"><table>
+<thead>
+<tr><th>定数</th><th>値</th><th>説明</th></tr>
+</thead>
+<tbody>
+<tr><td><code>DefaultRetryCount</code></td><td>10</td><td>再試行する回数の既定値</td></tr>
+<tr><td><code>DefaultRetryInterval</code></td><td>100</td><td>再試行する間隔（ミリ秒）の既定値</td></tr>
+</tbody>
+</table></div>
+
+<p>取得・設定・クリアの各メソッドには、末尾に <code>int retryCount, int retryInterval</code> を付けて回数と間隔を指定できるオーバーロードがあります（例: <code>GetText(3, 50)</code>、<code>TrySetText("abc", 3, 50)</code>）。どちらも 0 以上で、負の値の場合は <code>ArgumentOutOfRangeException</code> です。<code>retryCount</code> が 0 の場合は再試行しません（取得の内部の再試行を除く）。</p>
+
+<div class="table"><table>
+<thead>
+<tr><th>メソッド</th><th>再試行しても失敗した場合</th></tr>
+</thead>
+<tbody>
+<tr><td><code>Contains～</code>・<code>Get～</code>・<code>Set～</code>・<code>Clear</code></td><td><code>System.Runtime.InteropServices.ExternalException</code> を投げる</td></tr>
+<tr><td><code>TryGet～</code>・<code>TrySet～</code>・<code>TryClear</code></td><td>false を返す。<code>TryGet～</code> の <code>out</code> 引数はデータが無い場合と同じ値（空文字列、null、空の一覧）になる</td></tr>
+</tbody>
+</table></div>
+
+<ul>
+<li>他のプロセスが使用している場合のほか、データが壊れている、コピー元のアプリケーションが応答しないなどでデータを読み取れない場合も、失敗として扱います。コピー元の応答を待つため、失敗が分かるまで時間がかかることがあります。</li>
+<li><code>Try～</code> メソッドも、引数の誤り（null、描画できない画像など）と STA でないスレッドからの設定は例外で知らせます。</li>
+</ul>
+
+<h2 id="メソッド">メソッド</h2>
+
+<p>すべて <code>public static</code> です。再試行の回数と間隔を指定するオーバーロードは省略しています。</p>
+
+<h3 id="有無の確認">有無の確認</h3>
+
+<div class="table"><table>
+<thead>
+<tr><th>メソッド</th><th>説明</th></tr>
+</thead>
+<tbody>
+<tr><td><code>ContainsText()</code></td><td>テキストがある場合は true</td></tr>
+<tr><td><code>ContainsImage()</code></td><td>画像（ビットマップ）がある場合は true</td></tr>
+<tr><td><code>ContainsFileDropList()</code></td><td>ファイルのドロップリストがある場合は true</td></tr>
+</tbody>
+</table></div>
+
+<p>他のプロセスが使用している場合は約 1 秒再試行し、それでも確認できないときは <code>ExternalException</code> を投げます。再試行の指定や <code>Try～</code> メソッドはありません。</p>
+
+<h3 id="取得">取得</h3>
+
+<div class="table"><table>
+<thead>
+<tr><th>メソッド</th><th>説明</th></tr>
+</thead>
+<tbody>
+<tr><td><code>GetText()</code> / <code>TryGetText(out string text)</code></td><td>テキストを取得します。テキストが無い場合は空文字列</td></tr>
+<tr><td><code>GetImage()</code> / <code>TryGetImage(out Image image)</code></td><td>画像を取得します。画像が無い場合は null。取得した画像は呼び出し元で <code>Dispose</code> します</td></tr>
+<tr><td><code>GetFileDropList()</code> / <code>TryGetFileDropList(out IList&lt;string&gt; paths)</code></td><td>ファイルやフォルダのパスの一覧を取得します。無い場合は空の一覧</td></tr>
+</tbody>
+</table></div>
+
+<p><strong><code>TryGet～</code> の戻り値は、クリップボードを読み取れたかどうかです</strong>。目的の形式のデータが無い場合も、読み取れていれば true を返します（<code>TryGetImage</code> は true でも <code>image</code> が null のことがあります）。使用中で読み取れなかった場合と、データが無い場合を区別できるようにするためです。</p>
+
+<h3 id="設定">設定</h3>
+
+<div class="table"><table>
+<thead>
+<tr><th>メソッド</th><th>説明</th></tr>
+</thead>
+<tbody>
+<tr><td><code>SetText(string text)</code> / <code>TrySetText(string text)</code></td><td>テキストを設定します。null の場合は <code>ArgumentNullException</code>、空文字列の場合は <code>ArgumentException</code>（空にするときは <code>Clear()</code> を使います）</td></tr>
+<tr><td><code>SetImage(Image image)</code> / <code>TrySetImage(Image image)</code></td><td>画像を設定します。null の場合は <code>ArgumentNullException</code>。コピーをビットマップとして設定するので、透過部分は白になり（標準の <code>Clipboard.SetImage</code> では薄い灰色）、メタファイルはビットマップに変換されます。設定した後は <code>image</code> を破棄してかまいません</td></tr>
+<tr><td><code>SetFileDropList(IEnumerable&lt;string&gt; paths)</code> / <code>TrySetFileDropList(IEnumerable&lt;string&gt; paths)</code></td><td>ファイルやフォルダのパスの一覧を設定します（エクスプローラーに貼り付けるとコピーになります）。相対パスは絶対パスに変換します。存在するかどうかは確認しません。<code>paths</code> または要素が null の場合は <code>ArgumentNullException</code>、一覧や要素が空の場合は <code>ArgumentException</code>、パスとして正しくない要素がある場合は <code>Path.GetFullPath</code> の例外（<code>ArgumentException</code>、<code>NotSupportedException</code>、<code>PathTooLongException</code> など）</td></tr>
+</tbody>
+</table></div>
+
+<h3 id="クリア">クリア</h3>
+
+<div class="table"><table>
+<thead>
+<tr><th>メソッド</th><th>説明</th></tr>
+</thead>
+<tbody>
+<tr><td><code>Clear()</code> / <code>TryClear()</code></td><td>クリップボードを空にします。このクラスで扱わない形式のデータも消えます</td></tr>
+</tbody>
+</table></div>
+
+<h2 id="派生クラス向けのメンバー">派生クラス向けのメンバー</h2>
+
+<p>すべて <code>protected static</code> です。</p>
+
+<div class="table"><table>
+<thead>
+<tr><th>メソッド</th><th>説明</th></tr>
+</thead>
+<tbody>
+<tr><td><code>Execute(Action action, int retryCount, int retryInterval)</code></td><td>処理を実行し、<code>ExternalException</code>（派生型を含む）が発生した場合は再試行します（<code>ErrorCode</code> が <code>CLIPBRD_E_BAD_DATA</code>〔0x800401D3〕の場合を除く）。再試行しても失敗した場合は最後の例外を投げます。それ以外の例外は再試行せずにそのまま投げます</td></tr>
+<tr><td><code>TryExecute(Action action, int retryCount, int retryInterval)</code></td><td><code>Execute</code> と同じですが、再試行しても失敗した場合は false を返します</td></tr>
+<tr><td><code>ExecuteRead(Action action, int retryCount, int retryInterval)</code></td><td>読み取りの処理を実行し、<code>ExternalException</code>（派生型を含む）が発生した場合は再試行します。最大 <code>retryCount</code> 回か、経過時間が <code>retryCount × retryInterval</code> ミリ秒に達するまでで打ち切り、最後の例外を投げます</td></tr>
+<tr><td><code>RunInSta(Action action)</code></td><td>処理を STA スレッドで実行します。現在のスレッドが STA ならそのまま、そうでなければ共有の STA スレッドで実行して終わるまで待ちます（複数の呼び出しは順に実行します。待機中に <code>Thread.Interrupt</code> で割り込まれても、終わるまで戻りません）。処理の例外は呼び出し元に投げます</td></tr>
+<tr><td><code>ContainsFormat(string format)</code></td><td>指定したクリップボード形式（<code>DataFormats.Html</code> など）のデータがある場合は true。形式の自動変換はしません。確認できない場合は <code>ExternalException</code></td></tr>
+<tr><td><code>ReadData&lt;T&gt;(string format)</code></td><td>指定したクリップボード形式のデータを読み取ります。形式の自動変換はしません。データが無い場合は null、読み取れない場合や型が <code>T</code> でない場合は <code>ExternalException</code></td></tr>
+<tr><td><code>ReadText()</code> / <code>ReadImage()</code> / <code>ReadFileDropList()</code></td><td>標準の <code>Clipboard</code> の内部の再試行だけで読み取ります。失敗した場合は <code>ExternalException</code></td></tr>
+<tr><td><code>WriteDataObject(IDataObject data, int retryCount, int retryInterval)</code></td><td>再試行しながらデータを設定します。再試行しても失敗した場合は <code>ExternalException</code>、<code>data</code> が null の場合は <code>ArgumentNullException</code>。STA スレッドから呼び出します</td></tr>
+</tbody>
+</table></div>
+
+<h2 id="使用例">使用例</h2>
+
+<pre><code class="language-csharp">// テキスト
+ClipboardUtility.SetText("コピーする文字列");
+if (ClipboardUtility.ContainsText())
+{
+    Console.WriteLine(ClipboardUtility.GetText());
+}
+
+// 使用中の場合に例外ではなく戻り値で受け取る
+if (!ClipboardUtility.TrySetText("コピーする文字列"))
+{
+    MessageBox.Show("クリップボードが使用中です。もう一度実行してください。");
+}
+
+// 再試行の回数と間隔（ミリ秒）を変える
+string text;
+if (ClipboardUtility.TryGetText(out text, 3, 50))
+{
+    Console.WriteLine(text.Length == 0 ? "テキストはありません。" : text);
+}
+
+// 画像（画像が無い場合は null。using は null でもかまわない）
+using (Image image = ClipboardUtility.GetImage())
+{
+    if (image != null)
+    {
+        image.Save(@"C:\temp\clipboard.png", ImageFormat.Png);
+    }
+}
+
+// ファイルのドロップリスト（エクスプローラーに貼り付けられる）
+ClipboardUtility.SetFileDropList(new[] { @"C:\temp\a.txt", @"C:\temp\b.txt" });
+foreach (string path in ClipboardUtility.GetFileDropList())
+{
+    Console.WriteLine(path);
+}
+
+// 空にする
+ClipboardUtility.Clear();</code></pre>
+
+<h2 id="継承して使う">継承して使う</h2>
+
+<p>インスタンスは作れませんが、継承してメソッドを追加できます。</p>
+
+<pre><code class="language-csharp">public class MyClipboardUtility : ClipboardUtility
+{
+    protected MyClipboardUtility()
+    {
+    }
+
+    // テキストと画像を同時に設定する
+    public static void SetTextAndImage(string text, Image image)
+    {
+        var data = new DataObject();
+        data.SetText(text);
+        data.SetImage(image);
+        WriteDataObject(data, DefaultRetryCount, DefaultRetryInterval);
+    }
+}</code></pre>
+
+<h2 id="history">更新履歴</h2>
+
+<p>新しいバージョンを上に書きます。バージョンの付け方は <a href="../../../README.md">README</a> の「バージョン管理と更新履歴」を参照してください。</p>
+
+<div class="table"><table>
+<thead>
+<tr><th>バージョン</th><th>日付</th><th>変更点</th></tr>
+</thead>
+<tbody>
+<tr><td>2.0.1</td><td>2026-12-26</td><td>ドキュメントを <code>ClipboardUtility.md</code> から HTML（<code>doc/src/ClipboardUtility/index.html</code>）に移し、1 行目のコメントの参照先を変更（動作の変更なし）。</td></tr>
+<tr><td>2.0.0</td><td>2026-12-24</td><td><code>System.Windows.Forms.Clipboard</code> を使う実装に書き直し（Windows の関数の直接の呼び出しを廃止）。公開メソッドの名前・引数・戻り値は同じ。&lt;br&gt;仕様変更（名前は同じ）: <code>ContainsText</code>・<code>ContainsImage</code>・<code>ContainsFileDropList</code> は、他のプロセスが使用中でも必ず結果を返していたが、約 1 秒再試行しても確認できない場合は <code>ExternalException</code> を投げる。&lt;br&gt;仕様変更（名前は同じ）: <code>GetText</code>・<code>GetImage</code>・<code>GetFileDropList</code> と <code>TryGet～</code> は、使用中の場合に <code>retryCount</code>・<code>retryInterval</code> の指定どおりに打ち切っていたが、標準のクラスの内部の再試行のため、短い時間を指定しても失敗が分かるまで約 1 秒かかることがある（既定値の場合は以前と同じ約 1 秒）。データを読み取れない場合は再試行しなかったが、使用中の場合と区別できないため再試行する。派生クラス向けの <code>ReadText</code>・<code>ReadImage</code>・<code>ReadFileDropList</code> も、使用中の場合に約 1 秒再試行する。&lt;br&gt;仕様変更（名前は同じ）: <code>Clear</code>・<code>TryClear</code> は、失敗した場合はクリップボードを変更していなかったが、空にした後の確定に失敗した場合は、空になっていても <code>ExternalException</code> を投げる（<code>TryClear</code> は false を返す）。&lt;br&gt;仕様変更（名前は同じ）: STA でないスレッドからの取得・有無の確認・クリアは、呼び出したスレッドで実行していたが、共有の STA スレッドで 1 つずつ実行するため、先の呼び出しが終わるまで待つことがある（待っている間に他のアプリケーションがコピーした内容も、クリアで消える）。&lt;br&gt;削除: 派生クラス向けの <code>ExecuteWithOpenClipboard</code>・<code>GetClipboardHandle</code>・<code>ContainsFormat(int format)</code>・<code>EmptyClipboard</code>。移行先は <code>ReadData&lt;T&gt;(string format)</code>・<code>ContainsFormat(string format)</code>・<code>Clear(int retryCount, int retryInterval)</code>（<code>Clear</code> は中で再試行するので、<code>Execute</code>・<code>TryExecute</code> では囲まない）。&lt;br&gt;追加: 派生クラス向けの <code>ExecuteRead</code>・<code>RunInSta</code>。</td></tr>
+<tr><td>1.0.0</td><td>2026-12-23</td><td>新規作成。</td></tr>
+</tbody>
+</table></div>
+</main>
+</div>
+</body>
+</html>

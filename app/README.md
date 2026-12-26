@@ -4,100 +4,14 @@
 
 ## 収録アプリ
 
+使い方や動作は、リンク先のドキュメント（HTML。リポジトリを取得してブラウザーで開く）を参照してください。
+
 | アプリ | 種類 | 内容 | 使っている `CommonUtil` のクラス |
 | --- | --- | --- | --- |
-| [`ClipOpen`](ClipOpen/ClipOpen.cs) | 画面なし（Windows アプリ） | クリップボードのファイル・フォルダ・URL を開く（ファイルは設定したフォルダへコピーして開く） | `ClipboardUtility`、`PathTypeUtility`、`ProcessUtility`（継承）、`StringUtility` |
-| [`CsvToMarkdown`](CsvToMarkdown/CsvToMarkdown.cs) | コンソール | CSV ファイルを Markdown の表に変換する | `CsvUtility`、`FileUtility`、`StringUtility` |
-| [`CsvToPlantUml`](CsvToPlantUml/CsvToPlantUml.cs) | Windows フォーム | CSV ファイルから PlantUML のタイミングチャートを作成する | `CsvUtility`、`FileUtility`、`StringUtility`、`ClipboardUtility` |
-| [`ScreenViewer`](ScreenViewer/ScreenViewer.cs) | Windows フォーム | 接続されているモニターの情報を一覧表示し、CSV としてクリップボードにコピーする | `ScreenUtility`、`ClipboardUtility`、`CsvUtility` |
-
-### ClipOpen
-
-起動するとクリップボードの内容を 1 回だけ開いて終了します。タスク バーやショートカット キーから起動する使い方を想定しています。
-
-| クリップボードの内容 | 動作 |
-| --- | --- |
-| ファイル、ファイルのパス | 設定したフォルダへコピーし、コピー先のファイルを既定のアプリで開く |
-| フォルダ、フォルダのパス | エクスプローラーで開く |
-| http・https の URL | 既定のブラウザーで開く |
-
-- コピー先は、`ClipOpen.exe` と同じフォルダの `ClipOpen.exe.config` にある `CopyDirectory` に絶対パスで指定します。`%TEMP%` などの環境変数を使えます。既定値は `%TEMP%\ClipOpen` で、フォルダが無ければ作成します。
-- コピー先に同じ名前のファイルがある場合は**上書き**します（前のコピーに加えた変更は消えます）。前のコピーをアプリが開いたままで上書きできない場合は、メッセージを表示します。コピーしたファイルは削除しません。
-- 複数のファイルやフォルダがある場合は、先頭の 1 つだけを開きます。テキストが複数行の場合も、空でない最初の行だけを使います。
-- テキストの前後の空白と、前後を囲む二重引用符は取り除きます。相対パス（`C:file.txt` や `\file.txt` のように、カレント ディレクトリやカレント ドライブによって変わるものを含む）は対象にしません。
-- 実行ファイルやスクリプトも、ほかのファイルと同じように開く（実行する）ので、信頼できないファイルには使わないでください。
-- 空の場合、どれにも当てはまらない場合、パスが存在しない場合、開けなかった場合は、理由をメッセージで表示します。
-- 終了コードは、開いた場合が 0、開けなかった場合が 1 です。
-
-### CsvToMarkdown
-
-```
-CsvToMarkdown.exe <入力.csv> [出力.md]
-```
-
-- 1 行目を見出しにします。空の行は無視し、項目が足りない行は空のセルで補います。
-- 出力ファイルを省略すると標準出力に出力します。出力ファイルは UTF-8（BOM なし）で、既にある場合は上書きします。
-- 入力ファイルは UTF-8（BOM の有無は問わない）だけに対応します。項目の中の改行には対応しません。
-- セルの中の `|` と `\` はエスケープします。それ以外の Markdown の記号はそのまま出力します。
-- 終了コードは、成功が 0、変換の失敗が 1、引数の誤りが 2 です。
-
-### CsvToPlantUml
-
-データの CSV ファイルと系列名のファイルを指定して「作成」を押すと、PlantUML のタイミングチャートをテキストで表示します。結果は「コピー」でクリップボードに、「保存...」でファイル（UTF-8、BOM なし）に出力できます。
-
-ファイルは、「参照...」で選ぶか、それぞれの入力欄にドラッグ&ドロップして指定します（複数のファイルをドロップした場合は先頭の 1 つだけを使います）。
-
-データの CSV ファイル:
-
-```
-time,clock,enable
-0,0,0
-10,1,0
-20,0,1
-```
-
-- 1 列目は整数の時刻、2 列目以降は系列の値です。値は `0` なら 0、それ以外（空の項目や `0.0` も含む）はすべて 1 として扱います。列が足りない行は 0 で補います。
-- 先頭の行の 1 列目が整数でなければ、ヘッダーとして読み飛ばします（系列名には使いません）。2 行目以降の 1 列目が整数でない場合はエラーにします。
-- 空の行と 2 列未満の行は読み飛ばします。時刻の並べ替えはしません。
-
-系列名のファイル:
-
-```
-time,クロック,"有効"
-```
-
-- 全体をカンマで区切り、先頭の要素（時刻の列の名前）を読み飛ばします。2 番目の要素が、データの 2 列目の系列名です。
-- 系列名が足りない場合は `CH番号`、空の場合は `---` にします。ファイルを指定しない場合は、すべて `CH番号` になります。
-- 系列名の中の改行は空白に、二重引用符は `'` に置き換えます。
-
-出力:
-
-```
-@startuml
-robust "クロック" as CH1
-robust "有効" as CH2
-
-@0
-CH1 is 0
-CH2 is 0
-
-@10
-CH1 is 1
-
-@20
-CH1 is 0
-CH2 is 1
-
-@enduml
-```
-
-- いずれかの系列の値が変化した時刻だけを出力し、変化した系列の値だけを書きます。
-- データが 1 行もない場合は、`@startuml` と `@enduml` だけを出力します。
-- 入力ファイルは UTF-8（BOM の有無は問わない）として読み込み、UTF-8 として正しくない場合は Shift_JIS として読み込みます。項目の中の改行には対応しません（系列名のファイルを除く）。
-
-### ScreenViewer
-
-起動するとモニターの一覧を表示します。「更新」で一覧を取得し直し、「CSV でコピー」で見出し付きの CSV をクリップボードにコピーします。
+| [`ClipOpen`](../doc/app/ClipOpen/index.html) | 画面なし（Windows アプリ） | クリップボードのファイル・フォルダ・URL を開く（ファイルは設定したフォルダへコピーして開く） | `ClipboardUtility`、`PathTypeUtility`、`ProcessUtility`（継承）、`StringUtility` |
+| [`CsvToMarkdown`](../doc/app/CsvToMarkdown/index.html) | コンソール | CSV ファイルを Markdown の表に変換する | `CsvUtility`、`FileUtility`、`StringUtility` |
+| [`CsvToPlantUml`](../doc/app/CsvToPlantUml/index.html) | Windows フォーム | CSV ファイルから PlantUML のタイミングチャートを作成する | `CsvUtility`、`FileUtility`、`StringUtility`、`ClipboardUtility` |
+| [`ScreenViewer`](../doc/app/ScreenViewer/index.html) | Windows フォーム | 接続されているモニターの情報を一覧表示し、CSV としてクリップボードにコピーする | `ScreenUtility`、`ClipboardUtility`、`CsvUtility` |
 
 ## フォルダの構成
 
@@ -117,5 +31,6 @@ app/
 - `CommonUtil` の機能は、`src/CommonUtil/CommonUtil.csproj` へのプロジェクト参照で使います。ほかのアプリのプロジェクトは参照しません。
 - `CommonUtil.sln` の `app` ソリューション フォルダに追加します。これで CI のビルドの対象になります。
 - ビルド環境のルールはライブラリと同じです（Visual Studio 2013、C# 5.0、.NET Framework 4.5、旧形式の csproj、NuGet なし、BOM 付き UTF-8）。
-- 継承を前提にした設計、ファイルごとのバージョンと更新履歴、`.cs` ごとのドキュメント、単体テストのルールは、ライブラリ用なのでアプリには適用しません。
-- 上の「収録アプリ」の表に追記します。
+- 継承を前提にした設計、ファイルごとのバージョンと更新履歴、単体テストのルールは、ライブラリ用なのでアプリには適用しません。
+- ドキュメント（使い方、設定、動作など）を `doc/app/<アプリ名>/index.html` に書き、`doc/app/index.html` の表に追加します（書き方は [README.md](../README.md) の「ドキュメント」を参照）。
+- 上の「収録アプリ」の表に、ドキュメントへのリンク付きで追記します。

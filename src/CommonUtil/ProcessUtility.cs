@@ -1,4 +1,4 @@
-﻿// バージョン: 1.1.0（変更点は ProcessUtility.md の「更新履歴」を参照）
+﻿// バージョン: 1.1.1（変更点は doc/src/ProcessUtility/index.html の「更新履歴」を参照）
 
 using System;
 using System.Collections.Generic;

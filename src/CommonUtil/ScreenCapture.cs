@@ -1,4 +1,4 @@
-﻿// バージョン: 1.0.0（変更点は ScreenCapture.md の「更新履歴」を参照）
+﻿// バージョン: 1.0.1（変更点は doc/src/ScreenCapture/index.html の「更新履歴」を参照）
 
 using System;
 using System.Drawing;

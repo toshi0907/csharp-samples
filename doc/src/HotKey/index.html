@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>HotKey - CommonUtil</title>
+<link rel="stylesheet" href="../../style.css" />
+</head>
+<body>
+<header class="path"><a href="../../index.html">csharp-samples</a> / <a href="../index.html">CommonUtil</a> / HotKey</header>
+<div class="page">
+<nav class="toc">
+<h2>目次</h2>
+<ul>
+<li><a href="#使用例">使用例</a></li>
+<li><a href="#動作">動作</a></li>
+<li><a href="#注意点">注意点</a></li>
+<li><a href="#メソッド-イベント">メソッド・イベント</a></li>
+<li><a href="#HotKeyModifiers"><code>HotKeyModifiers</code></a></li>
+<li><a href="#HotKeyEventArgs"><code>HotKeyEventArgs</code></a></li>
+<li><a href="#派生クラス向けのメンバー">派生クラス向けのメンバー</a></li>
+<li><a href="#継承して使う">継承して使う</a></li>
+<li><a href="#history">更新履歴</a></li>
+</ul>
+</nav>
+<main>
+<h1>HotKey</h1>
+
+<p class="lead">アプリケーションがアクティブでないときも含めて、登録したキーの組み合わせ（Ctrl+Alt+V など）が押されたことを通知するグローバル ホットキー（<code>RegisterHotKey</code>）です。同じファイルに次の型があります。</p>
+
+<div class="table"><table>
+<thead>
+<tr><th>型</th><th>内容</th></tr>
+</thead>
+<tbody>
+<tr><td><code>HotKey</code></td><td>ホットキーの登録・解除、イベントでの通知</td></tr>
+<tr><td><a href="#HotKeyModifiers"><code>HotKeyModifiers</code></a></td><td>修飾キー（Ctrl・Alt・Shift・Win）を表す列挙型</td></tr>
+<tr><td><a href="#HotKeyEventArgs"><code>HotKeyEventArgs</code></a></td><td>押されたホットキーの情報</td></tr>
+</tbody>
+</table></div>
+
+<p>すべてのキー入力を監視する <a href="../KeyboardHook/index.html"><code>KeyboardHook</code></a> と違い、登録した組み合わせだけが通知されます。同じキーの複数回押し、キーの順次押し、修飾キーだけの検出には <code>KeyboardHook</code> を使ってください。</p>
+
+<p class="source">ソース: <a href="../../../src/CommonUtil/HotKey.cs">HotKey.cs</a></p>
+
+<p class="version">バージョン: 1.0.1（変更点は末尾の「<a href="#history">更新履歴</a>」を参照）</p>
+
+<h2 id="使用例">使用例</h2>
+
+<pre><code class="language-csharp">public partial class MainForm : Form
+{
+    private readonly HotKey hotKey = new HotKey();
+
+    public MainForm()
+    {
+        InitializeComponent();
+        hotKey.Pressed += hotKey_Pressed;
+
+        // 登録できない場合は false が返る
+        if (!hotKey.TryRegister(HotKeyModifiers.Control | HotKeyModifiers.Alt, Keys.V))
+        {
+            MessageBox.Show("Ctrl+Alt+V は他のアプリが使用しています。");
+        }
+
+        hotKey.TryRegister(HotKeyModifiers.Control | HotKeyModifiers.Shift, Keys.F9);
+    }
+
+    private void hotKey_Pressed(object sender, HotKeyEventArgs e)
+    {
+        // 複数登録した場合は、Key と Modifiers で区別する
+        if (e.Key == Keys.V)
+        {
+            Activate();
+        }
+        else
+        {
+            statusLabel.Text = e.Modifiers + "+" + e.Key;
+        }
+    }
+
+    protected override void OnFormClosed(FormClosedEventArgs e)
+    {
+        hotKey.Dispose();
+        base.OnFormClosed(e);
+    }
+}</code></pre>
+
+<p>登録できない理由が必要な場合は、例外を投げる <code>Register</code> を使います。</p>
+
+<pre><code class="language-csharp">try
+{
+    hotKey.Register(HotKeyModifiers.Control | HotKeyModifiers.Alt, Keys.V);
+}
+catch (Win32Exception ex)
+{
+    // 他のアプリが使用中の場合、NativeErrorCode は 1409
+    MessageBox.Show(ex.Message);
+}</code></pre>
+
+<h2 id="動作">動作</h2>
+
+<ul>
+<li>登録した組み合わせが押されると <code>Pressed</code> が 1 回発生します。キーを押し続けている間の連続通知（リピート）はありません。離して押し直すと、また発生します。</li>
+<li>修飾キーは完全に一致する必要があります。Ctrl+V を登録しても、Ctrl+Shift+V では発生しません。左右の修飾キーは区別しません。</li>
+<li>解除・破棄した後は、解除する前に押されて通知を待っていた分も含めて発生しません。</li>
+<li><code>Pressed</code> の処理で発生した例外は、フォームのイベントと同じ扱い（<code>Application.ThreadException</code>、無ければ Windows フォームの例外ダイアログ）になります。</li>
+</ul>
+
+<h2 id="注意点">注意点</h2>
+
+<ul>
+<li><strong>メッセージ ループが必要です</strong>。通知は最初に登録したスレッドで行われるため、Windows フォームの UI スレッドなど、メッセージを処理しているスレッドで登録してください（コンソール アプリでは <code>Application.Run()</code> などが必要）。</li>
+<li>登録と解除は、最初に登録したスレッドで呼んでください。別のスレッドから呼ぶと <code>InvalidOperationException</code> になります。</li>
+<li>使っている間はフィールドなどに保持してください。どこからも参照されなくなると、ガベージ コレクションで登録が解除されることがあります。</li>
+<li>登録した組み合わせは、ほかのアプリケーション（自分のアプリケーションも含む）には渡りません。<code>HotKeyModifiers.None</code> で通常のキーを登録すると、そのキーを入力できなくなります。</li>
+<li>Windows が使う組み合わせ（Win+L など）は登録できないことがあります。F12 はデバッガー用に予約されているため、使わないでください。</li>
+<li>リピートの抑止には Windows 7 以降が必要です。</li>
+</ul>
+
+<h2 id="メソッド-イベント">メソッド・イベント</h2>
+
+<div class="table"><table>
+<thead>
+<tr><th>メンバー</th><th>説明</th></tr>
+</thead>
+<tbody>
+<tr><td><code>HotKey()</code></td><td>作成します。ホットキーは登録しません</td></tr>
+<tr><td><code>event EventHandler&lt;HotKeyEventArgs&gt; Pressed</code></td><td>登録したホットキーが押されたときに発生します</td></tr>
+<tr><td><code>void Register(HotKeyModifiers modifiers, Keys key)</code></td><td>登録します。登録できない場合は <code>Win32Exception</code>（<code>NativeErrorCode</code> にエラー コード）</td></tr>
+<tr><td><code>bool TryRegister(HotKeyModifiers modifiers, Keys key)</code></td><td>登録します。登録できた場合は true、登録できない場合は false</td></tr>
+<tr><td><code>bool Unregister(HotKeyModifiers modifiers, Keys key)</code></td><td>登録を解除します。解除した場合は true、このインスタンスで登録していない場合は false</td></tr>
+<tr><td><code>void UnregisterAll()</code></td><td>このインスタンスで登録したものをすべて解除します。解除した後に、また登録できます</td></tr>
+<tr><td><code>void Dispose()</code></td><td>すべて解除して破棄します。2 回以上呼んでもかまいません。別のスレッドから呼んだ場合、イベントはすぐに発生しなくなりますが、登録の解除は最初に登録したスレッドがメッセージを処理したときになります</td></tr>
+</tbody>
+</table></div>
+
+<p>「登録できない場合」は、他のアプリや別の <code>HotKey</code> が使用中の場合と、同じインスタンスで登録済みの場合（元の登録はそのまま残ります）です。どちらもエラー コードは 1409 です。</p>
+
+<p>次の場合は、<code>TryRegister</code> でも例外を投げます。</p>
+
+<div class="table"><table>
+<thead>
+<tr><th>例外</th><th>条件</th></tr>
+</thead>
+<tbody>
+<tr><td><code>ArgumentOutOfRangeException</code></td><td><code>modifiers</code> が定義されていない値を含む、<code>key</code> が 1～254 の範囲外（<code>Keys.None</code>、<code>Keys.Control | Keys.V</code> のように修飾キーを含めた値など）</td></tr>
+<tr><td><code>ObjectDisposedException</code></td><td>破棄済み（<code>Register</code>・<code>TryRegister</code>・<code>Unregister</code>・<code>UnregisterAll</code>）</td></tr>
+<tr><td><code>InvalidOperationException</code></td><td>最初に登録したスレッドと別のスレッドから呼んだ（<code>Register</code>・<code>TryRegister</code>・<code>Unregister</code>・<code>UnregisterAll</code>）</td></tr>
+</tbody>
+</table></div>
+
+<h2 id="HotKeyModifiers"><code>HotKeyModifiers</code></h2>
+
+<p>組み合わせて指定できます（例: <code>HotKeyModifiers.Control | HotKeyModifiers.Alt</code>）。</p>
+
+<div class="table"><table>
+<thead>
+<tr><th>値</th><th>説明</th></tr>
+</thead>
+<tbody>
+<tr><td><code>None</code></td><td>修飾キーなし</td></tr>
+<tr><td><code>Alt</code></td><td>Alt キー</td></tr>
+<tr><td><code>Control</code></td><td>Ctrl キー</td></tr>
+<tr><td><code>Shift</code></td><td>Shift キー</td></tr>
+<tr><td><code>Win</code></td><td>Windows キー</td></tr>
+</tbody>
+</table></div>
+
+<h2 id="HotKeyEventArgs"><code>HotKeyEventArgs</code></h2>
+
+<div class="table"><table>
+<thead>
+<tr><th>メンバー</th><th>説明</th></tr>
+</thead>
+<tbody>
+<tr><td><code>HotKeyEventArgs(HotKeyModifiers modifiers, Keys key)</code></td><td>作成します</td></tr>
+<tr><td><code>HotKeyModifiers Modifiers</code></td><td>登録したときの修飾キー</td></tr>
+<tr><td><code>Keys Key</code></td><td>登録したときのキー（修飾キーは含みません）</td></tr>
+</tbody>
+</table></div>
+
+<h2 id="派生クラス向けのメンバー">派生クラス向けのメンバー</h2>
+
+<div class="table"><table>
+<thead>
+<tr><th>メンバー</th><th>説明</th></tr>
+</thead>
+<tbody>
+<tr><td><code>protected virtual int RegisterCore(HotKeyModifiers modifiers, Keys key)</code></td><td>登録します。<code>Register</code> と <code>TryRegister</code> から呼ばれ、登録できた場合は 0、登録できない場合は Win32 のエラー コードを返します</td></tr>
+<tr><td><code>protected virtual void OnPressed(HotKeyEventArgs e)</code></td><td><code>Pressed</code> を発生させます</td></tr>
+<tr><td><code>protected virtual void Dispose(bool disposing)</code></td><td>すべて解除します。override した場合は最後に <code>base.Dispose(disposing)</code> を呼びます</td></tr>
+<tr><td><code>protected bool IsDisposed</code></td><td>破棄済みかどうか</td></tr>
+<tr><td><code>protected void ThrowIfDisposed()</code></td><td>破棄済みの場合に <code>ObjectDisposedException</code> を投げます</td></tr>
+</tbody>
+</table></div>
+
+<h2 id="継承して使う">継承して使う</h2>
+
+<pre><code class="language-csharp">// 一時的に通知を止められるようにする
+public class PausableHotKey : HotKey
+{
+    public bool IsPaused { get; set; }
+
+    protected override void OnPressed(HotKeyEventArgs e)
+    {
+        if (!IsPaused)
+        {
+            base.OnPressed(e);
+        }
+    }
+}</code></pre>
+
+<h2 id="history">更新履歴</h2>
+
+<p>新しいバージョンを上に書きます。バージョンの付け方は <a href="../../../README.md">README</a> の「バージョン管理と更新履歴」を参照してください。</p>
+
+<div class="table"><table>
+<thead>
+<tr><th>バージョン</th><th>日付</th><th>変更点</th></tr>
+</thead>
+<tbody>
+<tr><td>1.0.1</td><td>2026-12-26</td><td>ドキュメントを <code>HotKey.md</code> から HTML（<code>doc/src/HotKey/index.html</code>）に移し、1 行目のコメントの参照先を変更（動作の変更なし）。</td></tr>
+<tr><td>1.0.0</td><td>2026-12-25</td><td>新規作成。</td></tr>
+</tbody>
+</table></div>
+</main>
+</div>
+</body>
+</html>

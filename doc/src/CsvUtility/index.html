@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>CsvUtility - CommonUtil</title>
+<link rel="stylesheet" href="../../style.css" />
+</head>
+<body>
+<header class="path"><a href="../../index.html">csharp-samples</a> / <a href="../index.html">CommonUtil</a> / CsvUtility</header>
+<div class="page">
+<nav class="toc">
+<h2>目次</h2>
+<ul>
+<li><a href="#対応範囲">対応範囲</a></li>
+<li><a href="#メソッド">メソッド</a>
+<ul>
+<li><a href="#ParseLine"><code>ParseLine(string line)</code></a></li>
+<li><a href="#FormatLine"><code>FormatLine(IEnumerable&lt;string&gt; fields)</code></a></li>
+<li><a href="#Escape"><code>Escape(string field)</code></a></li>
+</ul>
+</li>
+<li><a href="#使用例">使用例</a></li>
+<li><a href="#継承して使う">継承して使う</a></li>
+<li><a href="#history">更新履歴</a></li>
+</ul>
+</nav>
+<main>
+<h1>CsvUtility</h1>
+
+<p class="lead">CSV（RFC 4180 形式）の 1 行を項目に分割したり、項目から 1 行を組み立てたりするメソッドを提供します。</p>
+
+<p class="source">ソース: <a href="../../../src/CommonUtil/CsvUtility.cs">CsvUtility.cs</a></p>
+
+<p class="version">バージョン: 2.0.1（変更点は末尾の「<a href="#history">更新履歴</a>」を参照）</p>
+
+<h2 id="対応範囲">対応範囲</h2>
+
+<ul>
+<li>ダブルクォートで囲まれた項目と、その中の <code>""</code>（ダブルクォート 1 文字を表す）に対応します。</li>
+<li>1 行ずつ扱うため、項目の中の改行（複数行にまたがる項目）には <code>ParseLine</code> は対応しません。<code>FormatLine</code> は改行を含む項目もダブルクォートで囲んで出力します。</li>
+</ul>
+
+<h2 id="メソッド">メソッド</h2>
+
+<p>すべて <code>public static</code> です。</p>
+
+<h3 id="ParseLine"><code>ParseLine(string line)</code></h3>
+
+<p>CSV の 1 行を項目の配列に分割します。空の行は空文字列 1 つの配列になります。</p>
+
+<ul>
+<li><code>line</code> が null の場合は <code>ArgumentNullException</code>。</li>
+<li>ダブルクォートが閉じられていない場合は <code>FormatException</code>。</li>
+</ul>
+
+<h3 id="FormatLine"><code>FormatLine(IEnumerable&lt;string&gt; fields)</code></h3>
+
+<p>項目をカンマでつないで CSV の 1 行を作ります（末尾の改行は含みません）。各項目は <code>Escape</code> で変換し、null の項目は空文字列として扱います。</p>
+
+<ul>
+<li><code>fields</code> が null の場合は <code>ArgumentNullException</code>。</li>
+</ul>
+
+<h3 id="Escape"><code>Escape(string field)</code></h3>
+
+<p>項目をカンマ・ダブルクォート・改行（CR、LF）を含む場合だけダブルクォートで囲み、中のダブルクォートを <code>""</code> にします。null または空文字列の場合は空文字列を返します。</p>
+
+<h2 id="使用例">使用例</h2>
+
+<pre><code class="language-csharp">string[] fields = CsvUtility.ParseLine("1,\"山田, 太郎\",\"He said \"\"Hi\"\"\"");
+// { "1", "山田, 太郎", "He said \"Hi\"" }
+
+string line = CsvUtility.FormatLine(new[] { "1", "山田, 太郎", null });
+// "1,\"山田, 太郎\","
+
+string escaped = CsvUtility.Escape("A\"B"); // "\"A\"\"B\""</code></pre>
+
+<h2 id="継承して使う">継承して使う</h2>
+
+<p>インスタンスは作れませんが、継承してメソッドを追加できます。</p>
+
+<pre><code class="language-csharp">public class MyCsvUtility : CsvUtility
+{
+    protected MyCsvUtility()
+    {
+    }
+
+    public static string FormatValues(params object[] values)
+    {
+        var fields = new List&lt;string&gt;();
+        foreach (object value in values)
+        {
+            fields.Add(value == null ? null : value.ToString());
+        }
+
+        return FormatLine(fields);
+    }
+}</code></pre>
+
+<h2 id="history">更新履歴</h2>
+
+<p>新しいバージョンを上に書きます。バージョンの付け方は <a href="../../../README.md">README</a> の「バージョン管理と更新履歴」を参照してください。</p>
+
+<div class="table"><table>
+<thead>
+<tr><th>バージョン</th><th>日付</th><th>変更点</th></tr>
+</thead>
+<tbody>
+<tr><td>2.0.1</td><td>2026-12-26</td><td>ドキュメントを <code>CsvUtility.md</code> から HTML（<code>doc/src/CsvUtility/index.html</code>）に移し、1 行目のコメントの参照先を変更（動作の変更なし）。</td></tr>
+<tr><td>2.0.0</td><td>2026-12-18</td><td>仕様変更: 名前空間を <code>CSharpSamples</code> から <code>CommonUtil</code> に変更（型名・メンバーは変更なし）。<code>using CSharpSamples;</code> や <code>CSharpSamples.CsvUtility</code> のような完全修飾名で参照している箇所は、そのままではビルドエラーになるため <code>CommonUtil</code> に書き換える。</td></tr>
+<tr><td>1.0.0</td><td>2026-12-17</td><td>更新履歴の記録を開始（この時点の内容を 1.0.0 とする）。</td></tr>
+</tbody>
+</table></div>
+</main>
+</div>
+</body>
+</html>

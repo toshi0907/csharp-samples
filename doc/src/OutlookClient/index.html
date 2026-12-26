@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>OutlookClient - CommonUtil</title>
+<link rel="stylesheet" href="../../style.css" />
+</head>
+<body>
+<header class="path"><a href="../../index.html">csharp-samples</a> / <a href="../index.html">CommonUtil</a> / OutlookClient</header>
+<div class="page">
+<nav class="toc">
+<h2>目次</h2>
+<ul>
+<li><a href="#前提と注意点">前提と注意点</a></li>
+<li><a href="#コンストラクターと破棄">コンストラクターと破棄</a></li>
+<li><a href="#メソッド-検索">メソッド（検索）</a>
+<ul>
+<li><a href="#SearchBySubject"><code>SearchBySubject(string keyword)</code></a></li>
+<li><a href="#SearchBySubject-2"><code>SearchBySubject(string keyword, string folderPath, bool includeSubFolders, bool exactMatch, int maxCount)</code></a></li>
+<li><a href="#FindLatestBySubject"><code>FindLatestBySubject(string keyword)</code></a></li>
+<li><a href="#FindLatestBySubject-2"><code>FindLatestBySubject(string keyword, IEnumerable&lt;string&gt; folderPaths)</code></a></li>
+<li><a href="#OpenLatestBySubject"><code>OpenLatestBySubject(string keyword)</code> / <code>OpenLatestBySubject(string keyword, IEnumerable&lt;string&gt; folderPaths)</code></a></li>
+<li><a href="#DisplayMail"><code>DisplayMail(OutlookMailInfo mail)</code></a></li>
+</ul>
+</li>
+<li><a href="#メソッド-一覧の取得">メソッド（一覧の取得）</a></li>
+<li><a href="#メソッド-送信と下書き">メソッド（送信と下書き）</a></li>
+<li><a href="#メソッド-添付ファイル">メソッド（添付ファイル）</a>
+<ul>
+<li><a href="#SaveAttachments"><code>SaveAttachments(OutlookMailInfo mail, string directory)</code></a></li>
+</ul>
+</li>
+<li><a href="#静的メソッド-Outlook-不要">静的メソッド（Outlook 不要）</a></li>
+<li><a href="#使用例">使用例</a></li>
+<li><a href="#継承して使う">継承して使う</a></li>
+<li><a href="#OutlookMailInfo"><code>OutlookMailInfo</code></a>
+<ul>
+<li><a href="#プロパティ">プロパティ</a></li>
+<li><a href="#メソッド">メソッド</a></li>
+<li><a href="#OutlookMailInfo-使用例">使用例</a></li>
+<li><a href="#OutlookMailInfo-継承して使う">継承して使う</a></li>
+</ul>
+</li>
+<li><a href="#history">更新履歴</a></li>
+</ul>
+</nav>
+<main>
+<h1>OutlookClient</h1>
+
+<p class="lead">Outlook を COM（遅延バインディング）で操作し、件名でのメール検索（最新のメールの検索・表示を含む）、受信日時と件名の一覧の取得、メールの送信・下書き保存、添付ファイルの保存を行うクラスです。検索結果は <a href="#OutlookMailInfo">OutlookMailInfo</a> で返します。</p>
+
+<p class="source">ソース: <a href="../../../src/CommonUtil/OutlookClient.cs">OutlookClient.cs</a>（<code>OutlookMailInfo</code> クラスも同じファイルに含みます）</p>
+
+<p class="version">バージョン: 2.1.1（変更点は末尾の「<a href="#history">更新履歴</a>」を参照）</p>
+
+<h2 id="前提と注意点">前提と注意点</h2>
+
+<ul>
+<li>Outlook がインストールされ、プロファイルが設定されている必要があります。Office の相互運用アセンブリ（PIA）は参照しないので、Outlook のバージョンに依存しません。</li>
+<li>コンストラクターは Outlook に接続し、起動していなければ起動します。</li>
+<li><code>Dispose()</code> は COM オブジェクトを解放するだけで、Outlook 自体は終了しません（利用者が使っている可能性があるため）。</li>
+<li>ウイルス対策ソフトの状態によっては、差出人のアドレスや本文の取得、メールの送信時に Outlook のセキュリティ警告が表示されます。</li>
+<li>破棄後にメンバーを呼ぶと <code>ObjectDisposedException</code> になります。</li>
+</ul>
+
+<h2 id="コンストラクターと破棄">コンストラクターと破棄</h2>
+
+<div class="table"><table>
+<thead>
+<tr><th>メンバー</th><th>説明</th></tr>
+</thead>
+<tbody>
+<tr><td><code>OutlookClient()</code></td><td>Outlook に接続します。Outlook が無い場合は <code>InvalidOperationException</code></td></tr>
+<tr><td><code>static bool IsInstalled()</code></td><td>Outlook がインストールされている場合は true を返します</td></tr>
+<tr><td><code>void Dispose()</code></td><td>COM オブジェクトを解放します。Outlook は終了しません</td></tr>
+<tr><td><code>const int DefaultMaxCount</code></td><td>検索で取得する件数の既定値（100）</td></tr>
+<tr><td><code>const string SubjectTimeFormat</code></td><td><code>FormatSubjectWithTime</code> で使う受信日時の書式（<code>yyyy/MM/dd HH:mm:ss</code>）</td></tr>
+</tbody>
+</table></div>
+
+<h2 id="メソッド-検索">メソッド（検索）</h2>
+
+<h3 id="SearchBySubject"><code>SearchBySubject(string keyword)</code></h3>
+
+<p>既定の受信トレイから、件名に <code>keyword</code> を含むメールを検索します（大文字と小文字は区別しません）。受信日時の新しい順に最大 <code>DefaultMaxCount</code> 件を返します。<code>keyword</code> が null の場合は <code>ArgumentNullException</code>、空文字列の場合は <code>ArgumentException</code>。</p>
+
+<h3 id="SearchBySubject-2"><code>SearchBySubject(string keyword, string folderPath, bool includeSubFolders, bool exactMatch, int maxCount)</code></h3>
+
+<p>フォルダを指定して件名でメールを検索し、受信日時の新しい順に最大 <code>maxCount</code> 件を返します。</p>
+
+<ul>
+<li><code>folderPath</code>: null の場合は既定の受信トレイ。<code>\\</code> で始まる場合は完全なパス（例: <code>\\user@example.com\受信トレイ\案件</code>）、それ以外は既定の受信トレイからの相対パス（例: <code>案件\2024</code>）です。フォルダが見つからない場合は <code>ArgumentException</code>。</li>
+<li><code>includeSubFolders</code>: true の場合はサブフォルダも検索します。予定表や連絡先などメール以外のフォルダは検索しません（その下のサブフォルダは検索します）。</li>
+<li><code>exactMatch</code>: true の場合は件名が完全に一致するメールだけ、false の場合は部分一致です。</li>
+<li><code>maxCount</code>: 1 未満の場合は <code>ArgumentOutOfRangeException</code>。</li>
+<li>会議出席依頼や配信不能レポートなど、メール以外のアイテムは結果に含めません。</li>
+</ul>
+
+<h3 id="FindLatestBySubject"><code>FindLatestBySubject(string keyword)</code></h3>
+
+<p>既定の検索対象のフォルダとそのサブフォルダから、件名に <code>keyword</code> を含む（部分一致、大文字と小文字は区別しない）メールのうち、受信日時が最も新しいものを返します。見つからない場合は null を返します。<code>keyword</code> が null の場合は <code>ArgumentNullException</code>、空文字列の場合は <code>ArgumentException</code>。</p>
+
+<p>既定の検索対象は次のフォルダです。</p>
+
+<ul>
+<li>既定の受信トレイ</li>
+<li>既定の送信済みアイテム</li>
+<li>既定の受信トレイがあるメールボックスのルート直下にある、名前が「アーカイブ」または「Archive」のフォルダ（大文字と小文字は区別しません。無い場合は検索しません）</li>
+</ul>
+
+<p>受信トレイと送信済みアイテムはフォルダ名ではなく Outlook の既定のフォルダとして取得するので、Outlook の表示言語に依存しません。予定表や連絡先などメール以外のフォルダ、会議出席依頼などメール以外のアイテムは対象にしません。受信日時が同じメールが複数ある場合は、検索対象の順（上の順）で先に見つかったものを返します。</p>
+
+<h3 id="FindLatestBySubject-2"><code>FindLatestBySubject(string keyword, IEnumerable&lt;string&gt; folderPaths)</code></h3>
+
+<p>検索するフォルダを指定して、<code>FindLatestBySubject(string)</code> と同じように最新のメールを返します。</p>
+
+<ul>
+<li><code>folderPaths</code>: 各要素の書き方は <code>SearchBySubject</code> の <code>folderPath</code> と同じです（<code>\\</code> で始まる場合は完全なパス、それ以外は既定の受信トレイからの相対パス）。メールボックスのルート直下のフォルダを指定する場合は <code>\\user@example.com\アーカイブ</code> のように完全なパスで指定します。指定したフォルダのサブフォルダも検索します。</li>
+<li><code>folderPaths</code> が null の場合は既定の検索対象を検索します。空の場合は検索せずに null を返します。</li>
+<li>要素が null の場合は <code>ArgumentNullException</code>、空文字列の場合は <code>ArgumentException</code>、フォルダが見つからない場合は <code>ArgumentException</code>。</li>
+</ul>
+
+<h3 id="OpenLatestBySubject"><code>OpenLatestBySubject(string keyword)</code> / <code>OpenLatestBySubject(string keyword, IEnumerable&lt;string&gt; folderPaths)</code></h3>
+
+<p><code>FindLatestBySubject</code> と同じように最新のメールを検索し、見つかった場合は Outlook のウィンドウで表示して、そのメールを返します。見つからない場合は何も表示せずに null を返します。引数と例外は <code>FindLatestBySubject</code> と同じです。</p>
+
+<h3 id="DisplayMail"><code>DisplayMail(OutlookMailInfo mail)</code></h3>
+
+<p>メールを Outlook のウィンドウで表示します（モードレス）。<code>mail</code> は <code>SearchBySubject</code> などで取得したメールです。<code>mail</code> が null の場合や <code>mail.EntryId</code> が null の場合は <code>ArgumentNullException</code>、<code>mail.EntryId</code> が空文字列の場合は <code>ArgumentException</code>。</p>
+
+<h2 id="メソッド-一覧の取得">メソッド（一覧の取得）</h2>
+
+<div class="table"><table>
+<thead>
+<tr><th>メソッド</th><th>説明</th></tr>
+</thead>
+<tbody>
+<tr><td><code>IList&lt;string&gt; GetInboxItemSubjects()</code></td><td>既定の受信トレイ（サブフォルダは含まない）のメールを、<code>"受信日時 : 件名"</code> の形式の文字列の一覧で返します。<code>GetItemSubjects(null, false)</code> と同じです</td></tr>
+<tr><td><code>IList&lt;string&gt; GetItemSubjects(string folderPath, bool includeSubFolders)</code></td><td>指定したフォルダのメールを、<code>"受信日時 : 件名"</code> の形式の文字列の一覧で返します。<code>folderPath</code> の書き方は <code>SearchBySubject</code> と同じで、null の場合は既定の受信トレイ。<code>includeSubFolders</code> が true の場合はサブフォルダのメールも含めます</td></tr>
+<tr><td><code>IList&lt;string&gt; GetRootFolderNames()</code></td><td>既定の受信トレイがあるメールボックスのルート直下のフォルダ名の一覧を返します（<code>FindLatestBySubject</code> などに渡すフォルダの確認に使います）</td></tr>
+</tbody>
+</table></div>
+
+<ul>
+<li>一覧は受信日時の新しい順です（同じ受信日時の場合はフォルダから取得した順）。文字列の形式は <code>FormatSubjectWithTime</code> と同じです（例: <code>2026/12/10 09:05:03 : 請求書</code>）。</li>
+<li>会議出席依頼などメール以外のアイテムや、予定表や連絡先などメール以外のフォルダのアイテムは含めません。件名が null の場合は空文字列として扱います。</li>
+<li>フォルダ内のすべてのメールを読むため、メールの多いフォルダでは時間がかかります。</li>
+</ul>
+
+<h2 id="メソッド-送信と下書き">メソッド（送信と下書き）</h2>
+
+<p><code>to</code> は宛先で、複数の場合は <code>;</code> で区切ります。<code>cc</code> は不要なら null または空文字列、<code>attachmentPaths</code> は不要なら null です。本文はテキスト形式です。<code>to</code>・<code>subject</code>・<code>body</code> が null の場合は <code>ArgumentNullException</code>、<code>to</code> が空文字列の場合は <code>ArgumentException</code>、添付するファイルが無い場合は <code>FileNotFoundException</code> を投げます。</p>
+
+<div class="table"><table>
+<thead>
+<tr><th>メソッド</th><th>説明</th></tr>
+</thead>
+<tbody>
+<tr><td><code>void SendMail(string to, string subject, string body)</code></td><td>メールを送信します</td></tr>
+<tr><td><code>void SendMail(string to, string cc, string subject, string body, IEnumerable&lt;string&gt; attachmentPaths)</code></td><td>CC と添付ファイルを指定してメールを送信します</td></tr>
+<tr><td><code>string SaveDraft(string to, string cc, string subject, string body, IEnumerable&lt;string&gt; attachmentPaths)</code></td><td>送信せずに下書きフォルダに保存し、下書きの EntryID を返します</td></tr>
+</tbody>
+</table></div>
+
+<h2 id="メソッド-添付ファイル">メソッド（添付ファイル）</h2>
+
+<h3 id="SaveAttachments"><code>SaveAttachments(OutlookMailInfo mail, string directory)</code></h3>
+
+<p>メールの添付ファイルをすべてフォルダに保存し、保存したファイルのフルパスの一覧を返します。</p>
+
+<ul>
+<li>フォルダが無ければ作成します。</li>
+<li>同じ名前のファイルがある場合は <code>名前 (2).拡張子</code> のように番号を付けて保存します。ファイル名に使えない文字は <code>_</code> に置き換えます。</li>
+<li><code>mail</code> は <code>SearchBySubject</code> などで取得したメール（<code>EntryId</code> と <code>StoreId</code> でメールを特定します）。引数が null の場合や <code>mail.EntryId</code> が空の場合は例外を投げます。</li>
+</ul>
+
+<h2 id="静的メソッド-Outlook-不要">静的メソッド（Outlook 不要）</h2>
+
+<div class="table"><table>
+<thead>
+<tr><th>メソッド</th><th>説明</th></tr>
+</thead>
+<tbody>
+<tr><td><code>string BuildSubjectFilter(string keyword, bool exactMatch)</code></td><td><code>Items.Restrict</code> に渡す、件名で絞り込む DASL 形式のフィルターを作ります（例: <code>@SQL="urn:schemas:httpmail:subject" LIKE '%請求書%'</code>）。DASL では <code>%</code> をエスケープできないため、<code>keyword</code> に <code>%</code> が含まれると余分なメールも一致します。結果は <code>SubjectMatches</code> で確認し直してください（<code>SearchBySubject</code> は確認し直しています）</td></tr>
+<tr><td><code>bool SubjectMatches(string subject, string keyword, bool exactMatch)</code></td><td>件名が検索条件に一致するかどうかを判定します（大文字と小文字は区別しません）。<code>subject</code> が null の場合は空文字列として扱います</td></tr>
+<tr><td><code>string FormatSubjectWithTime(DateTime receivedTime, string subject)</code></td><td>受信日時と件名を <code>"yyyy/MM/dd HH:mm:ss : 件名"</code> の形式の文字列にします。日時の書式はカルチャに依存しません。<code>subject</code> が null の場合は空文字列として扱います</td></tr>
+<tr><td><code>string[] SplitFolderPath(string folderPath)</code></td><td>Outlook のフォルダ パスをフォルダ名の配列に分割します。例: <code>\\user@example.com\受信トレイ\案件</code> → <code>{ "user@example.com", "受信トレイ", "案件" }</code>。空の要素は含みません</td></tr>
+</tbody>
+</table></div>
+
+<h2 id="使用例">使用例</h2>
+
+<pre><code class="language-csharp">if (!OutlookClient.IsInstalled())
+{
+    return;
+}
+
+using (var outlook = new OutlookClient())
+{
+    // 受信トレイの「案件」フォルダ以下から、件名に「請求書」を含むメールを 20 件まで探す
+    IList&lt;OutlookMailInfo&gt; mails = outlook.SearchBySubject("請求書", @"案件", true, false, 20);
+    foreach (OutlookMailInfo mail in mails)
+    {
+        Console.WriteLine(mail); // 2024/04/01 09:30 請求書の送付
+        IList&lt;string&gt; files = outlook.SaveAttachments(mail, @"C:\data\invoices");
+    }
+
+    // 添付ファイル付きで送信する
+    outlook.SendMail(
+        "a@example.com;b@example.com",
+        null,
+        "月次報告",
+        "月次報告を送ります。",
+        new[] { @"C:\data\report.pdf" });
+
+    // 下書きとして保存する
+    string entryId = outlook.SaveDraft("a@example.com", null, "確認のお願い", "本文", null);
+
+    // 受信トレイ・送信済みアイテム・アーカイブ（とサブフォルダ）から、件名に「定例」を含む最新のメールを表示する
+    OutlookMailInfo latest = outlook.OpenLatestBySubject("定例");
+    if (latest == null)
+    {
+        Console.WriteLine("見つかりませんでした。");
+    }
+
+    // 検索するフォルダを指定する
+    OutlookMailInfo found = outlook.FindLatestBySubject(
+        "定例",
+        new[] { @"\\user@example.com\アーカイブ", @"案件" });
+
+    // 受信トレイのメールの受信日時と件名の一覧
+    foreach (string line in outlook.GetInboxItemSubjects())
+    {
+        Console.WriteLine(line); // 2026/12/10 09:05:03 : 請求書
+    }
+
+    // メールボックスのルート直下のフォルダ名を確認する
+    foreach (string name in outlook.GetRootFolderNames())
+    {
+        Console.WriteLine(name); // 受信トレイ、送信済みアイテム、アーカイブ など
+    }
+}</code></pre>
+
+<h2 id="継承して使う">継承して使う</h2>
+
+<p>検索や送信の処理を差し替えたり、メールの情報に項目を追加したりできます。派生クラスでは次のメンバーも使えます。</p>
+
+<div class="table"><table>
+<thead>
+<tr><th>メンバー</th><th>説明</th></tr>
+</thead>
+<tbody>
+<tr><td><code>OutlookClient(object application, object session)</code></td><td><code>protected</code> コンストラクター。取得済みの Outlook.Application と MAPI の NameSpace を使います。渡した COM オブジェクトは <code>Dispose()</code> で解放されます</td></tr>
+<tr><td><code>object Application</code> / <code>object Session</code></td><td>Outlook.Application と MAPI の NameSpace の COM オブジェクト</td></tr>
+<tr><td><code>bool IsDisposed</code> / <code>void ThrowIfDisposed()</code></td><td>破棄済みかどうかの確認</td></tr>
+<tr><td><code>virtual void Dispose(bool disposing)</code></td><td>解放処理。override して最後に <code>base.Dispose(disposing)</code> を呼びます</td></tr>
+<tr><td><code>virtual void SearchFolder(...)</code> / <code>virtual void SearchItems(...)</code></td><td>フォルダ（とサブフォルダ）、1 つのフォルダからの検索</td></tr>
+<tr><td><code>virtual IList&lt;object&gt; GetDefaultLatestSearchFolders()</code> / <code>virtual object FindArchiveFolder()</code> / <code>virtual object GetMailboxRoot()</code></td><td><code>FindLatestBySubject</code> の既定の検索対象のフォルダ、アーカイブ フォルダ（無い場合は null）、メールボックスのルート フォルダの取得。既定の検索対象を変える場合は <code>GetDefaultLatestSearchFolders</code> を、アーカイブ フォルダの名前を変える場合は <code>FindArchiveFolder</code> を override します</td></tr>
+<tr><td><code>static OutlookMailInfo SelectLatest(IEnumerable&lt;OutlookMailInfo&gt; mails)</code></td><td>受信日時が最も新しいメールを選びます（同じ場合は先にあるもの、null の要素は無視、空の場合は null）</td></tr>
+<tr><td><code>virtual void CollectSubjectsWithTime(object folder, bool includeSubFolders, List&lt;KeyValuePair&lt;DateTime, string&gt;&gt; results)</code></td><td><code>GetItemSubjects</code> で使う、フォルダ（とサブフォルダ）のメールの受信日時と件名の取得</td></tr>
+<tr><td><code>virtual OutlookMailInfo CreateMailInfo()</code> / <code>virtual OutlookMailInfo ToMailInfo(object item, string subject, string folderPath, string storeId)</code></td><td>メールの情報の作成。<code>OutlookMailInfo</code> の派生クラスを使う場合に override します</td></tr>
+<tr><td><code>virtual string GetSenderEmailAddress(object item)</code></td><td>差出人のメール アドレス。Exchange のユーザーは取得できれば SMTP アドレスにします</td></tr>
+<tr><td><code>virtual object CreateMail(...)</code></td><td>宛先・件名・本文・添付ファイルを設定した MailItem を作ります（送信も保存もしません）</td></tr>
+<tr><td><code>virtual object GetFolder(string folderPath)</code> / <code>virtual object FindChildFolder(object parent, string name, string folderPath)</code> / <code>virtual object GetItem(OutlookMailInfo mail)</code></td><td>フォルダ・メールの COM オブジェクトの取得</td></tr>
+<tr><td><code>virtual string ToSafeFileName(string fileName)</code> / <code>virtual string MakeUniquePath(string path)</code></td><td>添付ファイルの保存先の名前の作成</td></tr>
+<tr><td><code>static object GetProperty(...)</code> / <code>SetProperty(...)</code> / <code>Invoke(...)</code> / <code>ReleaseComObject(...)</code></td><td>COM の呼び出しと解放</td></tr>
+</tbody>
+</table></div>
+
+<p>COM オブジェクトを返すメソッドの戻り値は、使い終わったら <code>ReleaseComObject</code> で解放します。</p>
+
+<pre><code class="language-csharp">public class MyMailInfo : OutlookMailInfo
+{
+    public virtual string Categories { get; set; }
+}
+
+public class MyOutlookClient : OutlookClient
+{
+    protected override OutlookMailInfo CreateMailInfo()
+    {
+        return new MyMailInfo();
+    }
+
+    protected override OutlookMailInfo ToMailInfo(object item, string subject, string folderPath, string storeId)
+    {
+        var info = (MyMailInfo)base.ToMailInfo(item, subject, folderPath, storeId);
+        info.Categories = (string)GetProperty(item, "Categories");
+        return info;
+    }
+}</code></pre>
+
+<h2 id="OutlookMailInfo"><code>OutlookMailInfo</code></h2>
+
+<p><code>OutlookClient</code> で取得したメールの情報を表すクラスです。</p>
+
+<h3 id="プロパティ">プロパティ</h3>
+
+<p>すべて <code>public virtual</code> で、取得と設定ができます。</p>
+
+<div class="table"><table>
+<thead>
+<tr><th>プロパティ</th><th>型</th><th>説明</th></tr>
+</thead>
+<tbody>
+<tr><td><code>EntryId</code></td><td><code>string</code></td><td>メールの EntryID。<code>StoreId</code> と組み合わせてメールを特定する（<code>OutlookClient.SaveAttachments</code> などで使う）</td></tr>
+<tr><td><code>StoreId</code></td><td><code>string</code></td><td>メールのあるストア（メールボックスや PST ファイル）の StoreID</td></tr>
+<tr><td><code>FolderPath</code></td><td><code>string</code></td><td>メールのあるフォルダのパス（例: <code>\\user@example.com\受信トレイ</code>）</td></tr>
+<tr><td><code>Subject</code></td><td><code>string</code></td><td>件名</td></tr>
+<tr><td><code>SenderName</code></td><td><code>string</code></td><td>差出人の表示名</td></tr>
+<tr><td><code>SenderEmailAddress</code></td><td><code>string</code></td><td>差出人のメール アドレス。Exchange のユーザーの場合は、取得できれば SMTP アドレス</td></tr>
+<tr><td><code>To</code></td><td><code>string</code></td><td>宛先（To）の表示名。<code>;</code> 区切り</td></tr>
+<tr><td><code>Cc</code></td><td><code>string</code></td><td>CC の表示名。<code>;</code> 区切り</td></tr>
+<tr><td><code>ReceivedTime</code></td><td><code>DateTime</code></td><td>受信日時</td></tr>
+<tr><td><code>Body</code></td><td><code>string</code></td><td>本文（テキスト形式）</td></tr>
+<tr><td><code>AttachmentCount</code></td><td><code>int</code></td><td>添付ファイルの数</td></tr>
+</tbody>
+</table></div>
+
+<h3 id="メソッド">メソッド</h3>
+
+<h4 id="ToString"><code>ToString()</code></h4>
+
+<p>受信日時と件名を <code>"yyyy/MM/dd HH:mm 件名"</code> の形式で返します。</p>
+
+<h3 id="OutlookMailInfo-使用例">使用例</h3>
+
+<pre><code class="language-csharp">using (var outlook = new OutlookClient())
+{
+    foreach (OutlookMailInfo mail in outlook.SearchBySubject("請求書"))
+    {
+        Console.WriteLine("{0} {1} &lt;{2}&gt;", mail.ReceivedTime, mail.SenderName, mail.SenderEmailAddress);
+        if (mail.AttachmentCount &gt; 0)
+        {
+            outlook.SaveAttachments(mail, @"C:\data\attachments");
+        }
+    }
+}</code></pre>
+
+<h3 id="OutlookMailInfo-継承して使う">継承して使う</h3>
+
+<p>項目を追加する場合は派生クラスを作り、<code>OutlookClient</code> の <code>CreateMailInfo</code> と <code>ToMailInfo</code> を override して値を設定します（上の「継承して使う」を参照）。</p>
+
+<pre><code class="language-csharp">public class MyMailInfo : OutlookMailInfo
+{
+    public virtual string Categories { get; set; }
+}</code></pre>
+
+<h2 id="history">更新履歴</h2>
+
+<p>新しいバージョンを上に書きます。バージョンの付け方は <a href="../../../README.md">README</a> の「バージョン管理と更新履歴」を参照してください。</p>
+
+<div class="table"><table>
+<thead>
+<tr><th>バージョン</th><th>日付</th><th>変更点</th></tr>
+</thead>
+<tbody>
+<tr><td>2.1.1</td><td>2026-12-26</td><td>ドキュメントを <code>OutlookClient.md</code> から HTML（<code>doc/src/OutlookClient/index.html</code>）に移し、1 行目のコメントの参照先を変更（動作の変更なし）。</td></tr>
+<tr><td>2.1.0</td><td>2026-12-18</td><td>機能追加: 件名で最新のメールを検索・表示する <code>FindLatestBySubject</code>・<code>OpenLatestBySubject</code>・<code>DisplayMail</code>、受信日時と件名の一覧を取得する <code>GetInboxItemSubjects</code>・<code>GetItemSubjects</code>・<code>FormatSubjectWithTime</code>・<code>SubjectTimeFormat</code>、ルート直下のフォルダ名を取得する <code>GetRootFolderNames</code> を追加。派生クラス向けに <code>OlFolderSentMail</code>・<code>GetDefaultLatestSearchFolders</code>・<code>FindArchiveFolder</code>・<code>GetMailboxRoot</code>・<code>SelectLatest</code>・<code>CollectSubjectsWithTime</code> を追加。既存のメンバーの動作は変更なし。</td></tr>
+<tr><td>2.0.0</td><td>2026-12-18</td><td>仕様変更: 名前空間を <code>CSharpSamples</code> から <code>CommonUtil</code> に変更（型名・メンバーは変更なし）。<code>using CSharpSamples;</code> や <code>CSharpSamples.OutlookClient</code> のような完全修飾名で参照している箇所は、そのままではビルドエラーになるため <code>CommonUtil</code> に書き換える。</td></tr>
+<tr><td>1.0.0</td><td>2026-12-17</td><td>更新履歴の記録を開始（この時点の内容を 1.0.0 とする）。</td></tr>
+</tbody>
+</table></div>
+</main>
+</div>
+</body>
+</html>

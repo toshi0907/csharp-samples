@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>ScreenUtility - CommonUtil</title>
+<link rel="stylesheet" href="../../style.css" />
+</head>
+<body>
+<header class="path"><a href="../../index.html">csharp-samples</a> / <a href="../index.html">CommonUtil</a> / ScreenUtility</header>
+<div class="page">
+<nav class="toc">
+<h2>目次</h2>
+<ul>
+<li><a href="#座標とモニターの一覧">座標とモニターの一覧</a></li>
+<li><a href="#メソッド">メソッド</a>
+<ul>
+<li><a href="#モニターの情報の取得">モニターの情報の取得</a></li>
+<li><a href="#位置からモニターを探す">位置からモニターを探す</a></li>
+<li><a href="#ウィンドウの配置">ウィンドウの配置</a></li>
+<li><a href="#矩形の重なりの判定">矩形の重なりの判定</a></li>
+</ul>
+</li>
+<li><a href="#派生クラス向けのメンバー">派生クラス向けのメンバー</a></li>
+<li><a href="#使用例">使用例</a></li>
+<li><a href="#継承して使う">継承して使う</a></li>
+<li><a href="#ScreenInfo"><code>ScreenInfo</code></a>
+<ul>
+<li><a href="#座標と大きさ">座標と大きさ</a></li>
+<li><a href="#プロパティ">プロパティ</a></li>
+<li><a href="#ScreenInfo-メソッド">メソッド</a></li>
+<li><a href="#ScreenInfo-使用例">使用例</a></li>
+<li><a href="#ScreenInfo-継承して使う">継承して使う</a></li>
+</ul>
+</li>
+<li><a href="#history">更新履歴</a></li>
+</ul>
+</nav>
+<main>
+<h1>ScreenUtility</h1>
+
+<p class="lead">画面（モニター）の情報を取得するメソッドと、マルチモニターでのウィンドウ配置を助けるメソッドを提供します。2 つの矩形の重なりも判定できます。モニターの情報は <a href="#ScreenInfo">ScreenInfo</a> で返します。</p>
+
+<p class="source">ソース: <a href="../../../src/CommonUtil/ScreenUtility.cs">ScreenUtility.cs</a>（<code>ScreenInfo</code> クラスも同じファイルに含みます）</p>
+
+<p class="version">バージョン: 2.2.1（変更点は末尾の「<a href="#history">更新履歴</a>」を参照）</p>
+
+<h2 id="座標とモニターの一覧">座標とモニターの一覧</h2>
+
+<ul>
+<li>座標はすべて仮想画面（複数のモニターを並べた全体）上の座標です。プライマリ モニターの左上が (0, 0) で、その左や上にあるモニターは座標が負になります。</li>
+<li>位置の判定や配置の計算をするメソッドには、モニターの一覧（<code>IEnumerable&lt;ScreenInfo&gt;</code>）を引数で渡す版があります。保存しておいた一覧や、テスト用に作った一覧で計算できます。引数で渡さない版は、現在のモニターの一覧（<code>GetScreens()</code>）を使います。</li>
+<li>一覧を渡す版は、一覧が null の場合に <code>ArgumentNullException</code> を投げます。一覧の中の null の要素は無視します。</li>
+</ul>
+
+<h2 id="メソッド">メソッド</h2>
+
+<p>すべて <code>public static</code> です。</p>
+
+<h3 id="モニターの情報の取得">モニターの情報の取得</h3>
+
+<div class="table"><table>
+<thead>
+<tr><th>メソッド</th><th>説明</th></tr>
+</thead>
+<tbody>
+<tr><td><code>GetScreenCount()</code></td><td>接続されているモニターの数を返します</td></tr>
+<tr><td><code>IsMultiScreen()</code></td><td>モニターが 2 台以上接続されている場合は true を返します</td></tr>
+<tr><td><code>GetScreens()</code></td><td>すべてのモニターの情報を返します。<code>ScreenInfo.Index</code> は一覧での位置です。表示設定の画素数とリフレッシュレートも取得します</td></tr>
+<tr><td><code>GetPrimaryScreen()</code></td><td>プライマリ モニターの情報を返します。モニターが無い場合は null</td></tr>
+<tr><td><code>GetPrimaryScreen(IEnumerable&lt;ScreenInfo&gt; screens)</code></td><td>一覧からプライマリ モニターを探します。プライマリが無い場合は一覧の先頭、一覧が空の場合は null を返します</td></tr>
+<tr><td><code>GetVirtualScreenBounds()</code></td><td>すべてのモニターを含む仮想画面の範囲を返します</td></tr>
+<tr><td><code>GetVirtualScreenBounds(IEnumerable&lt;ScreenInfo&gt; screens)</code></td><td>一覧のすべてのモニターを含む最小の範囲を返します。一覧が空の場合は <code>Rectangle.Empty</code></td></tr>
+</tbody>
+</table></div>
+
+<h3 id="位置からモニターを探す">位置からモニターを探す</h3>
+
+<div class="table"><table>
+<thead>
+<tr><th>メソッド</th><th>説明</th></tr>
+</thead>
+<tbody>
+<tr><td><code>GetScreen(Point point)</code> / <code>GetScreen(Point point, IEnumerable&lt;ScreenInfo&gt; screens)</code></td><td>点（例: <code>Cursor.Position</code>）があるモニターを返します。どのモニターにも無い場合は最も近いモニター、モニターが無い場合は null</td></tr>
+<tr><td><code>GetScreen(Rectangle bounds)</code> / <code>GetScreen(Rectangle bounds, IEnumerable&lt;ScreenInfo&gt; screens)</code></td><td>範囲（ウィンドウの位置と大きさなど）が最も多く重なっているモニターを返します。どのモニターにも重なっていない場合は最も近いモニターです。重なりや距離が同じ場合は一覧で先のモニター、モニターが無い場合は null</td></tr>
+<tr><td><code>GetScreen(Control control)</code></td><td>コントロール（フォームなど）が表示されているモニターを返します。<code>control</code> が null の場合は <code>ArgumentNullException</code></td></tr>
+</tbody>
+</table></div>
+
+<h3 id="ウィンドウの配置">ウィンドウの配置</h3>
+
+<div class="table"><table>
+<thead>
+<tr><th>メソッド</th><th>説明</th></tr>
+</thead>
+<tbody>
+<tr><td><code>IsOnScreen(Rectangle bounds)</code> / <code>IsOnScreen(Rectangle bounds, IEnumerable&lt;ScreenInfo&gt; screens)</code></td><td>範囲の一部でも、いずれかのモニターに表示される場合は true を返します。辺が接しているだけの場合は false。保存しておいたウィンドウの位置が、モニターを外した後も画面内にあるかの確認などに使います</td></tr>
+<tr><td><code>FitToScreen(Rectangle bounds)</code> / <code>FitToScreen(Rectangle bounds, IEnumerable&lt;ScreenInfo&gt; screens)</code></td><td>範囲が最も多く重なっている（重なっていなければ最も近い）モニターの作業領域に収まるように、位置を移動し、はみ出す場合は大きさを縮めます。モニターが無い場合は <code>bounds</code> のまま返します。保存しておいたウィンドウの位置を復元するときに使います</td></tr>
+<tr><td><code>FitToArea(Rectangle bounds, Rectangle area)</code></td><td>範囲が領域（モニターの作業領域など）に収まるように、位置を移動し、はみ出す場合は大きさを縮めます。すでに収まっている場合はそのまま返します</td></tr>
+<tr><td><code>CenterInArea(Size size, Rectangle area)</code></td><td>指定した大きさの範囲を、領域の中央に置いたときの位置と大きさを返します。領域より大きい場合は領域の大きさに縮めます</td></tr>
+</tbody>
+</table></div>
+
+<h3 id="矩形の重なりの判定">矩形の重なりの判定</h3>
+
+<div class="table"><table>
+<thead>
+<tr><th>メソッド</th><th>説明</th></tr>
+</thead>
+<tbody>
+<tr><td><code>IsRectOverlap(int left1, int top1, int right1, int bottom1, int left2, int top2, int right2, int bottom2)</code></td><td>左端・上端・右端・下端で指定した 2 つの矩形が重なっている場合は true を返します。<code>IsOnScreen</code> と違い、辺や角が接しているだけの場合も true です。左右や上下が逆の矩形（<code>left1 &gt; right1</code> など）は補正しないので、正しく判定できません</td></tr>
+</tbody>
+</table></div>
+
+<h2 id="派生クラス向けのメンバー">派生クラス向けのメンバー</h2>
+
+<p>すべて <code>protected static</code> です。</p>
+
+<div class="table"><table>
+<thead>
+<tr><th>メソッド</th><th>説明</th></tr>
+</thead>
+<tbody>
+<tr><td><code>CreateScreenInfo(Screen screen, int index)</code></td><td><code>Screen</code> から <code>ScreenInfo</code> を作ります。表示設定（画素数、リフレッシュレート）も取得します</td></tr>
+<tr><td><code>TryGetDisplaySettings(string deviceName, out int width, out int height, out int refreshRate)</code></td><td>Win32 の <code>EnumDisplaySettings</code> でモニターの現在の表示設定を取得します。取得できない値は 0、リフレッシュレートが既定値（0 または 1）の場合も 0 です</td></tr>
+<tr><td><code>GetDistanceSquared(Point point, Rectangle bounds)</code></td><td>点と範囲の距離の 2 乗を返します。点が範囲の中にある場合は 0</td></tr>
+<tr><td><code>GetDistanceSquared(Rectangle a, Rectangle b)</code></td><td>2 つの範囲の距離（間の隙間）の 2 乗を返します。重なっている場合や、辺が接している場合は 0</td></tr>
+<tr><td><code>GetIntersectionArea(Rectangle a, Rectangle b)</code></td><td>2 つの範囲が重なっている部分の面積を返します。重なっていない場合は 0</td></tr>
+<tr><td><code>Clamp(int value, int min, int max)</code></td><td>値を最小値と最大値の間に収めます。最大値が最小値より小さい場合は最小値を返します</td></tr>
+</tbody>
+</table></div>
+
+<h2 id="使用例">使用例</h2>
+
+<pre><code class="language-csharp">// モニターの数と情報
+int count = ScreenUtility.GetScreenCount();
+foreach (ScreenInfo screen in ScreenUtility.GetScreens())
+{
+    Console.WriteLine(screen);
+}
+
+// 保存しておいた位置でフォームを開く。外したモニターに残っていれば作業領域へ戻す
+Rectangle saved = Properties.Settings.Default.WindowBounds;
+form.StartPosition = FormStartPosition.Manual;
+form.Bounds = ScreenUtility.FitToScreen(saved);
+
+// マウス カーソルのあるモニターの中央にフォームを置く
+ScreenInfo current = ScreenUtility.GetScreen(Cursor.Position);
+form.Bounds = ScreenUtility.CenterInArea(form.Size, current.WorkingArea);
+
+// 2 つの矩形（左・上・右・下）が重なっているかを判定する
+bool overlap = ScreenUtility.IsRectOverlap(0, 0, 100, 100, 50, 50, 150, 150);   // true
+bool touching = ScreenUtility.IsRectOverlap(0, 0, 100, 100, 100, 0, 200, 100);  // true（辺が接している）
+bool separate = ScreenUtility.IsRectOverlap(0, 0, 100, 100, 101, 0, 200, 100);  // false
+
+// テスト用のモニターの一覧で計算する
+var screens = new List&lt;ScreenInfo&gt;
+{
+    new ScreenInfo { IsPrimary = true, Bounds = new Rectangle(0, 0, 1920, 1080), WorkingArea = new Rectangle(0, 0, 1920, 1040) },
+    new ScreenInfo { Bounds = new Rectangle(1920, 0, 1280, 1024), WorkingArea = new Rectangle(1920, 0, 1280, 984) },
+};
+bool visible = ScreenUtility.IsOnScreen(new Rectangle(3300, 100, 400, 300), screens); // false
+Rectangle fitted = ScreenUtility.FitToScreen(new Rectangle(3300, 100, 400, 300), screens); // 2 台目の作業領域に収まる</code></pre>
+
+<h2 id="継承して使う">継承して使う</h2>
+
+<p>インスタンスは作れませんが、継承してメソッドを追加できます。派生クラスでは <code>protected</code> の計算用メソッドも使えます。</p>
+
+<pre><code class="language-csharp">public class MyScreenUtility : ScreenUtility
+{
+    protected MyScreenUtility()
+    {
+    }
+
+    public static ScreenInfo GetLargestScreen()
+    {
+        ScreenInfo largest = null;
+        foreach (ScreenInfo screen in GetScreens())
+        {
+            if (largest == null || GetIntersectionArea(screen.Bounds, screen.Bounds) &gt; GetIntersectionArea(largest.Bounds, largest.Bounds))
+            {
+                largest = screen;
+            }
+        }
+
+        return largest;
+    }
+}</code></pre>
+
+<h2 id="ScreenInfo"><code>ScreenInfo</code></h2>
+
+<p>モニター 1 台分の情報（デバイス名、解像度、作業領域、色数、リフレッシュレートなど）を表すクラスです。<code>ScreenUtility</code> で取得します。</p>
+
+<h3 id="座標と大きさ">座標と大きさ</h3>
+
+<ul>
+<li><code>Bounds</code> と <code>WorkingArea</code> は、複数のモニターを並べた仮想画面上の座標です。プライマリ モニターの左上が (0, 0) で、その左や上にあるモニターは座標が負になります。</li>
+<li>DPI 対応を宣言していないアプリケーションでは、<code>Bounds</code>・<code>WorkingArea</code>・<code>Width</code>・<code>Height</code> は表示スケール（125% など）を掛けた後の論理的な大きさになります。実際の画素数は <code>PhysicalWidth</code> と <code>PhysicalHeight</code> で確認できます。</li>
+</ul>
+
+<h3 id="プロパティ">プロパティ</h3>
+
+<p>すべて <code>public virtual</code> です。テストや保存しておいた情報から作れるように、<code>Width</code>・<code>Height</code> 以外は設定もできます。</p>
+
+<div class="table"><table>
+<thead>
+<tr><th>プロパティ</th><th>型</th><th>説明</th></tr>
+</thead>
+<tbody>
+<tr><td><code>Index</code></td><td><code>int</code></td><td><code>ScreenUtility.GetScreens()</code> が返した一覧での位置（0 始まり）</td></tr>
+<tr><td><code>DeviceName</code></td><td><code>string</code></td><td>モニターのデバイス名（例: <code>\\.\DISPLAY1</code>）</td></tr>
+<tr><td><code>IsPrimary</code></td><td><code>bool</code></td><td>プライマリ モニターかどうか</td></tr>
+<tr><td><code>Bounds</code></td><td><code>Rectangle</code></td><td>モニター全体の範囲（仮想画面上の座標）</td></tr>
+<tr><td><code>WorkingArea</code></td><td><code>Rectangle</code></td><td>タスク バーなどを除いた作業領域（仮想画面上の座標）</td></tr>
+<tr><td><code>Width</code></td><td><code>int</code></td><td>横の解像度（<code>Bounds</code> の幅）。取得のみ</td></tr>
+<tr><td><code>Height</code></td><td><code>int</code></td><td>縦の解像度（<code>Bounds</code> の高さ）。取得のみ</td></tr>
+<tr><td><code>BitsPerPixel</code></td><td><code>int</code></td><td>1 画素あたりのビット数（色数）</td></tr>
+<tr><td><code>PhysicalWidth</code></td><td><code>int</code></td><td>表示設定の横の画素数。表示スケールの影響を受けない。取得できない場合は 0</td></tr>
+<tr><td><code>PhysicalHeight</code></td><td><code>int</code></td><td>表示設定の縦の画素数。表示スケールの影響を受けない。取得できない場合は 0</td></tr>
+<tr><td><code>RefreshRate</code></td><td><code>int</code></td><td>リフレッシュレート（Hz）。取得できない場合は 0</td></tr>
+</tbody>
+</table></div>
+
+<h3 id="ScreenInfo-メソッド">メソッド</h3>
+
+<p>すべて <code>public virtual</code> です（<code>ToString()</code> は <code>override</code>）。</p>
+
+<h4 id="作業領域の割合から位置-大きさを取得する">作業領域の割合から位置・大きさを取得する</h4>
+
+<div class="table"><table>
+<thead>
+<tr><th>メソッド</th><th>計算式</th><th>説明</th></tr>
+</thead>
+<tbody>
+<tr><td><code>GetLeftByRate(double rate)</code></td><td><code>WorkingArea.Left + WorkingArea.Width * rate</code></td><td>作業領域の左端から、幅の <code>rate</code> 倍だけ右へ進んだ位置の X 座標（仮想画面上の座標）を返します</td></tr>
+<tr><td><code>GetTopByRate(double rate)</code></td><td><code>WorkingArea.Top + WorkingArea.Height * rate</code></td><td>作業領域の上端から、高さの <code>rate</code> 倍だけ下へ進んだ位置の Y 座標（仮想画面上の座標）を返します</td></tr>
+<tr><td><code>GetWidthByRate(double rate)</code></td><td><code>WorkingArea.Width * rate</code></td><td>作業領域の幅の <code>rate</code> 倍の大きさを返します</td></tr>
+<tr><td><code>GetHeightByRate(double rate)</code></td><td><code>WorkingArea.Height * rate</code></td><td>作業領域の高さの <code>rate</code> 倍の大きさを返します</td></tr>
+</tbody>
+</table></div>
+
+<ul>
+<li><code>rate</code> は割合です（0.5 で半分、1.0 で全体）。0.0 ～ 1.0 の範囲かどうかは確認せず、範囲外の値もそのまま計算します。負の値や 1.0 を超える値では、結果が作業領域の外の位置や、負・作業領域より大きいサイズになります。</li>
+<li>結果は <code>Convert.ToInt32</code> で整数に丸めます。端数がちょうど 0.5 の場合は偶数の方に丸めます（2.5 は 2、3.5 は 4）。位置と大きさは別々に丸めるので、並べた範囲の境目が 1 ずれることがあります。</li>
+<li><code>rate</code> が <code>double.NaN</code> や無限大の場合、または結果が <code>int</code> の範囲を超える場合は <code>OverflowException</code> を投げます。</li>
+</ul>
+
+<h4 id="ToString"><code>ToString()</code></h4>
+
+<p>位置、デバイス名、解像度を <code>"0: \\.\DISPLAY1 1920x1080 (プライマリ)"</code> の形式で返します。プライマリでない場合は <code>" (プライマリ)"</code> が付きません。</p>
+
+<h3 id="ScreenInfo-使用例">使用例</h3>
+
+<pre><code class="language-csharp">foreach (ScreenInfo screen in ScreenUtility.GetScreens())
+{
+    Console.WriteLine(screen); // 0: \\.\DISPLAY1 1920x1080 (プライマリ)
+    Console.WriteLine("作業領域: {0}、{1} Hz", screen.WorkingArea, screen.RefreshRate);
+}
+
+// テストや計算用に自分で作ることもできる
+var info = new ScreenInfo
+{
+    Index = 0,
+    IsPrimary = true,
+    Bounds = new Rectangle(0, 0, 1920, 1080),
+    WorkingArea = new Rectangle(0, 0, 1920, 1040),
+};
+
+// 作業領域の右半分の位置と大きさを取得する
+var rightHalf = new Rectangle(
+    info.GetLeftByRate(0.5),     // 960
+    info.GetTopByRate(0.0),      // 0
+    info.GetWidthByRate(0.5),    // 960
+    info.GetHeightByRate(1.0));  // 1040</code></pre>
+
+<h3 id="ScreenInfo-継承して使う">継承して使う</h3>
+
+<pre><code class="language-csharp">public class MyScreenInfo : ScreenInfo
+{
+    public bool IsPortrait
+    {
+        get { return Height &gt; Width; }
+    }
+
+    public override string ToString()
+    {
+        return base.ToString() + (IsPortrait ? " 縦" : " 横");
+    }
+}</code></pre>
+
+<h2 id="history">更新履歴</h2>
+
+<p>新しいバージョンを上に書きます。バージョンの付け方は <a href="../../../README.md">README</a> の「バージョン管理と更新履歴」を参照してください。</p>
+
+<div class="table"><table>
+<thead>
+<tr><th>バージョン</th><th>日付</th><th>変更点</th></tr>
+</thead>
+<tbody>
+<tr><td>2.2.1</td><td>2026-12-26</td><td>ドキュメントを <code>ScreenUtility.md</code> から HTML（<code>doc/src/ScreenUtility/index.html</code>）に移し、1 行目のコメントの参照先を変更（動作の変更なし）。</td></tr>
+<tr><td>2.2.0</td><td>2026-12-23</td><td><code>ScreenInfo</code> に <code>GetLeftByRate(double rate)</code>・<code>GetTopByRate(double rate)</code>・<code>GetWidthByRate(double rate)</code>・<code>GetHeightByRate(double rate)</code> を追加。</td></tr>
+<tr><td>2.1.0</td><td>2026-12-23</td><td><code>IsRectOverlap(int left1, int top1, int right1, int bottom1, int left2, int top2, int right2, int bottom2)</code> を追加。</td></tr>
+<tr><td>2.0.0</td><td>2026-12-18</td><td>仕様変更: 名前空間を <code>CSharpSamples</code> から <code>CommonUtil</code> に変更（型名・メンバーは変更なし）。<code>using CSharpSamples;</code> や <code>CSharpSamples.ScreenUtility</code> のような完全修飾名で参照している箇所は、そのままではビルドエラーになるため <code>CommonUtil</code> に書き換える。</td></tr>
+<tr><td>1.0.0</td><td>2026-12-17</td><td>更新履歴の記録を開始（この時点の内容を 1.0.0 とする）。</td></tr>
+</tbody>
+</table></div>
+</main>
+</div>
+</body>
+</html>

@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>ScreenViewer - アプリ</title>
+<link rel="stylesheet" href="../../style.css" />
+</head>
+<body>
+<header class="path"><a href="../../index.html">csharp-samples</a> / <a href="../index.html">アプリ</a> / ScreenViewer</header>
+<div class="page">
+<nav class="toc">
+<h2>目次</h2>
+<ul>
+<li><a href="#使い方">使い方</a></li>
+<li><a href="#表示する項目">表示する項目</a></li>
+<li><a href="#構成">構成</a></li>
+</ul>
+</nav>
+<main>
+<h1>ScreenViewer</h1>
+
+<p class="lead">接続されているモニターの情報を一覧表示する Windows フォームのアプリです。一覧は CSV としてクリップボードにコピーできます。</p>
+
+<p class="source">ソース: <a href="../../../app/ScreenViewer/ScreenViewer.cs">ScreenViewer.cs</a></p>
+
+<div class="table"><table>
+<thead>
+<tr><th>項目</th><th>内容</th></tr>
+</thead>
+<tbody>
+<tr><td>種類</td><td>Windows フォーム</td></tr>
+<tr><td>使っているクラス</td><td><a href="../../src/ScreenUtility/index.html"><code>ScreenUtility</code></a>、<a href="../../src/ClipboardUtility/index.html"><code>ClipboardUtility</code></a>、<a href="../../src/CsvUtility/index.html"><code>CsvUtility</code></a></td></tr>
+</tbody>
+</table></div>
+
+<h2 id="使い方">使い方</h2>
+
+<p>起動するとモニターの一覧を表示します。「更新」で一覧を取得し直し、「CSV でコピー」で見出し付きの CSV をクリップボードにコピーします。</p>
+
+<h2 id="表示する項目">表示する項目</h2>
+
+<div class="table"><table>
+<thead>
+<tr><th>項目</th><th>内容</th></tr>
+</thead>
+<tbody>
+<tr><td>番号</td><td>モニターの番号（<code>ScreenInfo.Index</code>）</td></tr>
+<tr><td>デバイス名</td><td>モニターのデバイス名</td></tr>
+<tr><td>プライマリ</td><td>プライマリ モニターなら「はい」、それ以外は「いいえ」</td></tr>
+<tr><td>範囲</td><td>モニター全体の位置と大きさ。<code>(X, Y) 幅x高さ</code> の形式</td></tr>
+<tr><td>作業領域</td><td>タスク バーなどを除いた範囲の位置と大きさ。形式は「範囲」と同じ</td></tr>
+<tr><td>色数 (bit)</td><td>1 画素あたりのビット数</td></tr>
+<tr><td>リフレッシュレート (Hz)</td><td>モニターのリフレッシュレート</td></tr>
+</tbody>
+</table></div>
+
+<p>各項目の詳しい説明は <a href="../../src/ScreenUtility/index.html"><code>ScreenUtility</code></a> の <code>ScreenInfo</code> を参照してください。</p>
+
+<h2 id="構成">構成</h2>
+
+<div class="table"><table>
+<thead>
+<tr><th>クラス</th><th>内容</th></tr>
+</thead>
+<tbody>
+<tr><td><code>Program</code></td><td>アプリの入口。メイン ウィンドウを表示する</td></tr>
+<tr><td><code>MainForm</code></td><td>メイン ウィンドウ。モニターの一覧の表示とコピーを行う</td></tr>
+</tbody>
+</table></div>
+</main>
+</div>
+</body>
+</html>

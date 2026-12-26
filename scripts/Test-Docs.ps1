@@ -1,133 +1,182 @@
-﻿# src/CommonUtil 直下の各 .cs ファイルに、同じ名前の .md ファイル（ファイルのドキュメント）があるかと、
-# README.md からリンクされているかを確認する。.cs の無い .md も検出する。
-# あわせて、.cs ファイルの 1 行目のバージョン、ドキュメントの「バージョン:」の行、
-# ドキュメント末尾の「## 更新履歴」の表の先頭行のバージョンが揃っているかを確認する。
+﻿# doc フォルダのドキュメント（HTML）を確認する。
+# - src/CommonUtil 直下の各 .cs ファイルに doc/src/<ファイル名>/index.html が、app の各アプリに doc/app/<アプリ名>/index.html があり、
+#   一覧（doc/src/index.html、doc/app/index.html）と README.md からリンクされているか（対応するソースの無いドキュメントも検出する）
+# - 各ページが XML として読み込め、リンク先のファイルと見出しがあり、見出しが目次からリンクされているか
+# - .cs ファイルの 1 行目、ドキュメントの「バージョン:」の行、末尾の「更新履歴」の表の先頭行のバージョンが揃っているか
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
-$sourceDir = Join-Path $root 'src\CommonUtil'
-$readme = Get-Content -LiteralPath (Join-Path $root 'README.md') -Raw -Encoding UTF8
-$failed = $false
-$versionPattern = '(\d+)\.(\d+)\.(\d+)'
+$sourceDir = Join-Path $root 'src/CommonUtil'
+$appDir = Join-Path $root 'app'
+$docDir = Join-Path $root 'doc'
+$versionPattern = '\d+\.\d+\.\d+'
+$script:failed = $false
+$pages = @{}
 
-# バージョン文字列を比較できる値（メジャー・マイナー・パッチの配列）に変換する
-function ConvertTo-VersionParts([string]$version) {
-    $parts = $version.Split('.')
-    return @([int]$parts[0], [int]$parts[1], [int]$parts[2])
+function Write-Failure([string]$message) {
+    Write-Host "::error::$message"
+    $script:failed = $true
 }
 
-# バージョン a が b より新しいかを返す
-function Test-NewerVersion([string]$a, [string]$b) {
-    $x = ConvertTo-VersionParts $a
-    $y = ConvertTo-VersionParts $b
-    for ($i = 0; $i -lt 3; $i++) {
-        if ($x[$i] -ne $y[$i]) { return $x[$i] -gt $y[$i] }
-    }
-    return $false
+# doc フォルダからの相対パスを、/ 区切りで返す
+function Get-DocPath([string]$fullPath) {
+    return $fullPath.Substring($docDir.Length + 1).Replace('\', '/')
 }
 
-# .cs ファイルとドキュメントのバージョン・更新履歴を確認し、問題があれば false を返す
-function Test-Version([string]$name) {
-    $ok = $true
-    $csLines = @(Get-Content -LiteralPath (Join-Path $sourceDir "$name.cs") -Encoding UTF8)
-    $csVersion = $null
-    if ($csLines.Count -gt 0 -and $csLines[0] -match "^// バージョン: $versionPattern（変更点は $([regex]::Escape($name))\.md の「更新履歴」を参照）$") {
-        $csVersion = "$($Matches[1]).$($Matches[2]).$($Matches[3])"
-    } else {
-        Write-Host "::error::src/CommonUtil/$name.cs の 1 行目に「// バージョン: x.y.z（変更点は $name.md の「更新履歴」を参照）」がありません。"
-        $ok = $false
+# リンク先を、ファイルのフルパスと見出しの id に分ける。ページ内のリンクはページ自身のパスにする
+function Resolve-Link([string]$pagePath, [string]$href) {
+    $parts = $href.Split([char[]]'#', 2)
+    $path = $pagePath
+    if ($parts[0] -ne '') {
+        $path = [System.IO.Path]::GetFullPath((Join-Path (Split-Path -Parent $pagePath) ([Uri]::UnescapeDataString($parts[0]))))
     }
 
-    $mdLines = @(Get-Content -LiteralPath (Join-Path $sourceDir "$name.md") -Encoding UTF8)
-    $mdVersions = @()
-    $lastHeading = $null
-    $historyIndex = -1
-    $inCode = $false
-    for ($i = 0; $i -lt $mdLines.Count; $i++) {
-        $line = $mdLines[$i]
-        if ($line.StartsWith('```')) { $inCode = -not $inCode; continue }
-        if ($inCode) { continue }
-        if ($line -match "^バージョン: $versionPattern（") { $mdVersions += "$($Matches[1]).$($Matches[2]).$($Matches[3])" }
-        if ($line.StartsWith('## ')) {
-            $lastHeading = $line
-            if ($line -eq '## 更新履歴') { $historyIndex = $i }
+    $id = ''
+    if ($parts.Count -eq 2) { $id = [Uri]::UnescapeDataString($parts[1]) }
+    return @{ Path = $path; Id = $id }
+}
+
+# ページのリンクと目次を確認する
+function Test-Page([string]$path) {
+    $name = 'doc/' + (Get-DocPath $path)
+    $page = $pages[$path]
+
+    $ids = @($page.SelectNodes('//*[@id]') | ForEach-Object { $_.GetAttribute('id') })
+    $ids | Group-Object -CaseSensitive | Where-Object { $_.Count -gt 1 } | ForEach-Object {
+        Write-Failure "$name の id「$($_.Name)」が重複しています。"
+    }
+
+    foreach ($node in $page.SelectNodes('//a[@href] | //link[@href]')) {
+        $href = $node.GetAttribute('href')
+        if ($href -match '^[a-z][a-z0-9+.-]*:') { continue }
+        $target = Resolve-Link $path $href
+        if (-not (Test-Path -LiteralPath $target.Path -PathType Leaf)) {
+            Write-Failure "$name のリンク先「$href」がありません。"
+        } elseif ($target.Id -ne '' -and $pages.ContainsKey($target.Path)) {
+            $targetIds = @($pages[$target.Path].SelectNodes('//*[@id]') | ForEach-Object { $_.GetAttribute('id') })
+            if ($targetIds -cnotcontains $target.Id) { Write-Failure "$name のリンク先「$href」の見出しがありません。" }
         }
     }
 
-    if ($mdVersions.Count -ne 1) {
-        Write-Host "::error::src/CommonUtil/$name.md に「バージョン: x.y.z（…）」の行が 1 つだけある必要があります（$($mdVersions.Count) 個）。"
-        $ok = $false
-    } elseif ($csVersion -and $mdVersions[0] -ne $csVersion) {
-        Write-Host "::error::src/CommonUtil/$name.md のバージョン（$($mdVersions[0])）が $name.cs のバージョン（$csVersion）と異なります。"
-        $ok = $false
+    # 目次は、機能ごとのページにだけある
+    $toc = $page.SelectSingleNode('//nav[@class="toc"]')
+    if ($toc -eq $null) {
+        if ((Get-DocPath $path).Split('/').Count -ge 3) { Write-Failure "$name に目次（<nav class=""toc"">）がありません。" }
+        return
     }
 
-    if ($lastHeading -ne '## 更新履歴') {
-        Write-Host "::error::src/CommonUtil/$name.md の末尾（最後の ## 見出し）に「## 更新履歴」がありません。"
-        return $false
+    $tocLinks = @($toc.SelectNodes('.//a') | ForEach-Object { $_.GetAttribute('href') })
+    foreach ($heading in $page.SelectNodes('//main//h2 | //main//h3')) {
+        $id = $heading.GetAttribute('id')
+        if ($id -eq '' -or $tocLinks -cnotcontains "#$id") {
+            Write-Failure "$name の見出し「$($heading.InnerText)」に id が無いか、目次からリンクされていません。"
+        }
+    }
+}
+
+# .cs ファイルとドキュメントのバージョン・更新履歴を確認する
+function Test-Version([string]$name, [System.Xml.XmlDocument]$page) {
+    $docName = "doc/src/$name/index.html"
+    $csVersion = $null
+    $firstLine = [string](Get-Content -LiteralPath (Join-Path $sourceDir "$name.cs") -Encoding UTF8 -TotalCount 1)
+    if ($firstLine -match "^// バージョン: ($versionPattern)（変更点は $([regex]::Escape($docName)) の「更新履歴」を参照）$") {
+        $csVersion = $Matches[1]
+    } else {
+        Write-Failure "src/CommonUtil/$name.cs の 1 行目に「// バージョン: x.y.z（変更点は $docName の「更新履歴」を参照）」がありません。"
     }
 
-    # 表の行（| で始まる行）は空白の有無にかかわらずすべて解析し、見出し行と区切り行以外は形式を確認する。
-    # セルはエスケープされていない | だけで区切る（変更点に書いた \| は区切りにしない）
+    $versions = @($page.SelectNodes('//main/p[@class="version"]'))
+    if ($versions.Count -ne 1 -or $versions[0].InnerText -notmatch "^バージョン: ($versionPattern)（") {
+        Write-Failure "$docName に「<p class=""version"">バージョン: x.y.z（…）</p>」が 1 つだけある必要があります。"
+    } elseif ($csVersion -and $Matches[1] -ne $csVersion) {
+        Write-Failure "$docName のバージョン（$($Matches[1])）が $name.cs のバージョン（$csVersion）と異なります。"
+    }
+
+    $lastHeading = $page.SelectSingleNode('//main/h2[last()]')
+    if ($lastHeading -eq $null -or $lastHeading.GetAttribute('id') -ne 'history' -or $lastHeading.InnerText -ne '更新履歴') {
+        Write-Failure "$docName の末尾（最後の <h2>）に「<h2 id=""history"">更新履歴</h2>」がありません。"
+        return
+    }
+
     $history = @()
-    for ($i = $historyIndex + 1; $i -lt $mdLines.Count; $i++) {
-        $row = $mdLines[$i].Trim()
-        if (-not $row.StartsWith('|')) { continue }
-        $parts = [regex]::Split($row, '(?<!\\)\|')
-        $last = $parts.Count - 1
-        if ($last -gt 0 -and $parts[$last].Trim() -eq '') { $last-- }
-        $cells = @()
-        if ($last -ge 1) { $cells = @($parts[1..$last] | ForEach-Object { $_.Trim() }) }
-        if ($cells.Count -gt 0 -and $cells[0] -eq 'バージョン') { continue }
-        if (@($cells | Where-Object { $_ -notmatch '^:?-+:?$' }).Count -eq 0) { continue }
+    foreach ($row in $lastHeading.SelectNodes('following-sibling::*//tbody/tr')) {
+        $cells = @($row.SelectNodes('td') | ForEach-Object { $_.InnerText.Trim() })
         if ($cells.Count -eq 3 -and $cells[0] -match "^$versionPattern$" -and $cells[1] -match '^\d{4}-\d{2}-\d{2}$' -and $cells[2] -ne '') {
             $history += $cells[0]
         } else {
-            Write-Host "::error::src/CommonUtil/$name.md の更新履歴の行の形式が正しくありません（「| x.y.z | yyyy-MM-dd | 変更点 |」の形式で書いてください）: $($mdLines[$i])"
-            $ok = $false
+            Write-Failure "$docName の更新履歴の行の形式が正しくありません（バージョン x.y.z、日付 yyyy-MM-dd、変更点の 3 列で書いてください）: $($row.InnerText)"
         }
     }
 
     if ($history.Count -eq 0) {
-        Write-Host "::error::src/CommonUtil/$name.md の「## 更新履歴」に「| x.y.z | yyyy-MM-dd | 変更点 |」の行がありません。"
-        return $false
+        Write-Failure "$docName の更新履歴に行がありません。"
+        return
     }
 
     if ($csVersion -and $history[0] -ne $csVersion) {
-        Write-Host "::error::src/CommonUtil/$name.md の更新履歴の先頭のバージョン（$($history[0])）が $name.cs のバージョン（$csVersion）と異なります。更新履歴は新しいバージョンを上に書いてください。"
-        $ok = $false
+        Write-Failure "$docName の更新履歴の先頭のバージョン（$($history[0])）が $name.cs のバージョン（$csVersion）と異なります。更新履歴は新しいバージョンを上に書いてください。"
     }
 
     for ($i = 1; $i -lt $history.Count; $i++) {
-        if (-not (Test-NewerVersion $history[$i - 1] $history[$i])) {
-            Write-Host "::error::src/CommonUtil/$name.md の更新履歴が新しい順になっていないか、同じバージョンが重複しています（$($history[$i - 1]) の次が $($history[$i])）。"
-            $ok = $false
+        if ([Version]$history[$i - 1] -le [Version]$history[$i]) {
+            Write-Failure "$docName の更新履歴が新しい順になっていないか、同じバージョンが重複しています（$($history[$i - 1]) の次が $($history[$i])）。"
+        }
+    }
+}
+
+# ソースとドキュメントが 1 対 1 で対応し、一覧と README からリンクされているかを確認する
+function Test-Section([string]$section, [string[]]$names, [string]$readmePath, [string]$linkPrefix) {
+    $indexPath = [System.IO.Path]::GetFullPath((Join-Path $docDir "$section/index.html"))
+    $indexLinks = @()
+    if ($pages.ContainsKey($indexPath)) {
+        $indexLinks = @($pages[$indexPath].SelectNodes('//main//a[@href]') | ForEach-Object { $_.GetAttribute('href') })
+    } else {
+        Write-Failure "doc/$section/index.html が無いか、読み込めません。"
+    }
+
+    $readme = Get-Content -LiteralPath (Join-Path $root $readmePath) -Raw -Encoding UTF8
+    foreach ($name in $names) {
+        if (-not (Test-Path -LiteralPath (Join-Path $docDir "$section/$name/index.html"))) {
+            Write-Failure "doc/$section/$name/index.html がありません。$name のドキュメントを作成してください。"
+        }
+        if ($indexLinks -cnotcontains "$name/index.html") {
+            Write-Failure "doc/$section/index.html に $name/index.html へのリンクがありません。"
+        }
+        if (-not $readme.Contains("($linkPrefix$section/$name/index.html)")) {
+            Write-Failure "$readmePath に $linkPrefix$section/$name/index.html へのリンクがありません。"
         }
     }
 
-    return $ok
+    Get-ChildItem -LiteralPath (Join-Path $docDir $section) | Where-Object { $_.PSIsContainer -and $names -cnotcontains $_.Name } | ForEach-Object {
+        Write-Failure "doc/$section/$($_.Name) に対応するソースがありません。"
+    }
 }
 
-$classes = Get-ChildItem -LiteralPath $sourceDir -Filter *.cs | ForEach-Object { $_.BaseName }
-foreach ($name in $classes) {
-    if (-not (Test-Path -LiteralPath (Join-Path $sourceDir "$name.md"))) {
-        Write-Host "::error::src/CommonUtil/$name.md がありません。$name.cs のドキュメントを作成してください。"
-        $failed = $true
-    } elseif (-not (Test-Version $name)) {
-        $failed = $true
+foreach ($file in Get-ChildItem -LiteralPath $docDir -Recurse -Filter *.html) {
+    try {
+        $page = New-Object System.Xml.XmlDocument
+        $page.XmlResolver = $null
+        $page.LoadXml([System.IO.File]::ReadAllText($file.FullName, [System.Text.Encoding]::UTF8))
+        $pages[$file.FullName] = $page
+    } catch {
+        Write-Failure "doc/$(Get-DocPath $file.FullName) を XML として読み込めません（タグの閉じ忘れや、エスケープしていない <・& がないか確認してください）: $($_.Exception.Message)"
     }
+}
 
-    if (-not $readme.Contains("(src/CommonUtil/$name.md)")) {
-        Write-Host "::error::README.md に src/CommonUtil/$name.md へのリンクがありません。"
-        $failed = $true
-    }
+foreach ($path in $pages.Keys) { Test-Page $path }
+
+$classes = @(Get-ChildItem -LiteralPath $sourceDir -Filter *.cs | ForEach-Object { $_.BaseName })
+$apps = @(Get-ChildItem -LiteralPath $appDir | Where-Object { $_.PSIsContainer } | ForEach-Object { $_.Name })
+Test-Section 'src' $classes 'README.md' 'doc/'
+Test-Section 'app' $apps 'app/README.md' '../doc/'
+
+foreach ($name in $classes) {
+    $path = [System.IO.Path]::GetFullPath((Join-Path $docDir "src/$name/index.html"))
+    if ($pages.ContainsKey($path)) { Test-Version $name $pages[$path] }
 }
 
 Get-ChildItem -LiteralPath $sourceDir -Filter *.md | ForEach-Object {
-    if ($classes -notcontains $_.BaseName) {
-        Write-Host "::error::src/CommonUtil/$($_.Name) に対応する $($_.BaseName).cs がありません。"
-        $failed = $true
-    }
+    Write-Failure "src/CommonUtil/$($_.Name) があります。ドキュメントは doc/src に HTML で書いてください。"
 }
 
-if ($failed) { exit 1 }
-Write-Host 'すべての .cs ファイルにドキュメントがあり、README.md からリンクされ、バージョンと更新履歴が揃っています。'
+if ($script:failed) { exit 1 }
+Write-Host "ドキュメント（$($pages.Count) ページ）は、ソースとの対応、リンク、バージョンと更新履歴がすべて揃っています。"

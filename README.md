@@ -16,18 +16,19 @@
 | パス | 内容 |
 | --- | --- |
 | `CommonUtil.sln` | ソリューション（VS2013 形式） |
-| `src/CommonUtil` | ライブラリ本体。`.cs` ファイルはすべてこのフォルダ直下に置く。ファイルごとのドキュメント（`ファイル名.md`）も同じフォルダに置く |
-| `app` | `CommonUtil` を使ったアプリ。アプリごとに別のプロジェクトにする（一覧と追加のルールは [app/README.md](app/README.md) を参照） |
+| `src/CommonUtil` | ライブラリ本体。`.cs` ファイルはすべてこのフォルダ直下に置く |
+| `app` | `CommonUtil` を使ったアプリ。アプリごとに別のプロジェクトにする（追加のルールは [app/README.md](app/README.md) を参照） |
+| `doc` | HTML のドキュメント。入口は [doc/index.html](doc/index.html)。ライブラリは `doc/src/<ファイル名>`、アプリは `doc/app/<アプリ名>` に、機能ごとにフォルダを分けて置く |
 | `tests/CommonUtil.Tests` | 単体テストと簡易テストランナー（コンソール アプリ） |
 | `scripts/Test-CompileItems.ps1` | `.cs` ファイルが csproj に登録されているかの確認 |
-| `scripts/Test-Docs.ps1` | ファイルごとのドキュメントがあり、README からリンクされているかと、バージョンと更新履歴が揃っているかの確認 |
+| `scripts/Test-Docs.ps1` | ファイル・アプリごとのドキュメントがあり、一覧と README からリンクされているか、リンク先があるか、バージョンと更新履歴が揃っているかの確認 |
 | `scripts/Test-Standalone.ps1` | 各 `.cs` ファイルが他のファイルに依存せず、単独でコンパイルできるかの確認 |
 | `scripts/Test-ClipOpen.ps1` | アプリ `ClipOpen` を実行した動作の確認（クリップボードの内容を上書きする） |
 | `.github/workflows/build.yml` | ビルドとテスト |
 
 ## 収録クラス
 
-名前空間はすべて `CommonUtil` です（以前は `CSharpSamples` でした。各ファイルのバージョン 2.0.0 で変更しています）。表は `.cs` ファイルごとで、リンク先に各ファイルのドキュメント（メソッドの説明と使用例）があります。各ファイルは他のファイルに依存しないので、必要なファイルだけをコピーして使えます（「ファイル単体で使える設計」を参照）。Windows フォームのコントロールも同じライブラリに含めています（`System.Windows.Forms` を参照）。
+名前空間はすべて `CommonUtil` です（以前は `CSharpSamples` でした。各ファイルのバージョン 2.0.0 で変更しています）。表は `.cs` ファイルごとで、リンク先に各ファイルのドキュメント（メソッドの説明と使用例）があります。ドキュメントは HTML なので、リポジトリを取得して `doc/index.html` をブラウザーで開いてください（GitHub 上ではソースが表示されます）。各ファイルは他のファイルに依存しないので、必要なファイルだけをコピーして使えます（「ファイル単体で使える設計」を参照）。Windows フォームのコントロールも同じライブラリに含めています（`System.Windows.Forms` を参照）。
 
 すべてのクラスは継承して使えます（「継承を前提にした設計」を参照）。`ExcelFile` と `OutlookClient` は、COM オブジェクトや COM の呼び出し、内部の処理（シートやフォルダの取得、メールの情報の作成など）を `protected` で公開しています。
 
@@ -35,31 +36,31 @@ Excel・Outlook を操作するクラスは COM の遅延バインディング�
 
 | ファイル（主なクラス） | 内容 |
 | --- | --- |
-| [`Guard`](src/CommonUtil/Guard.md) | 引数チェック（null、空文字列、範囲） |
-| [`StringUtility`](src/CommonUtil/StringUtility.md) | 先頭・末尾の切り出し、省略記号付きの切り詰め、行分割、全角・半角の変換、ファイル名に使えない文字の置換。変換する文字の種類（英数字・記号・空白・カタカナ）は同じファイルにある `CharacterWidthTargets` 列挙型で指定する |
-| [`DateTimeUtility`](src/CommonUtil/DateTimeUtility.md) | 月初・月末、Unix 時間との変換、満年齢、現在時刻の文字列 |
-| [`GlobalStopWatch`](src/CommonUtil/GlobalStopWatch.md) | ID（文字列）ごとのストップウォッチの管理（開始・停止・リセット・再開始、経過時間の取得、経過ミリ秒のコンソール出力）。未登録の ID は最初に使った時点で作成して計測を開始する。スレッドセーフ |
-| [`RetryUtility`](src/CommonUtil/RetryUtility.md) | 失敗した処理（`Action`・`Func<T>`）の、回数と間隔を指定した再試行。再試行の対象にする例外を型または条件で指定できる |
-| [`FileUtility`](src/CommonUtil/FileUtility.md) | フォルダ作成、共有モードでの読み込み、一時ファイル経由の安全な保存 |
-| [`CsvUtility`](src/CommonUtil/CsvUtility.md) | CSV の 1 行の分割と組み立て |
-| [`IniFile`](src/CommonUtil/IniFile.md) | INI 形式の設定ファイルの読み書き。セクションとキーを指定した値（文字列・整数・小数・真偽値）の取得と設定、一覧の取得、削除ができる。キーが無い場合や変換できない場合は既定値を返す。文字コードを指定でき、保存時に元のファイルのコメント行・空行・並び順を維持する |
-| [`PathTypeUtility`](src/CommonUtil/PathTypeUtility.md) | 文字列が URL（http・https・ftp）・ファイル・フォルダのどれに当たるかの判定。ファイルとフォルダは存在するかどうかで判定し、結果は同じファイルにある `PathType` 列挙型（`None`・`Url`・`File`・`Directory`）で返す |
-| [`AssemblyUtility`](src/CommonUtil/AssemblyUtility.md) | アセンブリのビルド日付・ビルド日時（ファイルの最終書き込み日時）の文字列 |
-| [`ProcessUtility`](src/CommonUtil/ProcessUtility.md) | フォルダをエクスプローラーで開く、ファイルをコピーしてから既定のアプリで開く、URL を開く、ワークスペース ファイルを VSCode で開く、コマンドを実行して標準出力・標準エラー・終了コードを取得する（タイムアウト・作業フォルダ・文字コードを指定可）。実行した結果は同じファイルにある `ProcessRunResult` クラスで返す |
-| [`SingleInstance`](src/CommonUtil/SingleInstance.md) | 名前付きの `Mutex` を使ったアプリの二重起動の判定。破棄するか、プロセスが終了（異常終了を含む）すると、次のプロセスが起動できる。判定する範囲（ログオン中のセッション内・PC 全体）は同じファイルにある `SingleInstanceScope` 列挙型で指定する |
-| [`ConsoleUtility`](src/CommonUtil/ConsoleUtility.md) | コンソールの標準出力をファイルへの出力に切り替える |
-| [`Logger`](src/CommonUtil/Logger.md) | 日付別のログファイル（`<名前>_yyyyMMdd.log`）への出力。レベルによる絞り込み、例外の内容の出力、保存日数を過ぎたログファイルの削除ができる。スレッドセーフ。レベルは同じファイルにある `LogLevel` 列挙型（`Debug`・`Info`・`Warn`・`Error`）で指定し、書き込みの失敗は例外を投げずにイベント（`LogErrorEventArgs` クラス）で知らせる |
-| [`ScreenUtility`](src/CommonUtil/ScreenUtility.md) | 画面（モニター）の情報の取得（モニターの数、すべてのモニター・プライマリ モニターの情報、仮想画面の範囲）と、マルチモニターでのウィンドウ配置の補助（点・範囲・フォームがあるモニターの判定、画面内に表示されるかの確認、作業領域に収める・中央に置く位置の計算）、2 つの矩形の重なりの判定。判定や計算はモニターの一覧を引数で渡しても使える。モニター 1 台分の情報（デバイス名、プライマリかどうか、範囲・作業領域、解像度、色数、表示設定の画素数、リフレッシュレート）は同じファイルにある `ScreenInfo` クラスで返す（作業領域の割合から位置・大きさを取得するメソッドもある） |
-| [`ScreenCapture`](src/CommonUtil/ScreenCapture.md) | 画面の画像の取得（すべてのモニターを含む仮想画面全体、指定した範囲、ウィンドウ ハンドルで指定したウィンドウ）と、拡張子に合わせた形式（PNG・JPEG・BMP・GIF・TIFF）での保存。ウィンドウは他のウィンドウに隠れた部分も含めて取得する |
-| [`WindowHandleUtility`](src/CommonUtil/WindowHandleUtility.md) | ウィンドウ ハンドル（HWND）を使ったウィンドウの操作（表示中でタイトルのあるウィンドウの列挙、アクティブなウィンドウのハンドル・情報・位置と大きさの取得、指定したウィンドウの位置と大きさの取得、移動、アクティブ化、最前面表示の切り替え、最小化、ハンドルが有効かの判定、デバッグ用の一覧出力）。ウィンドウの情報（ハンドル、タイトル、プロセス ID・プロセス名）は同じファイルにある `WindowHandleItem` クラス、位置と大きさは `WindowRect` クラスで返す |
-| [`ClipboardUtility`](src/CommonUtil/ClipboardUtility.md) | クリップボードのテキスト・画像・ファイルのドロップリストの取得・設定・有無の確認と、クリップボードのクリア。他のプロセスが使用している場合は再試行し（回数と間隔は変更可）、失敗したときに例外を投げるメソッドと、戻り値で知らせる `Try～` メソッドがある |
-| [`KeyboardHook`](src/CommonUtil/KeyboardHook.md) | グローバル キーボード フック（アプリケーションがアクティブでないときも含めたキーの押下・離上の検出、キー入力を捨てる設定）。同じキーの複数回押しやキーの順次押し（Ctrl → Shift など）は、同じファイルにある `KeyboardHookSequence` クラスにキー・回数・間隔の上限を指定するだけで検出できる。ほかに、英字・数字の入力をためる `KeyboardHookTextInput`、独自の検出条件を作るための基底クラス `KeyboardHookItem`、キーの情報を表す `KeyboardHookEventArgs` がある |
-| [`HotKey`](src/CommonUtil/HotKey.md) | グローバル ホットキー（Ctrl+Alt+V などの、修飾キーとキーの組み合わせ）の登録・解除と、押されたときのイベントでの通知。アプリケーションがアクティブでないときも通知し、押し続けたときの連続通知はしない。登録できないときに例外を投げる `Register` と、戻り値で知らせる `TryRegister` がある。修飾キーは同じファイルにある `HotKeyModifiers` 列挙型で指定し、押されたホットキーは `HotKeyEventArgs` クラスで受け取る |
-| [`NoWheelNumericUpDown`](src/CommonUtil/NoWheelNumericUpDown.md) | マウスホイールで値が変わらない数値入力（Windows フォームのコントロール）。ホイールは親に渡すので、スクロール中に誤って値を変えない |
-| [`NoWheelComboBox`](src/CommonUtil/NoWheelComboBox.md) | マウスホイールで選択項目が変わらないコンボボックス（Windows フォームのコントロール）。ホイールは親に渡すので、スクロール中に誤って選択を変えない |
-| [`SingleSelectCheckBoxGroup`](src/CommonUtil/SingleSelectCheckBoxGroup.md) | 登録した複数のチェックボックス（Windows フォーム）のうち 1 つだけをチェックできるようにする。チェックを外して 1 つも選ばない状態を許容するかはフラグで切り替え |
-| [`ExcelFile`](src/CommonUtil/ExcelFile.md) | Excel のブックの操作（作成・開く、シートの追加・削除、セルや範囲の読み書き、最終行の取得、保存、PDF 出力）。列番号と列名の変換も提供。Excel が必要 |
-| [`OutlookClient`](src/CommonUtil/OutlookClient.md) | Outlook の操作（件名でのメール検索〔部分一致・完全一致、フォルダ指定、サブフォルダを含む検索、最新のメールの検索・表示〕、受信日時と件名の一覧の取得、メールの送信・下書き保存、添付ファイルの保存）。取得したメールの情報（件名、差出人、受信日時、本文など）は同じファイルにある `OutlookMailInfo` クラスで返す。Outlook が必要 |
+| [`Guard`](doc/src/Guard/index.html) | 引数チェック（null、空文字列、範囲） |
+| [`StringUtility`](doc/src/StringUtility/index.html) | 先頭・末尾の切り出し、省略記号付きの切り詰め、行分割、全角・半角の変換、ファイル名に使えない文字の置換。変換する文字の種類（英数字・記号・空白・カタカナ）は同じファイルにある `CharacterWidthTargets` 列挙型で指定する |
+| [`DateTimeUtility`](doc/src/DateTimeUtility/index.html) | 月初・月末、Unix 時間との変換、満年齢、現在時刻の文字列 |
+| [`GlobalStopWatch`](doc/src/GlobalStopWatch/index.html) | ID（文字列）ごとのストップウォッチの管理（開始・停止・リセット・再開始、経過時間の取得、経過ミリ秒のコンソール出力）。未登録の ID は最初に使った時点で作成して計測を開始する。スレッドセーフ |
+| [`RetryUtility`](doc/src/RetryUtility/index.html) | 失敗した処理（`Action`・`Func<T>`）の、回数と間隔を指定した再試行。再試行の対象にする例外を型または条件で指定できる |
+| [`FileUtility`](doc/src/FileUtility/index.html) | フォルダ作成、共有モードでの読み込み、一時ファイル経由の安全な保存 |
+| [`CsvUtility`](doc/src/CsvUtility/index.html) | CSV の 1 行の分割と組み立て |
+| [`IniFile`](doc/src/IniFile/index.html) | INI 形式の設定ファイルの読み書き。セクションとキーを指定した値（文字列・整数・小数・真偽値）の取得と設定、一覧の取得、削除ができる。キーが無い場合や変換できない場合は既定値を返す。文字コードを指定でき、保存時に元のファイルのコメント行・空行・並び順を維持する |
+| [`PathTypeUtility`](doc/src/PathTypeUtility/index.html) | 文字列が URL（http・https・ftp）・ファイル・フォルダのどれに当たるかの判定。ファイルとフォルダは存在するかどうかで判定し、結果は同じファイルにある `PathType` 列挙型（`None`・`Url`・`File`・`Directory`）で返す |
+| [`AssemblyUtility`](doc/src/AssemblyUtility/index.html) | アセンブリのビルド日付・ビルド日時（ファイルの最終書き込み日時）の文字列 |
+| [`ProcessUtility`](doc/src/ProcessUtility/index.html) | フォルダをエクスプローラーで開く、ファイルをコピーしてから既定のアプリで開く、URL を開く、ワークスペース ファイルを VSCode で開く、コマンドを実行して標準出力・標準エラー・終了コードを取得する（タイムアウト・作業フォルダ・文字コードを指定可）。実行した結果は同じファイルにある `ProcessRunResult` クラスで返す |
+| [`SingleInstance`](doc/src/SingleInstance/index.html) | 名前付きの `Mutex` を使ったアプリの二重起動の判定。破棄するか、プロセスが終了（異常終了を含む）すると、次のプロセスが起動できる。判定する範囲（ログオン中のセッション内・PC 全体）は同じファイルにある `SingleInstanceScope` 列挙型で指定する |
+| [`ConsoleUtility`](doc/src/ConsoleUtility/index.html) | コンソールの標準出力をファイルへの出力に切り替える |
+| [`Logger`](doc/src/Logger/index.html) | 日付別のログファイル（`<名前>_yyyyMMdd.log`）への出力。レベルによる絞り込み、例外の内容の出力、保存日数を過ぎたログファイルの削除ができる。スレッドセーフ。レベルは同じファイルにある `LogLevel` 列挙型（`Debug`・`Info`・`Warn`・`Error`）で指定し、書き込みの失敗は例外を投げずにイベント（`LogErrorEventArgs` クラス）で知らせる |
+| [`ScreenUtility`](doc/src/ScreenUtility/index.html) | 画面（モニター）の情報の取得（モニターの数、すべてのモニター・プライマリ モニターの情報、仮想画面の範囲）と、マルチモニターでのウィンドウ配置の補助（点・範囲・フォームがあるモニターの判定、画面内に表示されるかの確認、作業領域に収める・中央に置く位置の計算）、2 つの矩形の重なりの判定。判定や計算はモニターの一覧を引数で渡しても使える。モニター 1 台分の情報（デバイス名、プライマリかどうか、範囲・作業領域、解像度、色数、表示設定の画素数、リフレッシュレート）は同じファイルにある `ScreenInfo` クラスで返す（作業領域の割合から位置・大きさを取得するメソッドもある） |
+| [`ScreenCapture`](doc/src/ScreenCapture/index.html) | 画面の画像の取得（すべてのモニターを含む仮想画面全体、指定した範囲、ウィンドウ ハンドルで指定したウィンドウ）と、拡張子に合わせた形式（PNG・JPEG・BMP・GIF・TIFF）での保存。ウィンドウは他のウィンドウに隠れた部分も含めて取得する |
+| [`WindowHandleUtility`](doc/src/WindowHandleUtility/index.html) | ウィンドウ ハンドル（HWND）を使ったウィンドウの操作（表示中でタイトルのあるウィンドウの列挙、アクティブなウィンドウのハンドル・情報・位置と大きさの取得、指定したウィンドウの位置と大きさの取得、移動、アクティブ化、最前面表示の切り替え、最小化、ハンドルが有効かの判定、デバッグ用の一覧出力）。ウィンドウの情報（ハンドル、タイトル、プロセス ID・プロセス名）は同じファイルにある `WindowHandleItem` クラス、位置と大きさは `WindowRect` クラスで返す |
+| [`ClipboardUtility`](doc/src/ClipboardUtility/index.html) | クリップボードのテキスト・画像・ファイルのドロップリストの取得・設定・有無の確認と、クリップボードのクリア。他のプロセスが使用している場合は再試行し（回数と間隔は変更可）、失敗したときに例外を投げるメソッドと、戻り値で知らせる `Try～` メソッドがある |
+| [`KeyboardHook`](doc/src/KeyboardHook/index.html) | グローバル キーボード フック（アプリケーションがアクティブでないときも含めたキーの押下・離上の検出、キー入力を捨てる設定）。同じキーの複数回押しやキーの順次押し（Ctrl → Shift など）は、同じファイルにある `KeyboardHookSequence` クラスにキー・回数・間隔の上限を指定するだけで検出できる。ほかに、英字・数字の入力をためる `KeyboardHookTextInput`、独自の検出条件を作るための基底クラス `KeyboardHookItem`、キーの情報を表す `KeyboardHookEventArgs` がある |
+| [`HotKey`](doc/src/HotKey/index.html) | グローバル ホットキー（Ctrl+Alt+V などの、修飾キーとキーの組み合わせ）の登録・解除と、押されたときのイベントでの通知。アプリケーションがアクティブでないときも通知し、押し続けたときの連続通知はしない。登録できないときに例外を投げる `Register` と、戻り値で知らせる `TryRegister` がある。修飾キーは同じファイルにある `HotKeyModifiers` 列挙型で指定し、押されたホットキーは `HotKeyEventArgs` クラスで受け取る |
+| [`NoWheelNumericUpDown`](doc/src/NoWheelNumericUpDown/index.html) | マウスホイールで値が変わらない数値入力（Windows フォームのコントロール）。ホイールは親に渡すので、スクロール中に誤って値を変えない |
+| [`NoWheelComboBox`](doc/src/NoWheelComboBox/index.html) | マウスホイールで選択項目が変わらないコンボボックス（Windows フォームのコントロール）。ホイールは親に渡すので、スクロール中に誤って選択を変えない |
+| [`SingleSelectCheckBoxGroup`](doc/src/SingleSelectCheckBoxGroup/index.html) | 登録した複数のチェックボックス（Windows フォーム）のうち 1 つだけをチェックできるようにする。チェックを外して 1 つも選ばない状態を許容するかはフラグで切り替え |
+| [`ExcelFile`](doc/src/ExcelFile/index.html) | Excel のブックの操作（作成・開く、シートの追加・削除、セルや範囲の読み書き、最終行の取得、保存、PDF 出力）。列番号と列名の変換も提供。Excel が必要 |
+| [`OutlookClient`](doc/src/OutlookClient/index.html) | Outlook の操作（件名でのメール検索〔部分一致・完全一致、フォルダ指定、サブフォルダを含む検索、最新のメールの検索・表示〕、受信日時と件名の一覧の取得、メールの送信・下書き保存、添付ファイルの保存）。取得したメールの情報（件名、差出人、受信日時、本文など）は同じファイルにある `OutlookMailInfo` クラスで返す。Outlook が必要 |
 
 ## 運用ルール
 
@@ -70,23 +71,36 @@ Excel・Outlook を操作するクラスは COM の遅延バインディング�
 - テストは `tests/CommonUtil.Tests` に `ファイル名Tests.cs` としてファイルと 1 対 1 で作ります。同じファイルにある型のテストも、同じテスト ファイルに書きます（書き方は下の「テスト」を参照）。
 - NuGet パッケージは使いません。外部のライブラリが必要な場合も、まずは標準ライブラリで実現できないか検討します。
 - 公開するメンバーには XML ドキュメントコメントを書きます（無いとビルドが警告になり、CI ではエラーになります）。コメントは簡潔にし、詳しい説明はドキュメント（下の「ドキュメント」を参照）に書きます。
-- ファイルごとにドキュメント（`ファイル名.md`）を作り、README の「収録クラス」の表からリンクします（下の「ドキュメント」を参照）。
+- ファイルごとにドキュメント（`doc/src/ファイル名/index.html`）を作り、`doc/src/index.html` と README の「収録クラス」の表からリンクします（下の「ドキュメント」を参照）。
 - 文字コードは BOM 付き UTF-8、改行コードは CRLF です。
 - クラスは**継承して使うことを前提**に作ります（下の「継承を前提にした設計」を参照）。
 - 既存のメソッドなどの**仕様を変える場合は、利用者が気付けるように、そのままではビルドできない形で変えます**（例: メソッド名を変える）。同じ名前のまま動作だけを変えることはしません（下の「仕様変更の書き換え方」を参照）。
-- 各 `.cs` ファイルは**ファイルごとにバージョンを付けて管理**し、変更点をドキュメント（`ファイル名.md`）の末尾の「更新履歴」に書きます（下の「バージョン管理と更新履歴」を参照）。
+- 各 `.cs` ファイルは**ファイルごとにバージョンを付けて管理**し、変更点をドキュメントの末尾の「更新履歴」に書きます（下の「バージョン管理と更新履歴」を参照）。
 
 ## ドキュメント
 
-クラスの詳しい説明はソースコードのコメントではなく、`.cs` ファイルごとの Markdown ファイルに書きます。
+クラスとアプリの詳しい説明はソースコードのコメントではなく、`doc` フォルダの HTML に書きます。機能（`.cs` ファイル・アプリ）ごとにフォルダを分けます。
+
+```
+doc/
+  index.html              入口
+  style.css               すべてのページで使うスタイル
+  src/
+    index.html            ライブラリの一覧
+    <ファイル名>/index.html
+  app/
+    index.html            アプリの一覧
+    <アプリ名>/index.html
+```
 
 | 項目 | ルール |
 | --- | --- |
-| ファイル | `.cs` ファイルと同じフォルダに、同じ名前で `.md` ファイルを作る（例: `StringUtility.cs` → `StringUtility.md`）。1 つの `.cs` ファイルに複数の型がある場合は、同じ `.md` ファイルに型ごとの見出し（`## 型名`）を作って説明する |
+| ファイル | `.cs` ファイルごとに `doc/src/<ファイル名>/index.html` を作る（例: `StringUtility.cs` → `doc/src/StringUtility/index.html`）。1 つの `.cs` ファイルに複数の型がある場合は、同じページに型ごとの見出し（`<h2>`）を作って説明する。アプリは `doc/app/<アプリ名>/index.html` を作る |
+| HTML の書き方 | 既存のページをコピーして作る（生成ツールは使わず、HTML を直接編集する）。CI が XML として読み込むので、`<meta ... />` のようにタグを必ず閉じ、`<`・`>`・`&` は `&lt;`・`&gt;`・`&amp;` と書く（`&nbsp;` などのほかの名前付きの文字参照は使わない）。`<h2>` と `<h3>` には `id` を付け、ページの先頭の目次からリンクする。スクリプトや外部のファイル（CDN など）は使わない |
 | 内容 | クラスの説明（何をするクラスか、前提や注意点）、メソッド・プロパティの説明（引数・戻り値の扱い、null や範囲外の場合の動作、投げる例外）、使用例。派生クラスで使える `protected` のメンバーと、継承して使う例も書く |
-| README | 「収録クラス」の表の行（`.cs` ファイルごと）から、ドキュメントにリンクする。同じファイルにある型も内容の欄に書く |
+| 一覧 | `doc/src/index.html`（アプリは `doc/app/index.html`）の表と、README の「収録クラス」の表の行（`.cs` ファイルごと）から、ドキュメントにリンクする。同じファイルにある型も README の内容の欄に書く |
 | ソースコードのコメント | XML ドキュメントコメントは簡潔にする。`<summary>` は何をするかを 1 文で書き、`<param>`・`<returns>` も 1 文にする。`<remarks>`・`<example>`・`<exception>` は書かず、ドキュメントに書く。メソッドの中のコメントは、処理の理由を 1 行で書く |
-| 更新 | クラスやメソッドを追加・変更したら、ドキュメントと README も更新する。`.cs` ファイルを変更したらバージョンを上げ、ドキュメントの末尾の「更新履歴」に変更点を書く（下の「バージョン管理と更新履歴」を参照）。ドキュメントが無い場合や README のリンクが無い場合、バージョンと更新履歴が揃っていない場合は CI（`scripts/Test-Docs.ps1`）がエラーにする |
+| 更新 | クラスやメソッドを追加・変更したら、ドキュメントと README も更新する。`.cs` ファイルを変更したらバージョンを上げ、ドキュメントの末尾の「更新履歴」に変更点を書く（下の「バージョン管理と更新履歴」を参照）。ドキュメントが無い場合や一覧・README のリンクが無い場合、リンク先が無い場合、バージョンと更新履歴が揃っていない場合は CI（`scripts/Test-Docs.ps1`）がエラーにする |
 
 ## 仕様変更の書き換え方
 
@@ -132,23 +146,28 @@ public static string LeftOrEmpty(string value, int length)
 | バージョンの形式 | `メジャー.マイナー.パッチ`（例: `1.2.0`）。最初のバージョンは `1.0.0` |
 | 上げ方 | 仕様変更（上の「仕様変更の書き換え方」に当たる変更や、メンバーの削除・名前の変更）はメジャーを上げ、マイナーとパッチを 0 にする。後方互換のある機能の追加（メンバーや型の追加）はマイナーを上げ、パッチを 0 にする。後方互換のある不具合の修正や内部の処理の変更はパッチを上げる。1 つのプルリクエストで上げるのは 1 回だけにする |
 | ドキュメントだけの変更 | `.cs` ファイルを変更しない場合（説明の追記や誤字の修正）はバージョンを上げない |
-| `.cs` ファイル | 1 行目（BOM の直後）に `// バージョン: 1.0.0（変更点は ファイル名.md の「更新履歴」を参照）` の形でバージョンを書く |
-| ドキュメント | 「ソース:」の行の後に `バージョン: 1.0.0（変更点は末尾の「[更新履歴](#更新履歴)」を参照）` の形でバージョンを書き、ファイルの末尾に `## 更新履歴` の見出しと表（バージョン・日付・変更点）を置く。新しいバージョンを上に書く |
+| `.cs` ファイル | 1 行目（BOM の直後）に `// バージョン: 1.0.0（変更点は doc/src/ファイル名/index.html の「更新履歴」を参照）` の形でバージョンを書く |
+| ドキュメント | 「ソース:」の行の後に `<p class="version">バージョン: 1.0.0（変更点は末尾の「<a href="#history">更新履歴</a>」を参照）</p>` の形でバージョンを書き、ページの末尾に `<h2 id="history">更新履歴</h2>` の見出しと表（バージョン・日付・変更点）を置く。新しいバージョンを上に書く |
 | 変更点の書き方 | 利用者が差し替えるときに必要な情報を書く。追加・変更・削除したメンバーの名前、仕様変更の場合は変更前と変更後の動作と移行先のメンバーを書く。日付は `yyyy-MM-dd` |
 | 確認 | `.cs` ファイルのバージョン、ドキュメントのバージョン、更新履歴の表の先頭行のバージョンが同じかを CI（`scripts/Test-Docs.ps1`）で確認する |
 
-例: `StringUtility.md` の末尾
+例: `doc/src/StringUtility/index.html` の末尾
 
-```markdown
-## 更新履歴
+```html
+<h2 id="history">更新履歴</h2>
 
-新しいバージョンを上に書きます。バージョンの付け方は README の「バージョン管理と更新履歴」を参照してください。
+<p>新しいバージョンを上に書きます。バージョンの付け方は <a href="../../../README.md">README</a> の「バージョン管理と更新履歴」を参照してください。</p>
 
-| バージョン | 日付 | 変更点 |
-| --- | --- | --- |
-| 2.0.0 | 2027-01-10 | 仕様変更: `Left` を `LeftOrEmpty` に変更（`Left` は使うとビルドエラーになる）。`Left` は `value` が null の場合に null を返していたが、`LeftOrEmpty` は空文字列を返す。 |
-| 1.1.0 | 2026-12-20 | `Mid(string value, int start, int length)` を追加。 |
-| 1.0.0 | 2026-12-17 | 更新履歴の記録を開始（この時点の内容を 1.0.0 とする）。 |
+<div class="table"><table>
+<thead>
+<tr><th>バージョン</th><th>日付</th><th>変更点</th></tr>
+</thead>
+<tbody>
+<tr><td>2.0.0</td><td>2027-01-10</td><td>仕様変更: <code>Left</code> を <code>LeftOrEmpty</code> に変更（<code>Left</code> は使うとビルドエラーになる）。<code>Left</code> は <code>value</code> が null の場合に null を返していたが、<code>LeftOrEmpty</code> は空文字列を返す。</td></tr>
+<tr><td>1.1.0</td><td>2026-12-20</td><td><code>Mid(string value, int start, int length)</code> を追加。</td></tr>
+<tr><td>1.0.0</td><td>2026-12-17</td><td>更新履歴の記録を開始（この時点の内容を 1.0.0 とする）。</td></tr>
+</tbody>
+</table></div>
 ```
 
 ## ファイル単体で使える設計

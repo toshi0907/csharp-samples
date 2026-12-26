@@ -1,4 +1,4 @@
-﻿// バージョン: 2.2.0（変更点は ScreenUtility.md の「更新履歴」を参照）
+﻿// バージョン: 2.2.1（変更点は doc/src/ScreenUtility/index.html の「更新履歴」を参照）
 
 using System;
 using System.Collections.Generic;

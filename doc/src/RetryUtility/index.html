@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>RetryUtility - CommonUtil</title>
+<link rel="stylesheet" href="../../style.css" />
+</head>
+<body>
+<header class="path"><a href="../../index.html">csharp-samples</a> / <a href="../index.html">CommonUtil</a> / RetryUtility</header>
+<div class="page">
+<nav class="toc">
+<h2>目次</h2>
+<ul>
+<li><a href="#動作">動作</a></li>
+<li><a href="#注意点">注意点</a></li>
+<li><a href="#メソッド">メソッド</a>
+<ul>
+<li><a href="#引数">引数</a></li>
+</ul>
+</li>
+<li><a href="#派生クラス向けのメンバー">派生クラス向けのメンバー</a></li>
+<li><a href="#使用例">使用例</a></li>
+<li><a href="#継承して使う">継承して使う</a></li>
+<li><a href="#history">更新履歴</a></li>
+</ul>
+</nav>
+<main>
+<h1>RetryUtility</h1>
+
+<p class="lead">失敗した（例外が発生した）処理を、回数と間隔を指定して再試行するメソッドを提供します。他のプロセスが使用中のファイルへのアクセスや、COM の呼び出しなど、少し待てば成功することがある処理に使います。</p>
+
+<p class="source">ソース: <a href="../../../src/CommonUtil/RetryUtility.cs">RetryUtility.cs</a></p>
+
+<p class="version">バージョン: 1.0.1（変更点は末尾の「<a href="#history">更新履歴</a>」を参照）</p>
+
+<h2 id="動作">動作</h2>
+
+<ul>
+<li>処理が成功したら、それ以上は実行せずに戻ります。</li>
+<li>再試行の対象の例外が発生した場合は、<code>retryInterval</code> ミリ秒待ってから、最大 <code>retryCount</code> 回まで再試行します（最初の 1 回を含めると最大 <code>retryCount + 1</code> 回）。</li>
+<li>再試行しても失敗した場合は、最後に発生した例外を、発生した場所のスタックトレースを保ったまま投げます。それより前の例外は残りません。</li>
+<li>対象外の例外が発生した場合は、再試行せずにそのまま投げます（再試行の途中で発生した場合も同じです）。</li>
+<li>失敗とみなすのは例外だけです。戻り値が null や false でも成功として扱います。</li>
+</ul>
+
+<h2 id="注意点">注意点</h2>
+
+<ul>
+<li>再試行を待つ間は、呼び出し元のスレッドが止まります。UI スレッドから呼び出すと、その間は画面が固まります。</li>
+<li>処理は最初からやり直すので、途中まで実行した状態でもう一度実行しても問題のない処理を渡してください。</li>
+<li>非同期の処理（<code>async</code> のラムダ式や、<code>Task</code> を返す処理）には対応していません。<code>Task</code> を受け取った時点で成功とみなすため、その後の失敗は再試行しません。</li>
+<li>戻り値のあるメソッドは、メソッド名をそのまま渡すとオーバーロードを決められずにビルドエラーになることがあります。ラムダ式（<code>() =&gt; Load()</code>）で渡してください。</li>
+</ul>
+
+<h2 id="メソッド">メソッド</h2>
+
+<p>すべて <code>public static</code> です。</p>
+
+<div class="table"><table>
+<thead>
+<tr><th>メソッド</th><th>再試行の対象</th></tr>
+</thead>
+<tbody>
+<tr><td><code>Execute(Action action, int retryCount, int retryInterval)</code>&lt;br&gt;<code>Execute&lt;T&gt;(Func&lt;T&gt; func, int retryCount, int retryInterval)</code></td><td>すべての例外</td></tr>
+<tr><td><code>Execute(Action action, int retryCount, int retryInterval, params Type[] exceptionTypes)</code>&lt;br&gt;<code>Execute&lt;T&gt;(Func&lt;T&gt; func, int retryCount, int retryInterval, params Type[] exceptionTypes)</code></td><td><code>exceptionTypes</code> のいずれかの型の例外（派生型を含む）</td></tr>
+<tr><td><code>Execute(Action action, int retryCount, int retryInterval, Func&lt;Exception, bool&gt; shouldRetry)</code>&lt;br&gt;<code>Execute&lt;T&gt;(Func&lt;T&gt; func, int retryCount, int retryInterval, Func&lt;Exception, bool&gt; shouldRetry)</code></td><td><code>shouldRetry</code> が true を返した例外</td></tr>
+</tbody>
+</table></div>
+
+<p><code>Action</code> を渡すメソッドに戻り値はありません。<code>Func&lt;T&gt;</code> を渡すメソッドは、成功した処理の結果を返します。</p>
+
+<h3 id="引数">引数</h3>
+
+<div class="table"><table>
+<thead>
+<tr><th>引数</th><th>説明</th></tr>
+</thead>
+<tbody>
+<tr><td><code>action</code> / <code>func</code></td><td>実行する処理。null の場合は <code>ArgumentNullException</code></td></tr>
+<tr><td><code>retryCount</code></td><td>再試行する回数（最初の 1 回は含まない）。0 の場合は再試行しません。負の値の場合は <code>ArgumentOutOfRangeException</code></td></tr>
+<tr><td><code>retryInterval</code></td><td>再試行する間隔（ミリ秒）。0 の場合は待たずに再試行します。負の値の場合は <code>ArgumentOutOfRangeException</code></td></tr>
+<tr><td><code>exceptionTypes</code></td><td>再試行の対象にする例外の型。null か、null を含む場合は <code>ArgumentNullException</code>、空の配列か、<code>Exception</code> の派生型でない型（<code>Exception</code> は指定可）を含む場合は <code>ArgumentException</code></td></tr>
+<tr><td><code>shouldRetry</code></td><td>発生した例外を受け取り、再試行の対象にする場合は true を返す処理。再試行の回数が残っているときだけ呼び出します。この処理で発生した例外は、元の例外の代わりにそのまま投げられます。null の場合は <code>ArgumentNullException</code></td></tr>
+</tbody>
+</table></div>
+
+<p>引数が正しくない場合は、処理を 1 回も実行せずに例外を投げます。</p>
+
+<h2 id="派生クラス向けのメンバー">派生クラス向けのメンバー</h2>
+
+<div class="table"><table>
+<thead>
+<tr><th>メンバー</th><th>説明</th></tr>
+</thead>
+<tbody>
+<tr><td><code>protected RetryUtility()</code></td><td>派生クラスから呼び出されるコンストラクター（静的メソッドだけのクラスなので、インスタンスは作りません）</td></tr>
+<tr><td><code>protected static bool IsInstanceOfAny(Exception exception, params Type[] exceptionTypes)</code></td><td>例外が、指定した型のいずれか（派生型を含む）かどうかを返す。<code>exception</code> が null の場合は <code>ArgumentNullException</code>。<code>exceptionTypes</code> の扱いは <code>Execute</code> と同じ</td></tr>
+</tbody>
+</table></div>
+
+<h2 id="使用例">使用例</h2>
+
+<pre><code class="language-csharp">// 失敗したら 100 ミリ秒おきに最大 5 回まで再試行する（すべての例外が対象）
+RetryUtility.Execute(() =&gt; File.Delete(path), 5, 100);
+
+// 結果を受け取る。使用中のファイルなど、IOException のときだけ再試行する
+string text = RetryUtility.Execute(() =&gt; File.ReadAllText(path), 5, 100, typeof(IOException));
+
+// 複数の型を指定する
+RetryUtility.Execute(() =&gt; File.Copy(source, destination, true), 5, 100, typeof(IOException), typeof(UnauthorizedAccessException));
+
+// 条件で指定する。ファイルが無い場合は待っても無駄なので再試行しない
+RetryUtility.Execute(() =&gt; File.Move(source, destination), 5, 100, ex =&gt; ex is IOException &amp;&amp; !(ex is FileNotFoundException));
+
+// COM の呼び出しが相手の都合で拒否された場合（RPC_E_CALL_REJECTED）だけ再試行する
+const int CallRejected = unchecked((int)0x80010001);
+RetryUtility.Execute(() =&gt; workbook.Save(), 10, 200, ex =&gt; ex is COMException &amp;&amp; ((COMException)ex).ErrorCode == CallRejected);</code></pre>
+
+<h2 id="継承して使う">継承して使う</h2>
+
+<p>インスタンスは作れませんが、継承してメソッドを追加できます。</p>
+
+<pre><code class="language-csharp">public class MyRetryUtility : RetryUtility
+{
+    protected MyRetryUtility()
+    {
+    }
+
+    // ファイルへのアクセス用に、回数・間隔・対象の例外を決めておく
+    public static T ExecuteFileAccess&lt;T&gt;(Func&lt;T&gt; func)
+    {
+        return Execute(func, 10, 100, IsFileError);
+    }
+
+    protected static bool IsFileError(Exception exception)
+    {
+        return IsInstanceOfAny(exception, typeof(IOException), typeof(UnauthorizedAccessException));
+    }
+}</code></pre>
+
+<h2 id="history">更新履歴</h2>
+
+<p>新しいバージョンを上に書きます。バージョンの付け方は <a href="../../../README.md">README</a> の「バージョン管理と更新履歴」を参照してください。</p>
+
+<div class="table"><table>
+<thead>
+<tr><th>バージョン</th><th>日付</th><th>変更点</th></tr>
+</thead>
+<tbody>
+<tr><td>1.0.1</td><td>2026-12-26</td><td>ドキュメントを <code>RetryUtility.md</code> から HTML（<code>doc/src/RetryUtility/index.html</code>）に移し、1 行目のコメントの参照先を変更（動作の変更なし）。</td></tr>
+<tr><td>1.0.0</td><td>2026-12-25</td><td>新規作成。</td></tr>
+</tbody>
+</table></div>
+</main>
+</div>
+</body>
+</html>

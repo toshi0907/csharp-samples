@@ -1,4 +1,4 @@
-﻿// バージョン: 2.1.0（変更点は OutlookClient.md の「更新履歴」を参照）
+﻿// バージョン: 2.1.1（変更点は doc/src/OutlookClient/index.html の「更新履歴」を参照）
 
 using System;
 using System.Collections.Generic;

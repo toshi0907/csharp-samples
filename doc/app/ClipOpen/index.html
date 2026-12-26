@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>ClipOpen - アプリ</title>
+<link rel="stylesheet" href="../../style.css" />
+</head>
+<body>
+<header class="path"><a href="../../index.html">csharp-samples</a> / <a href="../index.html">アプリ</a> / ClipOpen</header>
+<div class="page">
+<nav class="toc">
+<h2>目次</h2>
+<ul>
+<li><a href="#使い方">使い方</a></li>
+<li><a href="#設定">設定</a></li>
+<li><a href="#動作">動作</a></li>
+<li><a href="#終了コード">終了コード</a></li>
+<li><a href="#構成">構成</a></li>
+</ul>
+</nav>
+<main>
+<h1>ClipOpen</h1>
+
+<p class="lead">クリップボードにあるファイル・フォルダ・URL を開く、画面なしの Windows アプリです。起動するとクリップボードの内容を 1 回だけ開いて終了します。タスク バーやショートカット キーから起動する使い方を想定しています。</p>
+
+<p class="source">ソース: <a href="../../../app/ClipOpen/ClipOpen.cs">ClipOpen.cs</a></p>
+
+<div class="table"><table>
+<thead>
+<tr><th>項目</th><th>内容</th></tr>
+</thead>
+<tbody>
+<tr><td>種類</td><td>画面なし（Windows アプリ）</td></tr>
+<tr><td>使っているクラス</td><td><a href="../../src/ClipboardUtility/index.html"><code>ClipboardUtility</code></a>、<a href="../../src/PathTypeUtility/index.html"><code>PathTypeUtility</code></a>、<a href="../../src/ProcessUtility/index.html"><code>ProcessUtility</code></a>、<a href="../../src/StringUtility/index.html"><code>StringUtility</code></a></td></tr>
+</tbody>
+</table></div>
+
+<h2 id="使い方">使い方</h2>
+
+<ol>
+<li>エクスプローラーでファイルやフォルダをコピーするか、パスや URL をコピーします。</li>
+<li><code>ClipOpen.exe</code> を起動します。クリップボードの内容に合わせて、次のように開きます。</li>
+</ol>
+
+<div class="table"><table>
+<thead>
+<tr><th>クリップボードの内容</th><th>動作</th></tr>
+</thead>
+<tbody>
+<tr><td>ファイル、ファイルのパス</td><td>設定したフォルダへコピーし、コピー先のファイルを既定のアプリで開く</td></tr>
+<tr><td>フォルダ、フォルダのパス</td><td>エクスプローラーで開く</td></tr>
+<tr><td>http・https の URL</td><td>既定のブラウザーで開く</td></tr>
+</tbody>
+</table></div>
+
+<h2 id="設定">設定</h2>
+
+<p>コピー先のフォルダは、<code>ClipOpen.exe</code> と同じフォルダの <code>ClipOpen.exe.config</code> にある <code>CopyDirectory</code> に絶対パスで指定します。</p>
+
+<pre><code class="language-xml">&lt;appSettings&gt;
+  &lt;add key="CopyDirectory" value="%TEMP%\ClipOpen" /&gt;
+&lt;/appSettings&gt;</code></pre>
+
+<ul>
+<li><code>%TEMP%</code> などの環境変数を使えます。</li>
+<li>既定値は <code>%TEMP%\ClipOpen</code> で、フォルダが無ければ作成します。</li>
+<li>絶対パスでない場合は、ファイルを開かずにメッセージを表示します。</li>
+</ul>
+
+<h2 id="動作">動作</h2>
+
+<ul>
+<li>コピー先に同じ名前のファイルがある場合は<strong>上書き</strong>します（前のコピーに加えた変更は消えます）。前のコピーをアプリが開いたままで上書きできない場合は、メッセージを表示します。コピーしたファイルは削除しません。</li>
+<li>複数のファイルやフォルダがある場合は、先頭の 1 つだけを開きます。テキストが複数行の場合も、空でない最初の行だけを使います。</li>
+<li>テキストの前後の空白と、前後を囲む二重引用符は取り除きます。相対パス（<code>C:file.txt</code> や <code>\file.txt</code> のように、カレント ディレクトリやカレント ドライブによって変わるものを含む）は対象にしません。</li>
+<li>実行ファイルやスクリプトも、ほかのファイルと同じように開く（実行する）ので、信頼できないファイルには使わないでください。</li>
+<li>コピー先のフォルダにあるファイルそのものは、コピーして開けないので、メッセージを表示します。</li>
+<li>クリップボードが他のプロセスに使用されていて読み取れない場合は、メッセージを表示します。</li>
+<li>空の場合、どれにも当てはまらない場合、パスが存在しない場合、開けなかった場合は、理由をメッセージで表示します。</li>
+</ul>
+
+<h2 id="終了コード">終了コード</h2>
+
+<div class="table"><table>
+<thead>
+<tr><th>終了コード</th><th>内容</th></tr>
+</thead>
+<tbody>
+<tr><td>0</td><td>開いた</td></tr>
+<tr><td>1</td><td>開けなかった（理由をメッセージで表示する）</td></tr>
+</tbody>
+</table></div>
+
+<h2 id="構成">構成</h2>
+
+<div class="table"><table>
+<thead>
+<tr><th>クラス</th><th>内容</th></tr>
+</thead>
+<tbody>
+<tr><td><code>Program</code></td><td>アプリの入口。クリップボードの内容を判定して開き、開けなかった理由を表示する</td></tr>
+<tr><td><code>FileOpener</code></td><td><code>ProcessUtility</code> を継承したクラス。開けなかった場合が分かるように、ファイルをコピーして開く <code>TryOpenCopy</code> と、URL を開く <code>OpenUrl</code> を提供する</td></tr>
+</tbody>
+</table></div>
+</main>
+</div>
+</body>
+</html>

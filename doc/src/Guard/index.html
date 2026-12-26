@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Guard - CommonUtil</title>
+<link rel="stylesheet" href="../../style.css" />
+</head>
+<body>
+<header class="path"><a href="../../index.html">csharp-samples</a> / <a href="../index.html">CommonUtil</a> / Guard</header>
+<div class="page">
+<nav class="toc">
+<h2>目次</h2>
+<ul>
+<li><a href="#メソッド">メソッド</a></li>
+<li><a href="#使用例">使用例</a></li>
+<li><a href="#継承して使う">継承して使う</a></li>
+<li><a href="#history">更新履歴</a></li>
+</ul>
+</nav>
+<main>
+<h1>Guard</h1>
+
+<p class="lead">引数の検証を行い、条件を満たさない場合に例外を投げるメソッドを提供します。メソッドの先頭で引数を確認するために使います。</p>
+
+<p class="source">ソース: <a href="../../../src/CommonUtil/Guard.cs">Guard.cs</a></p>
+
+<p class="version">バージョン: 2.0.1（変更点は末尾の「<a href="#history">更新履歴</a>」を参照）</p>
+
+<p>ライブラリ内の他のファイルは、ファイル単体で使えるように <code>Guard</code> を使わず、同じ動作の引数チェックをそれぞれのファイルに持っています。</p>
+
+<h2 id="メソッド">メソッド</h2>
+
+<p>すべて <code>public static</code> です。<code>paramName</code> には検証する引数の名前を渡します（例外の <code>ParamName</code> になります）。</p>
+
+<div class="table"><table>
+<thead>
+<tr><th>メソッド</th><th>説明</th><th>例外</th></tr>
+</thead>
+<tbody>
+<tr><td><code>NotNull(object value, string paramName)</code></td><td><code>value</code> が null でないことを確認します。</td><td>null の場合は <code>ArgumentNullException</code></td></tr>
+<tr><td><code>NotNullOrEmpty(string value, string paramName)</code></td><td>文字列が null でも空文字列でもないことを確認します。</td><td>null の場合は <code>ArgumentNullException</code>、空文字列の場合は <code>ArgumentException</code></td></tr>
+<tr><td><code>NotNullOrWhiteSpace(string value, string paramName)</code></td><td>文字列が null でも空白文字だけでもないことを確認します。</td><td>null の場合は <code>ArgumentNullException</code>、空文字列または空白文字だけの場合は <code>ArgumentException</code></td></tr>
+<tr><td><code>InRange(int value, int min, int max, string paramName)</code></td><td>値が <code>min</code> 以上 <code>max</code> 以下（両端を含む）にあることを確認します。</td><td>範囲外の場合は <code>ArgumentOutOfRangeException</code>（実際の値とメッセージ「min 以上 max 以下の値を指定してください。」を含む）</td></tr>
+</tbody>
+</table></div>
+
+<h2 id="使用例">使用例</h2>
+
+<pre><code class="language-csharp">public void Save(string path, string text, int retryCount)
+{
+    Guard.NotNullOrEmpty(path, "path");
+    Guard.NotNull(text, "text");
+    Guard.InRange(retryCount, 0, 10, "retryCount");
+
+    // 引数がすべて正しい場合だけここに来る
+}</code></pre>
+
+<h2 id="継承して使う">継承して使う</h2>
+
+<p>インスタンスは作れませんが、継承して検証メソッドを追加できます。派生クラスの中では基底クラスのメソッドをクラス名なしで呼べます。</p>
+
+<pre><code class="language-csharp">public class MyGuard : Guard
+{
+    protected MyGuard()
+    {
+    }
+
+    public static void Positive(int value, string paramName)
+    {
+        InRange(value, 1, int.MaxValue, paramName);
+    }
+}</code></pre>
+
+<h2 id="history">更新履歴</h2>
+
+<p>新しいバージョンを上に書きます。バージョンの付け方は <a href="../../../README.md">README</a> の「バージョン管理と更新履歴」を参照してください。</p>
+
+<div class="table"><table>
+<thead>
+<tr><th>バージョン</th><th>日付</th><th>変更点</th></tr>
+</thead>
+<tbody>
+<tr><td>2.0.1</td><td>2026-12-26</td><td>ドキュメントを <code>Guard.md</code> から HTML（<code>doc/src/Guard/index.html</code>）に移し、1 行目のコメントの参照先を変更（動作の変更なし）。</td></tr>
+<tr><td>2.0.0</td><td>2026-12-18</td><td>仕様変更: 名前空間を <code>CSharpSamples</code> から <code>CommonUtil</code> に変更（型名・メンバーは変更なし）。<code>using CSharpSamples;</code> や <code>CSharpSamples.Guard</code> のような完全修飾名で参照している箇所は、そのままではビルドエラーになるため <code>CommonUtil</code> に書き換える。</td></tr>
+<tr><td>1.0.0</td><td>2026-12-17</td><td>更新履歴の記録を開始（この時点の内容を 1.0.0 とする）。</td></tr>
+</tbody>
+</table></div>
+</main>
+</div>
+</body>
+</html>

@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>StringUtility - CommonUtil</title>
+<link rel="stylesheet" href="../../style.css" />
+</head>
+<body>
+<header class="path"><a href="../../index.html">csharp-samples</a> / <a href="../index.html">CommonUtil</a> / StringUtility</header>
+<div class="page">
+<nav class="toc">
+<h2>目次</h2>
+<ul>
+<li><a href="#メソッド">メソッド</a>
+<ul>
+<li><a href="#Left"><code>Left(string value, int length)</code></a></li>
+<li><a href="#Right"><code>Right(string value, int length)</code></a></li>
+<li><a href="#Truncate"><code>Truncate(string value, int maxLength, string ellipsis)</code></a></li>
+<li><a href="#Truncate-2"><code>Truncate(string value, int maxLength)</code></a></li>
+<li><a href="#SplitLines"><code>SplitLines(string value)</code></a></li>
+<li><a href="#DefaultIfEmpty"><code>DefaultIfEmpty(string value, string defaultValue)</code></a></li>
+<li><a href="#ToHalfWidth"><code>ToHalfWidth(string value)</code></a></li>
+<li><a href="#ToHalfWidth-2"><code>ToHalfWidth(string value, CharacterWidthTargets targets)</code></a></li>
+<li><a href="#ToFullWidth"><code>ToFullWidth(string value)</code></a></li>
+<li><a href="#ToFullWidth-2"><code>ToFullWidth(string value, CharacterWidthTargets targets)</code></a></li>
+<li><a href="#ReplaceInvalidFileNameChars"><code>ReplaceInvalidFileNameChars(string fileName)</code></a></li>
+<li><a href="#ReplaceInvalidFileNameChars-2"><code>ReplaceInvalidFileNameChars(string fileName, char replacement)</code></a></li>
+</ul>
+</li>
+<li><a href="#CharacterWidthTargets"><code>CharacterWidthTargets</code></a></li>
+<li><a href="#使用例">使用例</a></li>
+<li><a href="#継承して使う">継承して使う</a></li>
+<li><a href="#history">更新履歴</a></li>
+</ul>
+</nav>
+<main>
+<h1>StringUtility</h1>
+
+<p class="lead">文字列を扱うメソッドを提供します。先頭・末尾の切り出し、省略記号付きの切り詰め、行分割、全角・半角の変換、ファイル名に使えない文字の置換などを、null や短い文字列でも例外を出さずに扱えます。変換する文字の種類は、同じファイルにある <a href="#CharacterWidthTargets"><code>CharacterWidthTargets</code></a> 列挙型で指定します。</p>
+
+<p class="source">ソース: <a href="../../../src/CommonUtil/StringUtility.cs">StringUtility.cs</a></p>
+
+<p class="version">バージョン: 2.1.1（変更点は末尾の「<a href="#history">更新履歴</a>」を参照）</p>
+
+<h2 id="メソッド">メソッド</h2>
+
+<p>すべて <code>public static</code> です。</p>
+
+<h3 id="Left"><code>Left(string value, int length)</code></h3>
+
+<p>文字列の先頭から <code>length</code> 文字を取り出します。</p>
+
+<ul>
+<li><code>value</code> が null の場合は null、<code>length</code> 文字以下の場合はそのまま返します。</li>
+<li><code>length</code> が負の場合は <code>ArgumentOutOfRangeException</code>。</li>
+</ul>
+
+<h3 id="Right"><code>Right(string value, int length)</code></h3>
+
+<p>文字列の末尾から <code>length</code> 文字を取り出します。null や短い文字列の扱いと例外は <code>Left</code> と同じです。</p>
+
+<h3 id="Truncate"><code>Truncate(string value, int maxLength, string ellipsis)</code></h3>
+
+<p>文字列が <code>maxLength</code> 文字を超える場合に切り詰め、末尾に <code>ellipsis</code>（省略記号）を付けます。結果は省略記号を含めて <code>maxLength</code> 文字以内です。</p>
+
+<ul>
+<li><code>value</code> が null の場合は null、<code>maxLength</code> 文字以下の場合はそのまま返します。</li>
+<li><code>ellipsis</code> が null の場合は <code>ArgumentNullException</code>。</li>
+<li><code>maxLength</code> が <code>ellipsis</code> の長さより小さい場合は <code>ArgumentOutOfRangeException</code>。</li>
+</ul>
+
+<h3 id="Truncate-2"><code>Truncate(string value, int maxLength)</code></h3>
+
+<p>省略記号を「…」にした <code>Truncate</code> です。<code>maxLength</code> は 1 以上を指定します。</p>
+
+<h3 id="SplitLines"><code>SplitLines(string value)</code></h3>
+
+<p>文字列を行に分割します。改行コードは CR LF、CR、LF のいずれにも対応します。<code>value</code> が null または空文字列の場合は空の配列を返します。</p>
+
+<h3 id="DefaultIfEmpty"><code>DefaultIfEmpty(string value, string defaultValue)</code></h3>
+
+<p><code>value</code> が null または空文字列の場合は <code>defaultValue</code> を、それ以外は <code>value</code> を返します。</p>
+
+<h3 id="ToHalfWidth"><code>ToHalfWidth(string value)</code></h3>
+
+<p>全角の英数字・記号・空白・カタカナをすべて半角に変換します。<code>ToHalfWidth(value, CharacterWidthTargets.All)</code> と同じです。</p>
+
+<h3 id="ToHalfWidth-2"><code>ToHalfWidth(string value, CharacterWidthTargets targets)</code></h3>
+
+<p><code>targets</code> で指定した種類の全角の文字を半角に変換します。</p>
+
+<ul>
+<li>濁点・半濁点の付いたカタカナは 2 文字に分けます（<code>ガ</code> → <code>ｶﾞ</code>、<code>パ</code> → <code>ﾊﾟ</code>）。このため、結果は元の文字列より長くなることがあります。</li>
+<li>対応する半角の文字が無いもの（ひらがな、漢字、<code>ヰ</code>・<code>ヱ</code>・<code>ヵ</code>・<code>ヶ</code>・<code>ヮ</code> など）と、<code>targets</code> に含まれない種類の文字は、そのまま残します。</li>
+<li><code>value</code> が null の場合は null、空文字列の場合は空文字列を返します。</li>
+<li><code>targets</code> が定義されていない値を含む場合は <code>ArgumentOutOfRangeException</code>（<code>value</code> が null や空文字列でも同じ）。</li>
+</ul>
+
+<h3 id="ToFullWidth"><code>ToFullWidth(string value)</code></h3>
+
+<p>半角の英数字・記号・空白・カタカナをすべて全角に変換します。<code>ToFullWidth(value, CharacterWidthTargets.All)</code> と同じです。</p>
+
+<h3 id="ToFullWidth-2"><code>ToFullWidth(string value, CharacterWidthTargets targets)</code></h3>
+
+<p><code>targets</code> で指定した種類の半角の文字を全角に変換します。</p>
+
+<ul>
+<li>半角カタカナの直後に半角の濁点・半濁点がある場合は 1 文字にまとめます（<code>ｶﾞ</code> → <code>ガ</code>、<code>ﾊﾟ</code> → <code>パ</code>）。まとめられない濁点・半濁点は、単独の <code>゛</code>・<code>゜</code> に変換します（<code>ｱﾞ</code> → <code>ア゛</code>）。</li>
+<li>タブや改行などの制御文字は変換しません。</li>
+<li>null・空文字列の扱いと例外は <code>ToHalfWidth</code> と同じです。</li>
+</ul>
+
+<h3 id="ReplaceInvalidFileNameChars"><code>ReplaceInvalidFileNameChars(string fileName)</code></h3>
+
+<p>ファイル名に使えない文字を <code>_</code> に置換します。<code>ReplaceInvalidFileNameChars(fileName, '_')</code> と同じです。</p>
+
+<h3 id="ReplaceInvalidFileNameChars-2"><code>ReplaceInvalidFileNameChars(string fileName, char replacement)</code></h3>
+
+<p>Windows のファイル名に使えない文字を <code>replacement</code> に置換します。<code>fileName</code> にはファイル名だけを渡します（パスを渡すと、区切りの <code>\</code> や <code>/</code> も置換します）。</p>
+
+<div class="table"><table>
+<thead>
+<tr><th>対象</th><th>動作</th><th>例（<code>_</code> の場合）</th></tr>
+</thead>
+<tbody>
+<tr><td><code>\ / : * ? " &lt; &gt; |</code> と制御文字（U+0000～U+001F）</td><td>1 文字ずつ置換する</td><td><code>a/b:c</code> → <code>a_b_c</code></td></tr>
+<tr><td>末尾のピリオドと半角空白</td><td>連続する分をすべて 1 文字ずつ置換する（途中や先頭のものは残す）</td><td><code>a. .</code> → <code>a___</code></td></tr>
+<tr><td>予約名（<code>CON</code>・<code>PRN</code>・<code>AUX</code>・<code>NUL</code>・<code>CONIN$</code>・<code>CONOUT$</code>・<code>COM1</code>～<code>COM9</code>・<code>LPT1</code>～<code>LPT9</code>・<code>COM¹</code>～<code>COM³</code>・<code>LPT¹</code>～<code>LPT³</code>）</td><td>元の名前が分かるように、先頭に <code>replacement</code> を付ける。大文字・小文字は区別せず、拡張子が付いたものも対象にする</td><td><code>CON</code> → <code>_CON</code>、<code>nul.txt</code> → <code>_nul.txt</code></td></tr>
+</tbody>
+</table></div>
+
+<ul>
+<li><code>fileName</code> が null の場合は null、空文字列の場合は空文字列を返します（空文字列はファイル名には使えないので、必要なら <code>DefaultIfEmpty</code> で補います）。</li>
+<li><code>replacement</code> にファイル名に使えない文字、ピリオド、半角空白を指定した場合は <code>ArgumentException</code>（<code>fileName</code> が null や空文字列でも同じ）。</li>
+<li>ファイル名の長さの上限は確認しません。異なるファイル名が同じ結果になることがあります（<code>a/b</code> と <code>a:b</code> など）。</li>
+</ul>
+
+<h2 id="CharacterWidthTargets"><code>CharacterWidthTargets</code></h2>
+
+<p>全角・半角の変換の対象にする文字の種類を表す列挙型です。<code>|</code> で組み合わせて指定できます。</p>
+
+<div class="table"><table>
+<thead>
+<tr><th>値</th><th>対象</th></tr>
+</thead>
+<tbody>
+<tr><td><code>None</code></td><td>何も変換しない</td></tr>
+<tr><td><code>Alphanumeric</code></td><td>英字と数字（<code>Ａ</code>～<code>Ｚ</code>・<code>ａ</code>～<code>ｚ</code>・<code>０</code>～<code>９</code> と <code>A</code>～<code>Z</code>・<code>a</code>～<code>z</code>・<code>0</code>～<code>9</code>）</td></tr>
+<tr><td><code>Symbol</code></td><td>ASCII の記号（<code>！</code> と <code>!</code>、<code>～</code> と <code>~</code>、<code>＼</code> と <code>\</code> など）、句読点・かぎ括弧・中点（<code>。「」、・</code> と <code>｡｢｣､･</code>）、<code>￠￡￢￣￤￥￦</code> と <code>¢£¬¯¦¥₩</code></td></tr>
+<tr><td><code>Space</code></td><td>全角空白（U+3000）と半角空白（U+0020）</td></tr>
+<tr><td><code>Katakana</code></td><td>カタカナ、長音記号（<code>ー</code> と <code>ｰ</code>）、濁点・半濁点（<code>゛゜</code> と <code>ﾞﾟ</code>）</td></tr>
+<tr><td><code>All</code></td><td>上のすべて</td></tr>
+</tbody>
+</table></div>
+
+<ul>
+<li><code>￥</code> は円記号 <code>¥</code>（U+00A5）と対応します。<code>\</code>（U+005C）と対応するのは <code>＼</code> です。</li>
+<li>見た目が似た別の文字（波ダッシュ <code>〜</code> U+301C、マイナス記号 <code>−</code> U+2212、引用符 <code>“”‘’</code> など）は変換しません。</li>
+<li>濁点が結合文字（U+3099・U+309A）で分かれている文字列は、先に <code>value.Normalize()</code> で 1 文字にまとめてから渡します。</li>
+</ul>
+
+<h2 id="使用例">使用例</h2>
+
+<pre><code class="language-csharp">string left = StringUtility.Left("ABCDE", 3);               // "ABC"
+string right = StringUtility.Right("ABCDE", 2);             // "DE"
+string shortText = StringUtility.Truncate("ABCDEFG", 5);    // "ABCD…"
+string dots = StringUtility.Truncate("ABCDEFG", 5, "...");  // "AB..."
+string[] lines = StringUtility.SplitLines("1行目\r\n2行目\n3行目"); // { "1行目", "2行目", "3行目" }
+string name = StringUtility.DefaultIfEmpty(input, "(未入力)");
+
+string half = StringUtility.ToHalfWidth("ＡＢＣ　１２３！ガ");     // "ABC 123!ｶﾞ"
+string full = StringUtility.ToFullWidth("ABC 123!ｶﾞ");              // "ＡＢＣ　１２３！ガ"
+
+// 英数字と空白だけを半角にする（カタカナと記号は全角のまま）
+string code = StringUtility.ToHalfWidth(
+    "Ａ－１　カナ", CharacterWidthTargets.Alphanumeric | CharacterWidthTargets.Space); // "A－1 カナ"
+
+// 半角カタカナだけを全角にする
+string kana = StringUtility.ToFullWidth("ABC ﾃｽﾄ", CharacterWidthTargets.Katakana); // "ABC テスト"
+
+string fileName = StringUtility.ReplaceInvalidFileNameChars("見積書: 2026/12.xlsx");      // "見積書_ 2026_12.xlsx"
+string hyphen = StringUtility.ReplaceInvalidFileNameChars("見積書: 2026/12.xlsx", '-');   // "見積書- 2026-12.xlsx"</code></pre>
+
+<h2 id="継承して使う">継承して使う</h2>
+
+<p>インスタンスは作れませんが、継承してメソッドを追加できます。</p>
+
+<pre><code class="language-csharp">public class MyStringUtility : StringUtility
+{
+    protected MyStringUtility()
+    {
+    }
+
+    public static string LeftOrEmpty(string value, int length)
+    {
+        return DefaultIfEmpty(Left(value, length), string.Empty);
+    }
+}</code></pre>
+
+<p>派生クラスでは、次の <code>protected static</code> のメソッドも使えます。</p>
+
+<div class="table"><table>
+<thead>
+<tr><th>メソッド</th><th>内容</th></tr>
+</thead>
+<tbody>
+<tr><td><code>AppendHalfWidth(StringBuilder builder, char c, CharacterWidthTargets targets)</code></td><td>1 文字を半角に変換して <code>builder</code> に追加する（濁点・半濁点付きのカタカナは 2 文字になる）。<code>builder</code> が null の場合は <code>ArgumentNullException</code></td></tr>
+<tr><td><code>ToFullWidthChar(char c, CharacterWidthTargets targets)</code></td><td>1 文字を全角に変換する。対象でない場合は <code>c</code> をそのまま返す</td></tr>
+<tr><td><code>TryCombineHalfKatakana(char c, char mark, out char combined)</code></td><td>半角カタカナと半角の濁点・半濁点を全角の 1 文字にまとめる。まとめられない場合は false を返す</td></tr>
+<tr><td><code>GetHalfWidthCharType(char c)</code></td><td>半角の文字の種類を返す。全角に変換できる半角の文字でない場合は <code>None</code></td></tr>
+<tr><td><code>IsInvalidFileNameChar(char c)</code></td><td>ファイル名に使えない文字かどうか（末尾のピリオド・空白は含まない）</td></tr>
+<tr><td><code>IsInvalidFileNameEnd(char c)</code></td><td>ファイル名の末尾に使えない文字（ピリオドと半角空白）かどうか</td></tr>
+<tr><td><code>IsReservedFileName(string fileName)</code></td><td>予約名（拡張子付きを含む）かどうか。null と空文字列は false</td></tr>
+</tbody>
+</table></div>
+
+<h2 id="history">更新履歴</h2>
+
+<p>新しいバージョンを上に書きます。バージョンの付け方は <a href="../../../README.md">README</a> の「バージョン管理と更新履歴」を参照してください。</p>
+
+<div class="table"><table>
+<thead>
+<tr><th>バージョン</th><th>日付</th><th>変更点</th></tr>
+</thead>
+<tbody>
+<tr><td>2.1.1</td><td>2026-12-26</td><td>ドキュメントを <code>StringUtility.md</code> から HTML（<code>doc/src/StringUtility/index.html</code>）に移し、1 行目のコメントの参照先を変更（動作の変更なし）。</td></tr>
+<tr><td>2.1.0</td><td>2026-12-25</td><td>全角・半角を変換する <code>ToHalfWidth</code>・<code>ToFullWidth</code> と、対象の文字の種類を指定する <code>CharacterWidthTargets</code> 列挙型、ファイル名に使えない文字を置換する <code>ReplaceInvalidFileNameChars</code> を追加。派生クラス用の <code>protected</code> メソッドも追加。既存のメソッドの動作は変更なし。</td></tr>
+<tr><td>2.0.0</td><td>2026-12-18</td><td>仕様変更: 名前空間を <code>CSharpSamples</code> から <code>CommonUtil</code> に変更（型名・メンバーは変更なし）。<code>using CSharpSamples;</code> や <code>CSharpSamples.StringUtility</code> のような完全修飾名で参照している箇所は、そのままではビルドエラーになるため <code>CommonUtil</code> に書き換える。</td></tr>
+<tr><td>1.0.0</td><td>2026-12-17</td><td>更新履歴の記録を開始（この時点の内容を 1.0.0 とする）。</td></tr>
+</tbody>
+</table></div>
+</main>
+</div>
+</body>
+</html>

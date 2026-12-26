@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>NoWheelNumericUpDown - CommonUtil</title>
+<link rel="stylesheet" href="../../style.css" />
+</head>
+<body>
+<header class="path"><a href="../../index.html">csharp-samples</a> / <a href="../index.html">CommonUtil</a> / NoWheelNumericUpDown</header>
+<div class="page">
+<nav class="toc">
+<h2>目次</h2>
+<ul>
+<li><a href="#動作">動作</a></li>
+<li><a href="#メンバー">メンバー</a></li>
+<li><a href="#使用例">使用例</a></li>
+<li><a href="#継承して使う">継承して使う</a></li>
+<li><a href="#history">更新履歴</a></li>
+</ul>
+</nav>
+<main>
+<h1>NoWheelNumericUpDown</h1>
+
+<p class="lead">マウスホイールで値が変わらない <code>NumericUpDown</code>（Windows フォームのコントロール）です。</p>
+
+<p>スクロールできるパネルやフォームの上に置いた <code>NumericUpDown</code> は、ホイールでスクロールしている途中にカーソルが重なると値が変わってしまいます。このコントロールはホイールのウィンドウ メッセージ（<code>WM_MOUSEWHEEL</code>）を <code>WndProc</code> で受け取った時点で親コントロールへ転送するため、値を変えずに親がスクロールします。</p>
+
+<p class="source">ソース: <a href="../../../src/CommonUtil/NoWheelNumericUpDown.cs">NoWheelNumericUpDown.cs</a></p>
+
+<p class="version">バージョン: 3.0.1（変更点は末尾の「<a href="#history">更新履歴</a>」を参照）</p>
+
+<h2 id="動作">動作</h2>
+
+<ul>
+<li>ホイール操作では値が変わらず、<code>MouseWheel</code> イベントも発生しません。</li>
+<li>ホイールのメッセージは、受け取った時点で <code>SendMessage</code> により親コントロール（<code>Parent</code>）へそのまま送ります（入力欄にフォーカスがある場合も同じです）。親が無い場合や、親のウィンドウ ハンドルがまだ作られていない場合は何もしません。</li>
+<li>上下ボタンとキーボード（上下キー、直接入力）による変更はこれまでどおり行えます。</li>
+<li>それ以外のプロパティ・イベントは <code>NumericUpDown</code> と同じです。</li>
+</ul>
+
+<h2 id="メンバー">メンバー</h2>
+
+<div class="table"><table>
+<thead>
+<tr><th>メンバー</th><th>説明</th></tr>
+</thead>
+<tbody>
+<tr><td><code>protected const int WM_MOUSEWHEEL</code></td><td>マウスホイールのウィンドウ メッセージ（<code>0x020A</code>）</td></tr>
+<tr><td><code>protected override void WndProc(ref Message m)</code></td><td><code>WM_MOUSEWHEEL</code> を受け取ったら基底クラスに渡さず <code>ForwardMouseWheel</code> を呼びます。それ以外のメッセージは基底クラスで処理します</td></tr>
+<tr><td><code>protected virtual void ForwardMouseWheel(ref Message m)</code></td><td>ホイールのメッセージを親コントロールへ送り、戻り値を <code>m.Result</code> に設定します。<code>Parent</code> が null の場合や、親のハンドルがまだ作られていない（<code>IsHandleCreated</code> が false の）場合は何もしません。派生クラスで転送先や動作を変えられます</td></tr>
+<tr><td><code>protected override void OnMouseWheel(MouseEventArgs e)</code></td><td>何もしません（値を変えず、<code>Handled</code> も false のまま）。ホイールのメッセージは <code>WndProc</code> で転送するため、通常は呼ばれません</td></tr>
+</tbody>
+</table></div>
+
+<h2 id="使用例">使用例</h2>
+
+<p>デザイナーのツールボックスから配置するか、コードで作成します。</p>
+
+<pre><code class="language-csharp">var quantity = new NoWheelNumericUpDown();
+quantity.Minimum = 0;
+quantity.Maximum = 100;
+quantity.Location = new Point(12, 12);
+panel1.Controls.Add(quantity); // panel1.AutoScroll = true でもスクロール中に値が変わらない</code></pre>
+
+<p>既存の <code>NumericUpDown</code> を置き換える場合は、フォームの <code>Designer.cs</code> で型名を <code>System.Windows.Forms.NumericUpDown</code> から <code>CommonUtil.NoWheelNumericUpDown</code> に変更します。</p>
+
+<h2 id="継承して使う">継承して使う</h2>
+
+<p>ホイール操作の扱いを変える場合は <code>ForwardMouseWheel</code> を <code>override</code> します（<code>OnMouseWheel</code> はホイール操作では呼ばれません）。</p>
+
+<pre><code class="language-csharp">public class MyNumericUpDown : NoWheelNumericUpDown
+{
+    protected override void ForwardMouseWheel(ref Message m)
+    {
+        // Ctrl キーを押しているときだけホイールで値を変える
+        if ((ModifierKeys &amp; Keys.Control) == Keys.Control)
+        {
+            // wParam の上位ワードがホイールの回転量
+            int delta = (short)(((long)m.WParam &gt;&gt; 16) &amp; 0xFFFF);
+            Value = Math.Max(Minimum, Math.Min(Maximum, Value + (delta &gt; 0 ? Increment : -Increment)));
+            return;
+        }
+
+        base.ForwardMouseWheel(ref m);
+    }
+}</code></pre>
+
+<h2 id="history">更新履歴</h2>
+
+<p>新しいバージョンを上に書きます。バージョンの付け方は <a href="../../../README.md">README</a> の「バージョン管理と更新履歴」を参照してください。</p>
+
+<div class="table"><table>
+<thead>
+<tr><th>バージョン</th><th>日付</th><th>変更点</th></tr>
+</thead>
+<tbody>
+<tr><td>3.0.1</td><td>2026-12-26</td><td>ドキュメントを <code>NoWheelNumericUpDown.md</code> から HTML（<code>doc/src/NoWheelNumericUpDown/index.html</code>）に移し、1 行目のコメントの参照先を変更（動作の変更なし）。</td></tr>
+<tr><td>3.0.0</td><td>2026-12-18</td><td>仕様変更: ホイール操作を <code>WndProc</code> で受け取り、<code>SendMessage</code> で親コントロールへ転送する実装に変更。<code>protected const int WM_MOUSEWHEEL</code>、<code>protected override void WndProc(ref Message m)</code>、<code>protected virtual void ForwardMouseWheel(ref Message m)</code> を追加。変更前は <code>WM_MOUSEWHEEL</code> が基底クラスに渡って <code>OnMouseWheel</code> が呼ばれ、<code>Handled</code> が false のままなので Windows が親ウィンドウへ転送していた。変更後は <code>WndProc</code> で基底クラスに渡さずに転送するため、ホイール操作では <code>OnMouseWheel</code> が呼ばれない（<code>OnMouseWheel</code> を <code>override</code> してホイール操作を変えていた派生クラスは、<code>ForwardMouseWheel</code> の <code>override</code> に移す必要がある）。<code>OnMouseWheel</code> を直接呼んだときの動作（値を変えない）は変わらない。名前を変えずに動作が変わる（ビルドエラーにならない）ため注意。</td></tr>
+<tr><td>2.0.0</td><td>2026-12-18</td><td>仕様変更: 名前空間を <code>CSharpSamples</code> から <code>CommonUtil</code> に変更（型名・メンバーは変更なし）。<code>using CSharpSamples;</code> や <code>CSharpSamples.NoWheelNumericUpDown</code> のような完全修飾名で参照している箇所は、そのままではビルドエラーになるため <code>CommonUtil</code> に書き換える。</td></tr>
+<tr><td>1.0.0</td><td>2026-12-17</td><td>更新履歴の記録を開始（この時点の内容を 1.0.0 とする）。</td></tr>
+</tbody>
+</table></div>
+</main>
+</div>
+</body>
+</html>
