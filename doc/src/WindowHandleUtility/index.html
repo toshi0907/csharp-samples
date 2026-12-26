@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>WindowHandleUtility - CommonUtil</title>
+<link rel="stylesheet" href="../../style.css" />
+</head>
+<body>
+<header class="path"><a href="../../index.html">csharp-samples</a> / <a href="../index.html">CommonUtil</a> / WindowHandleUtility</header>
+<div class="page">
+<nav class="toc">
+<h2>目次</h2>
+<ul>
+<li><a href="#前提と注意点">前提と注意点</a></li>
+<li><a href="#メソッド">メソッド</a>
+<ul>
+<li><a href="#ウィンドウの情報の取得">ウィンドウの情報の取得</a></li>
+<li><a href="#ウィンドウの操作">ウィンドウの操作</a></li>
+<li><a href="#デバッグ用">デバッグ用</a></li>
+</ul>
+</li>
+<li><a href="#派生クラス向けのメンバー">派生クラス向けのメンバー</a></li>
+<li><a href="#使用例">使用例</a></li>
+<li><a href="#継承して使う">継承して使う</a></li>
+<li><a href="#WindowHandleItem"><code>WindowHandleItem</code></a>
+<ul>
+<li><a href="#プロパティ">プロパティ</a></li>
+<li><a href="#WindowHandleItem-メソッド">メソッド</a></li>
+<li><a href="#WindowHandleItem-使用例">使用例</a></li>
+<li><a href="#WindowHandleItem-継承して使う">継承して使う</a></li>
+</ul>
+</li>
+<li><a href="#WindowRect"><code>WindowRect</code></a>
+<ul>
+<li><a href="#WindowRect-プロパティ">プロパティ</a></li>
+<li><a href="#WindowRect-メソッド">メソッド</a></li>
+<li><a href="#WindowRect-使用例">使用例</a></li>
+<li><a href="#WindowRect-継承して使う">継承して使う</a></li>
+</ul>
+</li>
+<li><a href="#history">更新履歴</a></li>
+</ul>
+</nav>
+<main>
+<h1>WindowHandleUtility</h1>
+
+<p class="lead">ウィンドウ ハンドル（HWND）を使って、ウィンドウの列挙、情報（タイトル、プロセス名、位置と大きさ）の取得、移動、アクティブ化、最前面表示の切り替え、最小化を行うメソッドを提供します。ウィンドウの情報は <a href="#WindowHandleItem">WindowHandleItem</a>、位置と大きさは <a href="#WindowRect">WindowRect</a> で返します。</p>
+
+<p class="source">ソース: <a href="../../../src/CommonUtil/WindowHandleUtility.cs">WindowHandleUtility.cs</a>（<code>WindowHandleItem</code> クラスと <code>WindowRect</code> クラスも同じファイルに含みます）</p>
+
+<p class="version">バージョン: 1.0.1（変更点は末尾の「<a href="#history">更新履歴</a>」を参照）</p>
+
+<h2 id="前提と注意点">前提と注意点</h2>
+
+<ul>
+<li>Windows の user32.dll の関数（<code>EnumWindows</code>、<code>GetForegroundWindow</code>、<code>GetWindowRect</code>、<code>MoveWindow</code>、<code>SetWindowPos</code>、<code>SetForegroundWindow</code>、<code>ShowWindow</code> など）を呼び出します。</li>
+<li>他のプロセスのウィンドウも操作できます。ただし、管理者権限で動いているプロセスのウィンドウは、管理者権限で動いていないプロセスからは操作できない場合があります（Windows の UIPI による制限）。</li>
+<li>座標は画面（仮想画面）上の座標です。DPI 対応を宣言していないアプリケーションでは、表示スケール（125% など）に合わせて変換された座標になります。</li>
+<li>ウィンドウ ハンドルが <code>IntPtr.Zero</code> や存在しないウィンドウの場合も例外は投げず、戻り値（false、空の範囲、null など）で知らせます。例外を投げるのは <code>DebugPrint(TextWriter)</code> に null を渡した場合だけです。</li>
+<li>複数のスレッドから同時に呼び出しても、結果が混ざることはありません（列挙の結果は呼び出しごとに新しい一覧で返します）。</li>
+</ul>
+
+<h2 id="メソッド">メソッド</h2>
+
+<p>すべて <code>public static</code> です。</p>
+
+<h3 id="ウィンドウの情報の取得">ウィンドウの情報の取得</h3>
+
+<div class="table"><table>
+<thead>
+<tr><th>メソッド</th><th>説明</th></tr>
+</thead>
+<tbody>
+<tr><td><code>GetActiveWindowHandle()</code></td><td>現在アクティブな（フォアグラウンドの）ウィンドウのハンドルを返します。無い場合（ウィンドウの切り替え中など）は <code>IntPtr.Zero</code></td></tr>
+<tr><td><code>GetWindows()</code></td><td>表示されていて、タイトルが空でないトップレベル ウィンドウの一覧を、Windows の <code>EnumWindows</code> が列挙した順（通常は手前から奥）で返します。呼び出すたびに新しい一覧を作ります。プロセスが終了しているなどでプロセス名を取得できないウィンドウは、<code>ProcessName</code> が空文字列になります</td></tr>
+<tr><td><code>GetActiveWindowItem()</code></td><td>現在アクティブなウィンドウの情報を返します。アクティブなウィンドウが無い、表示されていない、またはタイトルが空の場合は null（<code>GetWindows()</code> の一覧に含まれないウィンドウは null）</td></tr>
+<tr><td><code>GetActiveWindowRect()</code></td><td>現在アクティブなウィンドウの位置と大きさを返します。<code>GetWindowRect(GetActiveWindowHandle())</code> と同じです</td></tr>
+<tr><td><code>GetWindowRect(IntPtr hWnd)</code></td><td>ウィンドウの位置と大きさを返します。デスクトップ（クラス名 <code>Progman</code>）またはタスク バー（クラス名 <code>Shell_TrayWnd</code>）の場合は <code>IsDesktop</code> が true です。<code>hWnd</code> が <code>IntPtr.Zero</code> や存在しないウィンドウの場合は、すべて 0 で <code>IsDesktop</code> が false の <code>WindowRect</code> を返します（null は返しません）</td></tr>
+<tr><td><code>IsHandleValid(IntPtr hWnd)</code></td><td>ハンドルが既存のウィンドウを指している場合は true を返します。<code>IntPtr.Zero</code> や負の値、閉じたウィンドウのハンドルの場合は false</td></tr>
+</tbody>
+</table></div>
+
+<h3 id="ウィンドウの操作">ウィンドウの操作</h3>
+
+<div class="table"><table>
+<thead>
+<tr><th>メソッド</th><th>説明</th></tr>
+</thead>
+<tbody>
+<tr><td><code>MoveWindow(IntPtr hWnd, int x, int y, int width, int height)</code></td><td>ウィンドウが最小化・最大化されている場合は元に戻してから、位置と大きさを変えます。その後、Z オーダーの先頭に出し（一度最前面にしてから解除する）、アクティブにします。位置と大きさを変えられた場合は true、<code>hWnd</code> が <code>IntPtr.Zero</code> や存在しないウィンドウの場合は false を返します。アクティブにできたかどうかは戻り値に含みません</td></tr>
+<tr><td><code>ActivateWindow(IntPtr hWnd)</code></td><td>ウィンドウが最小化されている場合は元に戻し、アクティブ（フォアグラウンド）にします。アクティブにできた場合は true。Windows の制限により、呼び出し元のプロセスがフォアグラウンドでない場合などは、アクティブにならず（タスク バーのボタンが点滅するだけ）false になることがあります</td></tr>
+<tr><td><code>SetTopMost(IntPtr hWnd, bool isTopMost)</code></td><td><code>isTopMost</code> が true の場合はウィンドウを最前面に表示し、false の場合は解除します。ウィンドウはアクティブにしません。切り替えられた場合は true、<code>hWnd</code> が <code>IntPtr.Zero</code> の場合は false</td></tr>
+<tr><td><code>MinimizeWindow(IntPtr hWnd)</code></td><td>ウィンドウを最小化します。<code>hWnd</code> が <code>IntPtr.Zero</code> の場合は何もしません</td></tr>
+</tbody>
+</table></div>
+
+<h3 id="デバッグ用">デバッグ用</h3>
+
+<div class="table"><table>
+<thead>
+<tr><th>メソッド</th><th>説明</th></tr>
+</thead>
+<tbody>
+<tr><td><code>DebugPrint()</code></td><td><code>GetWindows()</code> の各ウィンドウについて、<code>ProcName:プロセス名 Title:タイトル</code> と <code>X:左, Y:上, W:幅, H:高さ</code> の行をコンソールに書き出します。位置と大きさを取得できないウィンドウは 2 行目を書きません</td></tr>
+<tr><td><code>DebugPrint(TextWriter writer)</code></td><td><code>DebugPrint()</code> と同じ内容を指定した書き込み先に書き出します。<code>writer</code> が null の場合は <code>ArgumentNullException</code></td></tr>
+</tbody>
+</table></div>
+
+<h2 id="派生クラス向けのメンバー">派生クラス向けのメンバー</h2>
+
+<p>すべて <code>protected static</code> です。</p>
+
+<div class="table"><table>
+<thead>
+<tr><th>メソッド</th><th>説明</th></tr>
+</thead>
+<tbody>
+<tr><td><code>CreateWindowHandleItem(IntPtr hWnd)</code></td><td>ウィンドウの情報（ハンドル、タイトル、プロセス ID、プロセス名）を作ります。<code>hWnd</code> が <code>IntPtr.Zero</code>、表示されていない、またはタイトルが空の場合は null。<code>GetWindows()</code> と <code>GetActiveWindowItem()</code> で使います</td></tr>
+<tr><td><code>GetWindowTitle(IntPtr hWnd)</code></td><td>ウィンドウのタイトルを返します。タイトルが無い場合や <code>hWnd</code> が <code>IntPtr.Zero</code> の場合は空文字列</td></tr>
+<tr><td><code>GetWindowClassName(IntPtr hWnd)</code></td><td>ウィンドウのクラス名を返します。取得できない場合や <code>hWnd</code> が <code>IntPtr.Zero</code> の場合は空文字列</td></tr>
+<tr><td><code>IsDesktopWindow(IntPtr hWnd)</code></td><td>クラス名が <code>Progman</code>（デスクトップ）または <code>Shell_TrayWnd</code>（タスク バー）の場合は true を返します</td></tr>
+<tr><td><code>GetProcessName(int processId)</code></td><td>プロセス ID からプロセス名（拡張子なし）を返します。プロセスが終了している、存在しない ID などで取得できない場合は空文字列</td></tr>
+</tbody>
+</table></div>
+
+<h2 id="使用例">使用例</h2>
+
+<pre><code class="language-csharp">// 表示されているウィンドウの一覧
+foreach (WindowHandleItem item in WindowHandleUtility.GetWindows())
+{
+    Console.WriteLine("{0} {1}", item, WindowHandleUtility.GetWindowRect(item.Handle));
+}
+
+// メモ帳のウィンドウを探して、位置と大きさを変えて前面に出す
+foreach (WindowHandleItem item in WindowHandleUtility.GetWindows())
+{
+    if (item.ProcessName == "notepad")
+    {
+        WindowHandleUtility.MoveWindow(item.Handle, 100, 100, 800, 600);
+        break;
+    }
+}
+
+// アクティブなウィンドウの位置と大きさ（デスクトップやタスク バーは除く）
+WindowRect rect = WindowHandleUtility.GetActiveWindowRect();
+if (!rect.IsDesktop &amp;&amp; rect.Width &gt; 0)
+{
+    Rectangle bounds = rect.ToRectangle();
+}
+
+// 保存しておいたハンドルがまだ有効なら最前面にする
+if (WindowHandleUtility.IsHandleValid(savedHandle))
+{
+    WindowHandleUtility.SetTopMost(savedHandle, true);
+}
+
+// デバッグ用にウィンドウの一覧を書き出す
+WindowHandleUtility.DebugPrint();</code></pre>
+
+<h2 id="継承して使う">継承して使う</h2>
+
+<p>インスタンスは作れませんが、継承してメソッドを追加できます。派生クラスでは <code>protected</code> のメソッドも使えます。</p>
+
+<pre><code class="language-csharp">public class MyWindowHandleUtility : WindowHandleUtility
+{
+    protected MyWindowHandleUtility()
+    {
+    }
+
+    // タイトルが一致するウィンドウを探す
+    public static IntPtr FindByTitle(string title)
+    {
+        foreach (WindowHandleItem item in GetWindows())
+        {
+            if (item.Title == title)
+            {
+                return item.Handle;
+            }
+        }
+
+        return IntPtr.Zero;
+    }
+
+    // アクティブなウィンドウのクラス名
+    public static string GetActiveWindowClassName()
+    {
+        return GetWindowClassName(GetActiveWindowHandle());
+    }
+}</code></pre>
+
+<h2 id="WindowHandleItem"><code>WindowHandleItem</code></h2>
+
+<p>ウィンドウ 1 つ分の情報（ハンドル、タイトル、プロセス）を表すクラスです。<code>WindowHandleUtility.GetWindows()</code> と <code>GetActiveWindowItem()</code> で取得します。</p>
+
+<h3 id="プロパティ">プロパティ</h3>
+
+<p>すべて <code>public virtual</code> で、設定もできます。</p>
+
+<div class="table"><table>
+<thead>
+<tr><th>プロパティ</th><th>型</th><th>説明</th></tr>
+</thead>
+<tbody>
+<tr><td><code>Handle</code></td><td><code>IntPtr</code></td><td>ウィンドウ ハンドル</td></tr>
+<tr><td><code>Title</code></td><td><code>string</code></td><td>ウィンドウのタイトル</td></tr>
+<tr><td><code>ProcessId</code></td><td><code>int</code></td><td>ウィンドウを作ったプロセスの ID</td></tr>
+<tr><td><code>ProcessName</code></td><td><code>string</code></td><td>ウィンドウを作ったプロセスの名前（拡張子なし。例: <code>notepad</code>）。取得できない場合は空文字列</td></tr>
+</tbody>
+</table></div>
+
+<h3 id="WindowHandleItem-メソッド">メソッド</h3>
+
+<h4 id="ToString"><code>ToString()</code></h4>
+
+<p>プロセス名とタイトルを <code>"notepad: 無題 - メモ帳"</code> の形式で返します。</p>
+
+<h3 id="WindowHandleItem-使用例">使用例</h3>
+
+<pre><code class="language-csharp">WindowHandleItem active = WindowHandleUtility.GetActiveWindowItem();
+if (active != null)
+{
+    Console.WriteLine("{0}（PID {1}）: {2}", active.ProcessName, active.ProcessId, active.Title);
+}</code></pre>
+
+<h3 id="WindowHandleItem-継承して使う">継承して使う</h3>
+
+<pre><code class="language-csharp">public class MyWindowHandleItem : WindowHandleItem
+{
+    public override string ToString()
+    {
+        return Title;
+    }
+}</code></pre>
+
+<h2 id="WindowRect"><code>WindowRect</code></h2>
+
+<p>ウィンドウの位置と大きさ（画面座標の左・上・右・下）を表すクラスです。<code>WindowHandleUtility.GetWindowRect</code> と <code>GetActiveWindowRect()</code> で取得します。</p>
+
+<h3 id="WindowRect-プロパティ">プロパティ</h3>
+
+<p>すべて <code>public virtual</code> です。<code>Width</code>・<code>Height</code> 以外は設定もできます。</p>
+
+<div class="table"><table>
+<thead>
+<tr><th>プロパティ</th><th>型</th><th>説明</th></tr>
+</thead>
+<tbody>
+<tr><td><code>Left</code></td><td><code>int</code></td><td>左端の X 座標</td></tr>
+<tr><td><code>Top</code></td><td><code>int</code></td><td>上端の Y 座標</td></tr>
+<tr><td><code>Right</code></td><td><code>int</code></td><td>右端の X 座標（範囲に含まない）</td></tr>
+<tr><td><code>Bottom</code></td><td><code>int</code></td><td>下端の Y 座標（範囲に含まない）</td></tr>
+<tr><td><code>IsDesktop</code></td><td><code>bool</code></td><td>ウィンドウがデスクトップまたはタスク バーの場合は true</td></tr>
+<tr><td><code>Width</code></td><td><code>int</code></td><td>幅（<code>Right - Left</code>）。取得のみ</td></tr>
+<tr><td><code>Height</code></td><td><code>int</code></td><td>高さ（<code>Bottom - Top</code>）。取得のみ</td></tr>
+</tbody>
+</table></div>
+
+<h3 id="WindowRect-メソッド">メソッド</h3>
+
+<div class="table"><table>
+<thead>
+<tr><th>メソッド</th><th>説明</th></tr>
+</thead>
+<tbody>
+<tr><td><code>ToRectangle()</code></td><td>位置と大きさが同じ <code>System.Drawing.Rectangle</code> を返します（<code>public virtual</code>）</td></tr>
+<tr><td><code>ToString()</code></td><td><code>"X:0, Y:0, W:800, H:600"</code> の形式の文字列を返します</td></tr>
+</tbody>
+</table></div>
+
+<h3 id="WindowRect-使用例">使用例</h3>
+
+<pre><code class="language-csharp">WindowRect rect = WindowHandleUtility.GetWindowRect(handle);
+Console.WriteLine(rect); // X:100, Y:100, W:800, H:600
+
+// ScreenUtility などの Rectangle を使うメソッドに渡す
+Rectangle bounds = rect.ToRectangle();</code></pre>
+
+<h3 id="WindowRect-継承して使う">継承して使う</h3>
+
+<pre><code class="language-csharp">public class MyWindowRect : WindowRect
+{
+    public bool IsLandscape
+    {
+        get { return Width &gt; Height; }
+    }
+}</code></pre>
+
+<h2 id="history">更新履歴</h2>
+
+<p>新しいバージョンを上に書きます。バージョンの付け方は <a href="../../../README.md">README</a> の「バージョン管理と更新履歴」を参照してください。</p>
+
+<div class="table"><table>
+<thead>
+<tr><th>バージョン</th><th>日付</th><th>変更点</th></tr>
+</thead>
+<tbody>
+<tr><td>1.0.1</td><td>2026-12-26</td><td>ドキュメントを <code>WindowHandleUtility.md</code> から HTML（<code>doc/src/WindowHandleUtility/index.html</code>）に移し、1 行目のコメントの参照先を変更（動作の変更なし）。</td></tr>
+<tr><td>1.0.0</td><td>2026-12-18</td><td>新規作成。</td></tr>
+</tbody>
+</table></div>
+</main>
+</div>
+</body>
+</html>

@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>DateTimeUtility - CommonUtil</title>
+<link rel="stylesheet" href="../../style.css" />
+</head>
+<body>
+<header class="path"><a href="../../index.html">csharp-samples</a> / <a href="../index.html">CommonUtil</a> / DateTimeUtility</header>
+<div class="page">
+<nav class="toc">
+<h2>目次</h2>
+<ul>
+<li><a href="#メソッド">メソッド</a>
+<ul>
+<li><a href="#StartOfMonth"><code>StartOfMonth(DateTime value)</code></a></li>
+<li><a href="#EndOfMonth"><code>EndOfMonth(DateTime value)</code></a></li>
+<li><a href="#ToUnixTimeSeconds"><code>ToUnixTimeSeconds(DateTime value)</code></a></li>
+<li><a href="#FromUnixTimeSeconds"><code>FromUnixTimeSeconds(long seconds)</code></a></li>
+<li><a href="#GetAge"><code>GetAge(DateTime birthDate, DateTime today)</code></a></li>
+<li><a href="#GetNowDateTimeString"><code>GetNowDateTimeString()</code></a></li>
+</ul>
+</li>
+<li><a href="#派生クラス向けのメンバー">派生クラス向けのメンバー</a></li>
+<li><a href="#使用例">使用例</a></li>
+<li><a href="#継承して使う">継承して使う</a></li>
+<li><a href="#history">更新履歴</a></li>
+</ul>
+</nav>
+<main>
+<h1>DateTimeUtility</h1>
+
+<p class="lead">日付と時刻を扱うメソッドを提供します。月初・月末の取得、Unix 時間との変換、満年齢の計算、現在時刻の文字列の取得ができます。.NET Framework 4.5 には無い <code>DateTimeOffset.ToUnixTimeSeconds</code> 相当の処理も含みます。</p>
+
+<p class="source">ソース: <a href="../../../src/CommonUtil/DateTimeUtility.cs">DateTimeUtility.cs</a></p>
+
+<p class="version">バージョン: 2.1.1（変更点は末尾の「<a href="#history">更新履歴</a>」を参照）</p>
+
+<h2 id="メソッド">メソッド</h2>
+
+<p>すべて <code>public static</code> です。</p>
+
+<h3 id="StartOfMonth"><code>StartOfMonth(DateTime value)</code></h3>
+
+<p><code>value</code> の月の初日（時刻は 0 時）を返します。<code>Kind</code> は <code>value</code> と同じです。</p>
+
+<h3 id="EndOfMonth"><code>EndOfMonth(DateTime value)</code></h3>
+
+<p><code>value</code> の月の末日（時刻は 0 時）を返します。うるう年の 2 月にも対応します。<code>Kind</code> は <code>value</code> と同じです。</p>
+
+<h3 id="ToUnixTimeSeconds"><code>ToUnixTimeSeconds(DateTime value)</code></h3>
+
+<p>日時を Unix 時間（1970-01-01 00:00:00 UTC からの秒数）に変換します。</p>
+
+<ul>
+<li><code>Kind</code> が <code>Utc</code> 以外の値はローカル時刻として UTC に変換してから計算します（<code>Unspecified</code> もローカル時刻として扱います）。</li>
+<li>1 秒未満は切り捨てます（1970 年より前の日時は小さい方向に切り捨てます）。</li>
+</ul>
+
+<h3 id="FromUnixTimeSeconds"><code>FromUnixTimeSeconds(long seconds)</code></h3>
+
+<p>Unix 時間（秒）を <code>Kind</code> が <code>Utc</code> の日時に変換します。</p>
+
+<h3 id="GetAge"><code>GetAge(DateTime birthDate, DateTime today)</code></h3>
+
+<p>誕生日 <code>birthDate</code> と基準日 <code>today</code> から満年齢を求めます。時刻は無視します。2 月 29 日生まれの人は、うるう年以外では 3 月 1 日に年齢が増えます。</p>
+
+<ul>
+<li><code>today</code> が <code>birthDate</code> より前の場合は <code>ArgumentOutOfRangeException</code>。</li>
+</ul>
+
+<h3 id="GetNowDateTimeString"><code>GetNowDateTimeString()</code></h3>
+
+<p>現在時刻（ローカル時刻）の時・分・秒・ミリ秒を、<code>"{0,2}:{1,2} {2,2}.{3,-3}sec"</code> の書式の文字列で返します。日付は含みません。ログの先頭に付ける場合などに使います。</p>
+
+<ul>
+<li>桁が足りない場合は 0 ではなく空白で埋めます（時・分・秒は 2 桁の右寄せ、ミリ秒は 3 桁の左寄せ）。例えば 9 時 5 分 3 秒 7 ミリ秒は <code>" 9: 5  3.7  sec"</code> です。</li>
+<li>ミリ秒は小数ではなく、値をそのまま書きます（<code>3.7  </code> は 3.7 秒ではなく 3 秒 7 ミリ秒）。</li>
+</ul>
+
+<h2 id="派生クラス向けのメンバー">派生クラス向けのメンバー</h2>
+
+<div class="table"><table>
+<thead>
+<tr><th>メンバー</th><th>説明</th></tr>
+</thead>
+<tbody>
+<tr><td><code>protected static readonly DateTime UnixEpoch</code></td><td>Unix 時間の基準日時（1970-01-01 00:00:00 UTC）</td></tr>
+<tr><td><code>protected static string FormatTime(DateTime value)</code></td><td>日時の時刻部分を <code>GetNowDateTimeString</code> と同じ書式の文字列にします</td></tr>
+</tbody>
+</table></div>
+
+<h2 id="使用例">使用例</h2>
+
+<pre><code class="language-csharp">var today = new DateTime(2024, 2, 15);
+DateTime start = DateTimeUtility.StartOfMonth(today); // 2024/02/01 0:00
+DateTime end = DateTimeUtility.EndOfMonth(today);     // 2024/02/29 0:00
+
+long unix = DateTimeUtility.ToUnixTimeSeconds(new DateTime(2024, 1, 1, 0, 0, 0, DateTimeKind.Utc)); // 1704067200
+DateTime utc = DateTimeUtility.FromUnixTimeSeconds(unix);
+
+int age = DateTimeUtility.GetAge(new DateTime(1990, 4, 1), DateTime.Today);
+
+Console.WriteLine(DateTimeUtility.GetNowDateTimeString() + " 処理を開始"); // 13:45  7.123sec 処理を開始</code></pre>
+
+<h2 id="継承して使う">継承して使う</h2>
+
+<pre><code class="language-csharp">public class MyDateTimeUtility : DateTimeUtility
+{
+    protected MyDateTimeUtility()
+    {
+    }
+
+    public static long ToUnixTimeMilliseconds(DateTime value)
+    {
+        DateTime utc = value.Kind == DateTimeKind.Utc ? value : value.ToUniversalTime();
+        return (utc.Ticks - UnixEpoch.Ticks) / TimeSpan.TicksPerMillisecond;
+    }
+}</code></pre>
+
+<h2 id="history">更新履歴</h2>
+
+<p>新しいバージョンを上に書きます。バージョンの付け方は <a href="../../../README.md">README</a> の「バージョン管理と更新履歴」を参照してください。</p>
+
+<div class="table"><table>
+<thead>
+<tr><th>バージョン</th><th>日付</th><th>変更点</th></tr>
+</thead>
+<tbody>
+<tr><td>2.1.1</td><td>2026-12-26</td><td>ドキュメントを <code>DateTimeUtility.md</code> から HTML（<code>doc/src/DateTimeUtility/index.html</code>）に移し、1 行目のコメントの参照先を変更（動作の変更なし）。</td></tr>
+<tr><td>2.1.0</td><td>2026-12-23</td><td><code>GetNowDateTimeString()</code> と、派生クラス向けの <code>FormatTime(DateTime value)</code> を追加。</td></tr>
+<tr><td>2.0.0</td><td>2026-12-18</td><td>仕様変更: 名前空間を <code>CSharpSamples</code> から <code>CommonUtil</code> に変更（型名・メンバーは変更なし）。<code>using CSharpSamples;</code> や <code>CSharpSamples.DateTimeUtility</code> のような完全修飾名で参照している箇所は、そのままではビルドエラーになるため <code>CommonUtil</code> に書き換える。</td></tr>
+<tr><td>1.0.0</td><td>2026-12-17</td><td>更新履歴の記録を開始（この時点の内容を 1.0.0 とする）。</td></tr>
+</tbody>
+</table></div>
+</main>
+</div>
+</body>
+</html>

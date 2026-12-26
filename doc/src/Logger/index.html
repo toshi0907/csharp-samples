@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Logger - CommonUtil</title>
+<link rel="stylesheet" href="../../style.css" />
+</head>
+<body>
+<header class="path"><a href="../../index.html">csharp-samples</a> / <a href="../index.html">CommonUtil</a> / Logger</header>
+<div class="page">
+<nav class="toc">
+<h2>目次</h2>
+<ul>
+<li><a href="#出力の形式">出力の形式</a></li>
+<li><a href="#動作と注意点">動作と注意点</a></li>
+<li><a href="#Logger-クラス">Logger クラス</a>
+<ul>
+<li><a href="#コンストラクター">コンストラクター</a></li>
+<li><a href="#プロパティとイベント">プロパティとイベント</a></li>
+<li><a href="#メソッド">メソッド</a></li>
+<li><a href="#古いログファイルの削除">古いログファイルの削除</a></li>
+<li><a href="#派生クラス向けのメンバー">派生クラス向けのメンバー</a></li>
+</ul>
+</li>
+<li><a href="#LogLevel"><code>LogLevel</code></a></li>
+<li><a href="#LogErrorEventArgs"><code>LogErrorEventArgs</code></a></li>
+<li><a href="#使用例">使用例</a></li>
+<li><a href="#継承して使う">継承して使う</a></li>
+<li><a href="#history">更新履歴</a></li>
+</ul>
+</nav>
+<main>
+<h1>Logger</h1>
+
+<p class="lead">ログを日付別のファイルに出力します。ログレベルによる絞り込み、例外の内容の出力、古いログファイルの削除ができます。</p>
+
+<p class="source">ソース: <a href="../../../src/CommonUtil/Logger.cs">Logger.cs</a></p>
+
+<p class="version">バージョン: 1.0.1（変更点は末尾の「<a href="#history">更新履歴</a>」を参照）</p>
+
+<p>このファイルには次の型があります。</p>
+
+<div class="table"><table>
+<thead>
+<tr><th>型</th><th>内容</th></tr>
+</thead>
+<tbody>
+<tr><td><a href="#Logger-クラス"><code>Logger</code></a></td><td>ログの出力と古いログファイルの削除</td></tr>
+<tr><td><a href="#LogLevel"><code>LogLevel</code></a></td><td>ログのレベル</td></tr>
+<tr><td><a href="#LogErrorEventArgs"><code>LogErrorEventArgs</code></a></td><td>書き込みや削除に失敗した内容</td></tr>
+</tbody>
+</table></div>
+
+<h2 id="出力の形式">出力の形式</h2>
+
+<p>ファイル名は <code>&lt;名前&gt;_yyyyMMdd.log</code>（例: <code>app_20261225.log</code>）、1 件の形式は <code>yyyy-MM-dd HH:mm:ss.fff [レベル] メッセージ</code> です。例外を渡した場合は、次の行から例外の <code>ToString()</code> の内容（型、メッセージ、スタックトレース、内部例外）を出力します。</p>
+
+<pre><code class="language-text">2026-12-25 09:30:00.123 [INFO] 起動しました
+2026-12-25 09:30:05.456 [ERROR] 保存に失敗しました
+System.IO.IOException: ディスクに十分な空き領域がありません。
+   場所 ...</code></pre>
+
+<ul>
+<li>日時はコンピューターのローカル時刻です。カルチャの設定（和暦など）の影響は受けません。</li>
+<li>文字コードは BOM なしの UTF-8 です。既にあるファイルには追記します。</li>
+<li>日付が変わると、次のログから新しい日付のファイルに出力します。</li>
+<li>メッセージに改行が含まれる場合は、そのまま改行して出力します（2 行目以降に日時とレベルは付きません）。</li>
+</ul>
+
+<h2 id="動作と注意点">動作と注意点</h2>
+
+<ul>
+<li>書き込みのたびにファイルを開いて閉じるので、<code>Logger</code> を破棄する必要はありません。書き込みは呼び出したスレッドで行い、終わるまで戻りません。</li>
+<li>フォルダが無い場合は、最初の書き込みのときに作成します。</li>
+<li>複数のスレッドから同時に使えます。同じプロセスの中なら、同じファイルに出力する <code>Logger</code> が複数あっても、行が欠けたり混ざったりしません。</li>
+<li><strong>複数のプロセスから同じファイルへの書き込みには対応していません。</strong> 同時に書き込むと、後から書き込もうとした側が失敗して <code>ErrorOccurred</code> が発生し、そのログは出力されません。プロセスごとに名前かフォルダを分けてください。</li>
+<li>書き込みに失敗しても例外は投げず、<code>ErrorOccurred</code> イベントで通知します。失敗したログは再試行しません。イベントを登録していない場合は、失敗しても分かりません。</li>
+<li>他のアプリがログファイルを開いている間は、開き方によっては書き込みに失敗します（書き込みの共有を許可して開くアプリなら問題ありません。<code>FileUtility.ReadAllTextShared</code> もこの開き方です）。</li>
+<li>引数が正しくない場合（定義されていないレベルなど）は、<code>ErrorOccurred</code> ではなく例外を投げます。</li>
+</ul>
+
+<h2 id="Logger-クラス">Logger クラス</h2>
+
+<h3 id="コンストラクター">コンストラクター</h3>
+
+<div class="table"><table>
+<thead>
+<tr><th>コンストラクター</th><th>説明</th></tr>
+</thead>
+<tbody>
+<tr><td><code>Logger(string directoryPath, string name)</code></td><td>すべてのレベルを出力するインスタンスを作成します</td></tr>
+<tr><td><code>Logger(string directoryPath, string name, LogLevel minimumLevel)</code></td><td><code>minimumLevel</code> 以上のレベルだけを出力するインスタンスを作成します</td></tr>
+</tbody>
+</table></div>
+
+<div class="table"><table>
+<thead>
+<tr><th>引数</th><th>説明</th></tr>
+</thead>
+<tbody>
+<tr><td><code>directoryPath</code></td><td>ログファイルを置くフォルダ。相対パスは、作成した時点のカレント ディレクトリを基準に絶対パスにします。null の場合は <code>ArgumentNullException</code>、空文字列の場合は <code>ArgumentException</code>。パスとして正しくない場合は <code>Path.GetFullPath</code> の例外をそのまま投げます</td></tr>
+<tr><td><code>name</code></td><td>ファイル名の先頭に付ける名前。null の場合は <code>ArgumentNullException</code>、空文字列かファイル名に使えない文字を含む場合は <code>ArgumentException</code></td></tr>
+<tr><td><code>minimumLevel</code></td><td>出力する最低のレベル。定義されていない値の場合は <code>ArgumentOutOfRangeException</code></td></tr>
+</tbody>
+</table></div>
+
+<h3 id="プロパティとイベント">プロパティとイベント</h3>
+
+<div class="table"><table>
+<thead>
+<tr><th>メンバー</th><th>説明</th></tr>
+</thead>
+<tbody>
+<tr><td><code>string DirectoryPath { get; }</code></td><td>ログファイルを置くフォルダの絶対パス</td></tr>
+<tr><td><code>string Name { get; }</code></td><td>ファイル名の先頭に付ける名前</td></tr>
+<tr><td><code>LogLevel MinimumLevel { get; set; }</code></td><td>出力する最低のレベル。途中で変更できます。定義されていない値を設定すると <code>ArgumentOutOfRangeException</code></td></tr>
+<tr><td><code>event EventHandler&lt;LogErrorEventArgs&gt; ErrorOccurred</code></td><td>ログの書き込みや、古いログファイルの削除に失敗したときに発生します</td></tr>
+</tbody>
+</table></div>
+
+<p><code>ErrorOccurred</code> は、失敗したメソッドを呼び出したスレッドで発生します。登録した処理で発生した例外は、そのメソッドの呼び出し元に伝わります。登録した処理の中で同じ <code>Logger</code> に書き込むと、失敗が続く場合に無限に繰り返すので避けてください。</p>
+
+<h3 id="メソッド">メソッド</h3>
+
+<div class="table"><table>
+<thead>
+<tr><th>メソッド</th><th>説明</th></tr>
+</thead>
+<tbody>
+<tr><td><code>void Debug(string message)</code>&lt;br&gt;<code>void Info(string message)</code>&lt;br&gt;<code>void Warn(string message)</code>&lt;br&gt;<code>void Error(string message)</code></td><td>各レベルのログを出力します</td></tr>
+<tr><td><code>void Warn(string message, Exception exception)</code>&lt;br&gt;<code>void Error(string message, Exception exception)</code></td><td>例外の内容を付けて出力します</td></tr>
+<tr><td><code>void Write(LogLevel level, string message)</code>&lt;br&gt;<code>void Write(LogLevel level, string message, Exception exception)</code></td><td>指定したレベルのログを出力します。<code>level</code> が定義されていない値の場合は <code>ArgumentOutOfRangeException</code></td></tr>
+<tr><td><code>string GetFilePath(DateTime date)</code></td><td>指定した日付のログファイルの絶対パスを返します。ファイルがあるかどうかは確認しません</td></tr>
+<tr><td><code>int DeleteOldFiles(int retentionDays)</code></td><td>保存日数を過ぎたログファイルを削除し、削除した数を返します</td></tr>
+</tbody>
+</table></div>
+
+<p><code>MinimumLevel</code> 未満のレベルのログは出力しません（ファイルも作成しません）。<code>message</code> が null の場合は空文字列として、<code>exception</code> が null の場合はメッセージだけを出力します。</p>
+
+<h3 id="古いログファイルの削除">古いログファイルの削除</h3>
+
+<p><code>DeleteOldFiles</code> は自動では実行されません。起動時などに呼び出してください。</p>
+
+<ul>
+<li>今日のファイルと、今日より前の <code>retentionDays</code> 日分のファイルを残します（例: 12 月 25 日に 7 を指定すると、12 月 18 日以降を残し、12 月 17 日以前を削除します）。0 の場合は今日のファイルだけを残します。負の値の場合は <code>ArgumentOutOfRangeException</code>。</li>
+<li>日付は、ファイルの更新日時ではなくファイル名で判定します。未来の日付のファイルは削除しません。</li>
+<li>対象は、<code>DirectoryPath</code> の直下にある、ファイル名が <code>&lt;Name&gt;_yyyyMMdd.log</code> と完全に一致する（大文字・小文字は区別しない）ファイルだけです。他の名前の <code>Logger</code> のファイル、日付として正しくない名前のファイル、サブフォルダの中のファイルは削除しません。</li>
+<li>フォルダが無い場合は 0 を返します。</li>
+<li>使用中などで削除できないファイルは、<code>ErrorOccurred</code> で通知して残し、次のファイルに進みます。</li>
+</ul>
+
+<h3 id="派生クラス向けのメンバー">派生クラス向けのメンバー</h3>
+
+<div class="table"><table>
+<thead>
+<tr><th>メンバー</th><th>説明</th></tr>
+</thead>
+<tbody>
+<tr><td><code>protected const string FileExtension</code></td><td>ログファイルの拡張子（<code>.log</code>）</td></tr>
+<tr><td><code>protected const string FileDateFormat</code></td><td>ファイル名の日付の書式（<code>yyyyMMdd</code>）</td></tr>
+<tr><td><code>protected virtual DateTime GetNow()</code></td><td>ログの日時と、<code>DeleteOldFiles</code> の「今日」に使う日時を返します</td></tr>
+<tr><td><code>protected virtual string FormatEntry(DateTime time, LogLevel level, string message, Exception exception)</code></td><td>ログ 1 件分の文字列（末尾の改行を含む）を作成します</td></tr>
+<tr><td><code>protected virtual void AppendText(string path, string text)</code></td><td>ファイルの末尾に書き込みます。フォルダが無い場合は作成します</td></tr>
+<tr><td><code>protected virtual bool TryGetFileDate(string path, out DateTime date)</code></td><td>パスがこの <code>Logger</code> のログファイルならファイル名の日付を取得して true を返します。<code>path</code> が null の場合は <code>ArgumentNullException</code></td></tr>
+<tr><td><code>protected virtual void OnErrorOccurred(LogErrorEventArgs e)</code></td><td><code>ErrorOccurred</code> を発生させます</td></tr>
+</tbody>
+</table></div>
+
+<ul>
+<li><code>GetNow</code>・<code>GetFilePath</code>・<code>FormatEntry</code>・<code>AppendText</code> は、書き込み中はすべての <code>Logger</code> で共有するロックの中で呼び出します。時間のかかる処理や、他のスレッドを待つ処理は書かないでください。投げた例外は <code>ErrorOccurred</code> で通知します。</li>
+<li><code>GetFilePath</code> を <code>override</code> してファイル名の形式を変える場合は、<code>DeleteOldFiles</code> の対象も揃うように <code>TryGetFileDate</code> も <code>override</code> してください。</li>
+</ul>
+
+<h2 id="LogLevel"><code>LogLevel</code></h2>
+
+<p>値の大きいものほど重大です。</p>
+
+<div class="table"><table>
+<thead>
+<tr><th>値</th><th>出力</th><th>説明</th></tr>
+</thead>
+<tbody>
+<tr><td><code>Debug</code>（0）</td><td><code>[DEBUG]</code></td><td>開発時の調査に使う詳細な情報</td></tr>
+<tr><td><code>Info</code>（1）</td><td><code>[INFO]</code></td><td>通常の動作の記録</td></tr>
+<tr><td><code>Warn</code>（2）</td><td><code>[WARN]</code></td><td>処理は続けられるが注意が必要な状態</td></tr>
+<tr><td><code>Error</code>（3）</td><td><code>[ERROR]</code></td><td>処理の失敗</td></tr>
+</tbody>
+</table></div>
+
+<h2 id="LogErrorEventArgs"><code>LogErrorEventArgs</code></h2>
+
+<div class="table"><table>
+<thead>
+<tr><th>プロパティ</th><th>説明</th></tr>
+</thead>
+<tbody>
+<tr><td><code>Exception Exception { get; }</code></td><td>失敗の原因の例外</td></tr>
+<tr><td><code>string FilePath { get; }</code></td><td>対象のファイルのパス。削除するファイルの一覧を取得できなかった場合はフォルダのパス。パスを決める前に失敗した場合は null</td></tr>
+<tr><td><code>string Text { get; }</code></td><td>書き込めなかった文字列（日時とレベル、末尾の改行を含む）。文字列を作る前に失敗した場合と、削除に失敗した場合は null</td></tr>
+</tbody>
+</table></div>
+
+<p>コンストラクターは <code>LogErrorEventArgs(Exception exception, string filePath, string text)</code> です。<code>exception</code> が null の場合は <code>ArgumentNullException</code> を投げます。</p>
+
+<h2 id="使用例">使用例</h2>
+
+<pre><code class="language-csharp">// 実行ファイルのフォルダの logs に app_yyyyMMdd.log を出力する（Info 以上）
+string directory = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "logs");
+var logger = new Logger(directory, "app", LogLevel.Info);
+
+// 書き込みに失敗したときの処理（任意）
+logger.ErrorOccurred += (sender, e) =&gt; Console.Error.WriteLine("{0}: {1}", e.FilePath, e.Exception.Message);
+
+// 30 日を過ぎたログを削除する
+logger.DeleteOldFiles(30);
+
+logger.Info("起動しました");
+logger.Debug("出力されません");
+
+try
+{
+    File.Copy(source, destination);
+}
+catch (IOException ex)
+{
+    logger.Error("コピーに失敗しました", ex);
+}</code></pre>
+
+<h2 id="継承して使う">継承して使う</h2>
+
+<pre><code class="language-csharp">// スレッド ID を付けて出力する
+public class ThreadLogger : Logger
+{
+    public ThreadLogger(string directoryPath, string name)
+        : base(directoryPath, name)
+    {
+    }
+
+    protected override string FormatEntry(DateTime time, LogLevel level, string message, Exception exception)
+    {
+        return base.FormatEntry(time, level, "(" + Thread.CurrentThread.ManagedThreadId + ") " + message, exception);
+    }
+}</code></pre>
+
+<h2 id="history">更新履歴</h2>
+
+<p>新しいバージョンを上に書きます。バージョンの付け方は <a href="../../../README.md">README</a> の「バージョン管理と更新履歴」を参照してください。</p>
+
+<div class="table"><table>
+<thead>
+<tr><th>バージョン</th><th>日付</th><th>変更点</th></tr>
+</thead>
+<tbody>
+<tr><td>1.0.1</td><td>2026-12-26</td><td>ドキュメントを <code>Logger.md</code> から HTML（<code>doc/src/Logger/index.html</code>）に移し、1 行目のコメントの参照先を変更（動作の変更なし）。</td></tr>
+<tr><td>1.0.0</td><td>2026-12-25</td><td>新規作成。</td></tr>
+</tbody>
+</table></div>
+</main>
+</div>
+</body>
+</html>

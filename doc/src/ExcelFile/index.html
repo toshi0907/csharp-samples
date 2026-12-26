@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>ExcelFile - CommonUtil</title>
+<link rel="stylesheet" href="../../style.css" />
+</head>
+<body>
+<header class="path"><a href="../../index.html">csharp-samples</a> / <a href="../index.html">CommonUtil</a> / ExcelFile</header>
+<div class="page">
+<nav class="toc">
+<h2>目次</h2>
+<ul>
+<li><a href="#前提と注意点">前提と注意点</a></li>
+<li><a href="#作成と破棄">作成と破棄</a></li>
+<li><a href="#プロパティ">プロパティ</a></li>
+<li><a href="#メソッド-シート">メソッド（シート）</a></li>
+<li><a href="#メソッド-セルと範囲">メソッド（セルと範囲）</a></li>
+<li><a href="#メソッド-保存と出力">メソッド（保存と出力）</a></li>
+<li><a href="#静的メソッド-Excel-不要">静的メソッド（Excel 不要）</a></li>
+<li><a href="#使用例">使用例</a></li>
+<li><a href="#継承して使う">継承して使う</a></li>
+<li><a href="#history">更新履歴</a></li>
+</ul>
+</nav>
+<main>
+<h1>ExcelFile</h1>
+
+<p class="lead">Excel のブックを COM（遅延バインディング）で操作するクラスです。ブックの作成・オープン、シートの追加・削除、セルや範囲の読み書き、最終行の取得、保存、PDF 出力ができます。列番号と列名の変換など、Excel が無くても使える静的メソッドも提供します。</p>
+
+<p class="source">ソース: <a href="../../../src/CommonUtil/ExcelFile.cs">ExcelFile.cs</a></p>
+
+<p class="version">バージョン: 2.0.1（変更点は末尾の「<a href="#history">更新履歴</a>」を参照）</p>
+
+<h2 id="前提と注意点">前提と注意点</h2>
+
+<ul>
+<li>利用するコンピューターに Excel がインストールされている必要があります。Office の相互運用アセンブリ（PIA）は参照しないので、Excel のバージョンに依存しません。</li>
+<li>1 つのインスタンスが 1 つの Excel プロセスと 1 つのブックを持ちます。Excel は非表示で起動し、警告ダイアログと画面の更新を止めます。</li>
+<li>使い終わったら必ず <code>Dispose()</code> を呼んでください（<code>using</code> を推奨）。呼ばないと Excel のプロセスが残ります。保存していない変更は <code>Dispose()</code> で破棄されます。</li>
+<li>STA スレッドから使うことを推奨します。</li>
+<li>ワークシート名は大文字と小文字を区別しません。行番号・列番号は 1 から始まります。</li>
+<li>破棄後にメンバーを呼ぶと <code>ObjectDisposedException</code> になります。</li>
+</ul>
+
+<h2 id="作成と破棄">作成と破棄</h2>
+
+<div class="table"><table>
+<thead>
+<tr><th>メンバー</th><th>説明</th></tr>
+</thead>
+<tbody>
+<tr><td><code>static bool IsInstalled()</code></td><td>Excel がインストールされている場合は true を返します</td></tr>
+<tr><td><code>static ExcelFile Create()</code></td><td>新しい空のブックを作成します。保存するには <code>SaveAs</code> を呼びます。Excel が無い場合は <code>InvalidOperationException</code></td></tr>
+<tr><td><code>static ExcelFile Open(string path, bool readOnly)</code></td><td>既存のブックを開きます。<code>readOnly</code> が true の場合は読み取り専用です。相対パスはカレント ディレクトリを基準にします。外部リンクは更新しません。<code>path</code> が null・空文字列の場合は <code>ArgumentNullException</code>・<code>ArgumentException</code>、ファイルが無い場合は <code>FileNotFoundException</code>、Excel が無い場合は <code>InvalidOperationException</code></td></tr>
+<tr><td><code>void Dispose()</code></td><td>ブックを保存せずに閉じ、Excel を終了します</td></tr>
+</tbody>
+</table></div>
+
+<h2 id="プロパティ">プロパティ</h2>
+
+<div class="table"><table>
+<thead>
+<tr><th>プロパティ</th><th>説明</th></tr>
+</thead>
+<tbody>
+<tr><td><code>bool Visible</code></td><td>Excel のウィンドウを表示するかどうか。既定は false。true にすると画面の更新も有効にします。デバッグ時に動作を確認したい場合などに使います</td></tr>
+<tr><td><code>string FullName</code></td><td>ブックのフルパス。一度も保存していないブックの場合はブック名だけ</td></tr>
+</tbody>
+</table></div>
+
+<h2 id="メソッド-シート">メソッド（シート）</h2>
+
+<div class="table"><table>
+<thead>
+<tr><th>メソッド</th><th>説明</th></tr>
+</thead>
+<tbody>
+<tr><td><code>IList&lt;string&gt; GetSheetNames()</code></td><td>ワークシートの名前を左から順に返します</td></tr>
+<tr><td><code>bool SheetExists(string sheetName)</code></td><td>指定した名前のワークシートがある場合は true を返します</td></tr>
+<tr><td><code>void AddSheet(string sheetName)</code></td><td>ワークシートを末尾に追加します。同じ名前のシートが既にある場合は <code>ArgumentException</code></td></tr>
+<tr><td><code>void DeleteSheet(string sheetName)</code></td><td>ワークシートを削除します。確認のダイアログは表示しません。シートが無い場合は <code>ArgumentException</code></td></tr>
+</tbody>
+</table></div>
+
+<h2 id="メソッド-セルと範囲">メソッド（セルと範囲）</h2>
+
+<p>シート名を受け取るメソッドは、<code>sheetName</code> が null の場合に <code>ArgumentNullException</code>、空文字列やシートが無い場合に <code>ArgumentException</code>、行番号・列番号が範囲外の場合に <code>ArgumentOutOfRangeException</code> を投げます。</p>
+
+<div class="table"><table>
+<thead>
+<tr><th>メソッド</th><th>説明</th></tr>
+</thead>
+<tbody>
+<tr><td><code>object GetValue(string sheetName, int row, int column)</code></td><td>セルの値を返します。空のセルは null、日付は <code>DateTime</code>、数値は <code>double</code>（通貨の書式の場合は <code>decimal</code>）</td></tr>
+<tr><td><code>string GetText(string sheetName, int row, int column)</code></td><td>セルに表示されている文字列（書式を適用した後の文字列）を返します</td></tr>
+<tr><td><code>void SetValue(string sheetName, int row, int column, object value)</code></td><td>セルに値を設定します。<code>"="</code> で始まる文字列は数式になります。null の場合はセルを空にします</td></tr>
+<tr><td><code>object[,] GetValues(string sheetName, string address)</code></td><td>範囲（例: <code>"A1:C10"</code>）の値をまとめて返します。セルを 1 つずつ読むより高速です。添字は 0 から始まり <code>[行, 列]</code> の順です</td></tr>
+<tr><td><code>object[,] GetUsedRangeValues(string sheetName)</code></td><td>使用されている範囲（UsedRange）の値をまとめて返します。シートが空の場合は 1 行 1 列で値は null。UsedRange は A1 から始まるとは限らないので、開始位置は <code>GetUsedRangeAddress</code> で確認します</td></tr>
+<tr><td><code>string GetUsedRangeAddress(string sheetName)</code></td><td>UsedRange のアドレスを <code>"A1:C10"</code> の形式（<code>$</code> なし）で返します</td></tr>
+<tr><td><code>void SetValues(string sheetName, int startRow, int startColumn, object[,] values)</code></td><td>2 次元配列（<code>[行, 列]</code>）の値を、指定したセルを左上としてまとめて書き込みます。<code>values</code> が空の場合は <code>ArgumentException</code>、シートの範囲外にはみ出す場合は <code>ArgumentOutOfRangeException</code></td></tr>
+<tr><td><code>int GetLastRow(string sheetName, int column)</code></td><td>指定した列で値が入っている最後の行番号を返します（シートの最終行から Ctrl+↑ と同じ方法で探します）。列が空の場合は 0</td></tr>
+<tr><td><code>void AutoFitColumns(string sheetName)</code></td><td>使用されている範囲の列の幅を内容に合わせて自動調整します</td></tr>
+</tbody>
+</table></div>
+
+<h2 id="メソッド-保存と出力">メソッド（保存と出力）</h2>
+
+<div class="table"><table>
+<thead>
+<tr><th>メソッド</th><th>説明</th></tr>
+</thead>
+<tbody>
+<tr><td><code>void Save()</code></td><td>上書き保存します。一度も保存していない新しいブックの場合は <code>InvalidOperationException</code></td></tr>
+<tr><td><code>void SaveAs(string path)</code></td><td>名前を付けて保存します。ファイル形式は拡張子（.xlsx、.xlsm、.xls、.csv）から決めます。同じ名前のファイルは確認せずに上書きし、フォルダが無ければ作成します。.csv の場合、保存されるのは作業中のシートだけです。対応していない拡張子の場合は <code>NotSupportedException</code></td></tr>
+<tr><td><code>void ExportPdf(string path)</code></td><td>ブック全体を PDF に出力します。フォルダが無ければ作成します</td></tr>
+</tbody>
+</table></div>
+
+<h2 id="静的メソッド-Excel-不要">静的メソッド（Excel 不要）</h2>
+
+<div class="table"><table>
+<thead>
+<tr><th>メソッド</th><th>説明</th></tr>
+</thead>
+<tbody>
+<tr><td><code>const int MaxColumnNumber</code></td><td>Excel で扱える最大の列番号（16384、XFD 列）</td></tr>
+<tr><td><code>string ColumnNumberToName(int columnNumber)</code></td><td>列番号を列名に変換します（例: 1 → <code>"A"</code>、27 → <code>"AA"</code>）。範囲外は <code>ArgumentOutOfRangeException</code></td></tr>
+<tr><td><code>int ColumnNameToNumber(string columnName)</code></td><td>列名を列番号に変換します（例: <code>"A"</code> → 1、<code>"aa"</code> → 27）。大文字と小文字は区別しません。英字以外を含む場合や最大列を超える場合は <code>ArgumentException</code></td></tr>
+<tr><td><code>string ToAddress(int row, int column)</code></td><td>行番号と列番号から <code>"B3"</code> の形式のセル アドレスを作ります</td></tr>
+<tr><td><code>object[,] ToZeroBasedArray(object value)</code></td><td>Excel の <code>Range.Value</code> で取得した値を、添字が 0 から始まる 2 次元配列に変換します。配列でない値（1 つのセルの値）は 1 行 1 列にします。2 次元以外の配列の場合は <code>ArgumentException</code></td></tr>
+<tr><td><code>int GetFileFormat(string path)</code></td><td>保存先の拡張子から XlFileFormat の値を返します（.xlsx は 51、.xlsm は 52、.xls は 56、.csv は 6）。対応していない拡張子の場合は <code>NotSupportedException</code></td></tr>
+</tbody>
+</table></div>
+
+<h2 id="使用例">使用例</h2>
+
+<pre><code class="language-csharp">// 読み取り専用で開いて、使用範囲の値をまとめて読む
+using (ExcelFile excel = ExcelFile.Open(@"C:\data\input.xlsx", true))
+{
+    object[,] values = excel.GetUsedRangeValues("Sheet1");
+    for (int row = 0; row &lt; values.GetLength(0); row++)
+    {
+        Console.WriteLine(values[row, 0]);
+    }
+}
+
+// 新しいブックを作り、値を書き込んで保存・PDF 出力する
+using (ExcelFile excel = ExcelFile.Create())
+{
+    excel.AddSheet("集計");
+    excel.SetValues("集計", 1, 1, new object[,] { { "品名", "数量" }, { "りんご", 3 }, { "みかん", 5 } });
+    excel.SetValue("集計", 4, 2, "=SUM(B2:B3)");
+    excel.AutoFitColumns("集計");
+    excel.SaveAs(@"C:\data\output\summary.xlsx");
+    excel.ExportPdf(@"C:\data\output\summary.pdf");
+}
+
+// 列の最終行の次に追記する
+using (ExcelFile excel = ExcelFile.Open(@"C:\data\log.xlsx", false))
+{
+    int next = excel.GetLastRow("Sheet1", 1) + 1;
+    excel.SetValue("Sheet1", next, 1, DateTime.Now);
+    excel.Save();
+}
+
+string name = ExcelFile.ColumnNumberToName(28); // "AB"
+string address = ExcelFile.ToAddress(3, 2);      // "B3"</code></pre>
+
+<h2 id="継承して使う">継承して使う</h2>
+
+<p>派生クラスのインスタンスは、<code>protected</code> のジェネリック版 <code>Create&lt;T&gt;(factory)</code>・<code>Open&lt;T&gt;(path, readOnly, factory)</code> で作成します。派生クラスでは次のメンバーも使えます。</p>
+
+<div class="table"><table>
+<thead>
+<tr><th>メンバー</th><th>説明</th></tr>
+</thead>
+<tbody>
+<tr><td><code>ExcelFile(object application, object workbook)</code></td><td><code>protected</code> コンストラクター。破棄時に Excel を終了し、ブックを保存せずに閉じます。引数が null の場合は <code>ArgumentNullException</code></td></tr>
+<tr><td><code>object Application</code> / <code>object Workbook</code></td><td>Excel.Application と Workbook の COM オブジェクト</td></tr>
+<tr><td><code>bool IsDisposed</code> / <code>void ThrowIfDisposed()</code></td><td>破棄済みかどうかの確認</td></tr>
+<tr><td><code>virtual void Dispose(bool disposing)</code></td><td>解放処理。override して最後に <code>base.Dispose(disposing)</code> を呼びます</td></tr>
+<tr><td><code>virtual object GetSheet(string sheetName)</code> / <code>virtual object GetCell(string sheetName, int row, int column)</code></td><td>Worksheet・セル（Range）の COM オブジェクトを返します。使い終わったら <code>ReleaseComObject</code> で解放します</td></tr>
+<tr><td><code>static object GetProperty(...)</code> / <code>SetProperty(...)</code> / <code>Invoke(...)</code></td><td>COM オブジェクトのプロパティの取得・設定、メソッドの呼び出し。COM 側で発生した例外はそのまま投げ直します</td></tr>
+<tr><td><code>static void ReleaseComObject(object comObject)</code></td><td>COM オブジェクトを解放します。null や COM オブジェクトでない場合は何もしません</td></tr>
+<tr><td><code>static object StartApplication()</code> / <code>static void QuitApplication(object app)</code></td><td>Excel の起動・終了</td></tr>
+<tr><td><code>static int GetMaxRow(object sheet)</code> / <code>static object GetCellOf(object sheet, int row, int column)</code></td><td>シートの最大行番号、セルの COM オブジェクトの取得（範囲は確認しません）</td></tr>
+<tr><td><code>const</code> の各値</td><td><code>ProgId</code>、<code>XlOpenXmlWorkbook</code>、<code>XlOpenXmlWorkbookMacroEnabled</code>、<code>XlExcel8</code>、<code>XlCsv</code>、<code>XlUp</code>、<code>XlTypePdf</code></td></tr>
+</tbody>
+</table></div>
+
+<pre><code class="language-csharp">public class MyExcelFile : ExcelFile
+{
+    protected MyExcelFile(object application, object workbook)
+        : base(application, workbook)
+    {
+    }
+
+    public static new MyExcelFile Open(string path, bool readOnly)
+    {
+        return Open(path, readOnly, (app, book) =&gt; new MyExcelFile(app, book));
+    }
+
+    public virtual void SetBold(string sheetName, int row, int column)
+    {
+        object cell = GetCell(sheetName, row, column);
+        object font = null;
+        try
+        {
+            font = GetProperty(cell, "Font");
+            SetProperty(font, "Bold", true);
+        }
+        finally
+        {
+            ReleaseComObject(font);
+            ReleaseComObject(cell);
+        }
+    }
+
+    public override void Save()
+    {
+        // 保存前の処理を追加する
+        base.Save();
+    }
+}</code></pre>
+
+<h2 id="history">更新履歴</h2>
+
+<p>新しいバージョンを上に書きます。バージョンの付け方は <a href="../../../README.md">README</a> の「バージョン管理と更新履歴」を参照してください。</p>
+
+<div class="table"><table>
+<thead>
+<tr><th>バージョン</th><th>日付</th><th>変更点</th></tr>
+</thead>
+<tbody>
+<tr><td>2.0.1</td><td>2026-12-26</td><td>ドキュメントを <code>ExcelFile.md</code> から HTML（<code>doc/src/ExcelFile/index.html</code>）に移し、1 行目のコメントの参照先を変更（動作の変更なし）。</td></tr>
+<tr><td>2.0.0</td><td>2026-12-18</td><td>仕様変更: 名前空間を <code>CSharpSamples</code> から <code>CommonUtil</code> に変更（型名・メンバーは変更なし）。<code>using CSharpSamples;</code> や <code>CSharpSamples.ExcelFile</code> のような完全修飾名で参照している箇所は、そのままではビルドエラーになるため <code>CommonUtil</code> に書き換える。</td></tr>
+<tr><td>1.0.0</td><td>2026-12-17</td><td>更新履歴の記録を開始（この時点の内容を 1.0.0 とする）。</td></tr>
+</tbody>
+</table></div>
+</main>
+</div>
+</body>
+</html>

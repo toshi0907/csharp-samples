@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>CommonUtil - csharp-samples</title>
+<link rel="stylesheet" href="../style.css" />
+</head>
+<body>
+<header class="path"><a href="../index.html">csharp-samples</a> / CommonUtil</header>
+<div class="page single">
+<main>
+<h1>CommonUtil</h1>
+
+<p class="lead">汎用的な機能を集めたライブラリです。名前空間はすべて <code>CommonUtil</code> です。</p>
+
+<ul>
+<li>各ファイルは他のファイルに依存しないので、必要な <code>.cs</code> ファイルだけをコピーして使えます。</li>
+<li>すべてのクラスは継承して使えます。</li>
+<li>C# 5.0、.NET Framework 4.5 で動作します。NuGet パッケージは使いません。</li>
+</ul>
+
+<h2 id="basic">基本</h2>
+
+<div class="table"><table>
+<thead>
+<tr><th>ファイル（主なクラス）</th><th>内容</th></tr>
+</thead>
+<tbody>
+<tr><td><a href="Guard/index.html">Guard</a></td><td>引数チェック（null、空文字列、範囲）</td></tr>
+<tr><td><a href="StringUtility/index.html">StringUtility</a></td><td>文字列の切り出し、切り詰め、行分割、全角・半角の変換、ファイル名に使えない文字の置換</td></tr>
+<tr><td><a href="DateTimeUtility/index.html">DateTimeUtility</a></td><td>月初・月末、Unix 時間との変換、満年齢、現在時刻の文字列</td></tr>
+<tr><td><a href="GlobalStopWatch/index.html">GlobalStopWatch</a></td><td>ID ごとのストップウォッチによる経過時間の計測</td></tr>
+<tr><td><a href="RetryUtility/index.html">RetryUtility</a></td><td>失敗した処理の、回数と間隔を指定した再試行</td></tr>
+<tr><td><a href="AssemblyUtility/index.html">AssemblyUtility</a></td><td>アセンブリのビルド日付・ビルド日時の文字列</td></tr>
+</tbody>
+</table></div>
+
+<h2 id="file">ファイルとデータ</h2>
+
+<div class="table"><table>
+<thead>
+<tr><th>ファイル（主なクラス）</th><th>内容</th></tr>
+</thead>
+<tbody>
+<tr><td><a href="FileUtility/index.html">FileUtility</a></td><td>フォルダの作成、共有モードでの読み込み、一時ファイル経由の安全な保存</td></tr>
+<tr><td><a href="CsvUtility/index.html">CsvUtility</a></td><td>CSV の 1 行の分割と組み立て</td></tr>
+<tr><td><a href="IniFile/index.html">IniFile</a></td><td>INI 形式の設定ファイルの読み書き</td></tr>
+<tr><td><a href="PathTypeUtility/index.html">PathTypeUtility</a></td><td>文字列が URL・ファイル・フォルダのどれに当たるかの判定</td></tr>
+<tr><td><a href="Logger/index.html">Logger</a></td><td>日付別のログファイルへの出力</td></tr>
+<tr><td><a href="ConsoleUtility/index.html">ConsoleUtility</a></td><td>コンソールの標準出力をファイルへの出力に切り替える</td></tr>
+</tbody>
+</table></div>
+
+<h2 id="process">プロセスとウィンドウ</h2>
+
+<div class="table"><table>
+<thead>
+<tr><th>ファイル（主なクラス）</th><th>内容</th></tr>
+</thead>
+<tbody>
+<tr><td><a href="ProcessUtility/index.html">ProcessUtility</a></td><td>フォルダ・ファイル・URL を開く、コマンドを実行して結果を取得する</td></tr>
+<tr><td><a href="SingleInstance/index.html">SingleInstance</a></td><td>アプリの二重起動の判定</td></tr>
+<tr><td><a href="WindowHandleUtility/index.html">WindowHandleUtility</a></td><td>ウィンドウ ハンドルを使ったウィンドウの列挙・情報の取得・操作</td></tr>
+<tr><td><a href="ScreenUtility/index.html">ScreenUtility</a></td><td>画面（モニター）の情報の取得と、マルチモニターでのウィンドウ配置の補助</td></tr>
+<tr><td><a href="ScreenCapture/index.html">ScreenCapture</a></td><td>画面・ウィンドウの画像の取得と保存</td></tr>
+</tbody>
+</table></div>
+
+<h2 id="input">入力とコントロール</h2>
+
+<div class="table"><table>
+<thead>
+<tr><th>ファイル（主なクラス）</th><th>内容</th></tr>
+</thead>
+<tbody>
+<tr><td><a href="ClipboardUtility/index.html">ClipboardUtility</a></td><td>クリップボードのテキスト・画像・ファイルの取得と設定</td></tr>
+<tr><td><a href="KeyboardHook/index.html">KeyboardHook</a></td><td>グローバル キーボード フックによるキー入力の検出</td></tr>
+<tr><td><a href="HotKey/index.html">HotKey</a></td><td>グローバル ホットキーの登録と通知</td></tr>
+<tr><td><a href="NoWheelNumericUpDown/index.html">NoWheelNumericUpDown</a></td><td>マウスホイールで値が変わらない数値入力</td></tr>
+<tr><td><a href="NoWheelComboBox/index.html">NoWheelComboBox</a></td><td>マウスホイールで選択項目が変わらないコンボボックス</td></tr>
+<tr><td><a href="SingleSelectCheckBoxGroup/index.html">SingleSelectCheckBoxGroup</a></td><td>複数のチェックボックスのうち 1 つだけをチェックできるようにする</td></tr>
+</tbody>
+</table></div>
+
+<h2 id="office">Office</h2>
+
+<div class="table"><table>
+<thead>
+<tr><th>ファイル（主なクラス）</th><th>内容</th></tr>
+</thead>
+<tbody>
+<tr><td><a href="ExcelFile/index.html">ExcelFile</a></td><td>Excel のブックの操作（Excel が必要）</td></tr>
+<tr><td><a href="OutlookClient/index.html">OutlookClient</a></td><td>Outlook でのメールの検索・送信・添付ファイルの保存（Outlook が必要）</td></tr>
+</tbody>
+</table></div>
+</main>
+</div>
+</body>
+</html>

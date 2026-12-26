@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>ProcessUtility - CommonUtil</title>
+<link rel="stylesheet" href="../../style.css" />
+</head>
+<body>
+<header class="path"><a href="../../index.html">csharp-samples</a> / <a href="../index.html">CommonUtil</a> / ProcessUtility</header>
+<div class="page">
+<nav class="toc">
+<h2>目次</h2>
+<ul>
+<li><a href="#共通の動作">共通の動作</a></li>
+<li><a href="#メソッド">メソッド</a>
+<ul>
+<li><a href="#OpenDirByExplorer"><code>OpenDirByExplorer(string path)</code></a></li>
+<li><a href="#OpenFileWithCopy"><code>OpenFileWithCopy(string path, string copyDirPath)</code></a></li>
+<li><a href="#OpenWebUrl"><code>OpenWebUrl(string url)</code></a></li>
+<li><a href="#OpenInVsCode"><code>OpenInVsCode(string workspaceFile, string vsCodeExePath)</code></a></li>
+<li><a href="#Run"><code>Run</code></a></li>
+</ul>
+</li>
+<li><a href="#派生クラス向けのメンバー">派生クラス向けのメンバー</a></li>
+<li><a href="#ProcessRunResult"><code>ProcessRunResult</code></a></li>
+<li><a href="#使用例">使用例</a></li>
+<li><a href="#継承して使う">継承して使う</a></li>
+<li><a href="#history">更新履歴</a></li>
+</ul>
+</nav>
+<main>
+<h1>ProcessUtility</h1>
+
+<p class="lead">フォルダ・ファイル・URL を、エクスプローラーや既定のアプリ、VSCode で開くメソッドと、コマンドを実行して標準出力・標準エラー・終了コードを取得するメソッド（<code>Run</code>）を提供します。</p>
+
+<p>同じファイルに、<code>Run</code> の結果を表す <a href="#ProcessRunResult"><code>ProcessRunResult</code></a> クラスがあります。</p>
+
+<p class="source">ソース: <a href="../../../src/CommonUtil/ProcessUtility.cs">ProcessUtility.cs</a></p>
+
+<p class="version">バージョン: 1.1.1（変更点は末尾の「<a href="#history">更新履歴</a>」を参照）</p>
+
+<h2 id="共通の動作">共通の動作</h2>
+
+<ul>
+<li><code>Open～</code> のメソッドは、起動したプロセスの終了を待たずに戻ります。<code>Run</code> は終了を待ちます。</li>
+<li>起動に失敗した場合は、<code>Process.Start</code> の例外（実行ファイルが無い、関連付けられたアプリが無い場合の <code>Win32Exception</code> など）をそのまま投げます。メッセージ ボックスは表示しないので、必要なら呼び出し側で表示します（使用例を参照）。</li>
+</ul>
+
+<h2 id="メソッド">メソッド</h2>
+
+<p>すべて <code>public static</code> です。</p>
+
+<h3 id="OpenDirByExplorer"><code>OpenDirByExplorer(string path)</code></h3>
+
+<p><code>path</code> がフォルダならそのフォルダを、ファイルならファイルのあるフォルダを、エクスプローラー（Windows フォルダの <code>EXPLORER.EXE</code>）で開きます。相対パスはカレント ディレクトリを基準にします。</p>
+
+<ul>
+<li><code>path</code> が null・空文字列の場合や、フォルダもファイルも存在しない場合は何もしません。</li>
+</ul>
+
+<h3 id="OpenFileWithCopy"><code>OpenFileWithCopy(string path, string copyDirPath)</code></h3>
+
+<p>ファイルを <code>copyDirPath</code> のフォルダへ同じ名前でコピーし、コピー先のファイルを既定のアプリで開きます。元のファイルをロックしたり書き換えたりせずに中身を見たいときに使います。</p>
+
+<ul>
+<li>コピー先に同じ名前のファイルがある場合は<strong>上書き</strong>します。コピーしたファイルは削除しません。</li>
+<li>元のファイルが読み取り専用・隠しファイル・システム ファイルでも、コピー先のファイルのこれらの属性は外します（次に開くときに上書きできるようにするため）。</li>
+<li><code>path</code> が null・空文字列の場合や、ファイルが存在しない場合は何もしません。</li>
+<li><code>copyDirPath</code> が null の場合は <code>ArgumentNullException</code>、空文字列の場合は <code>ArgumentException</code>（<code>path</code> が空の場合も同じです）。</li>
+<li>コピー先のフォルダは作りません。フォルダが無い場合は <code>DirectoryNotFoundException</code> です。</li>
+<li>コピーに失敗した場合は <code>File.Copy</code> の例外をそのまま投げ、ファイルは開きません。前にコピーしたファイルをアプリが開いたままの場合や、<code>copyDirPath</code> が元のファイルのあるフォルダの場合は <code>IOException</code>、コピー先に同じ名前の読み取り専用ファイル・隠しファイル・システム ファイルが既にある場合は <code>UnauthorizedAccessException</code> です。</li>
+</ul>
+
+<h3 id="OpenWebUrl"><code>OpenWebUrl(string url)</code></h3>
+
+<p><code>url</code> が絶対 URL として正しい形式（<code>Uri.IsWellFormedUriString(url, UriKind.Absolute)</code>）の場合だけ、既定のアプリ（ブラウザーなど）で開きます。</p>
+
+<ul>
+<li>null・空文字列・相対 URL・エスケープされていない空白を含む URL など、正しい形式でない場合は何もしません。</li>
+<li>スキームは http・https に限定していません。<code>mailto:</code> や <code>file:///</code> の URL も開き、<code>file:///C:/Tools/app.exe</code> のように実行ファイルを指す URL ではそのプログラムが起動することがあります。信頼できない文字列を渡す場合は、呼び出し側でスキームを確認してください。</li>
+</ul>
+
+<h3 id="OpenInVsCode"><code>OpenInVsCode(string workspaceFile, string vsCodeExePath)</code></h3>
+
+<p>VSCode の実行ファイル <code>vsCodeExePath</code> を、引数 <code>--no-sandbox "&lt;workspaceFile&gt;"</code> で起動します（<code>UseShellExecute</code> は false）。</p>
+
+<ul>
+<li><code>--no-sandbox</code> を付けるので、VSCode のサンドボックス（画面の表示処理などを隔離する保護）は無効になります。信頼できないワークスペースを開く用途には使わないでください。</li>
+<li><code>workspaceFile</code> は存在するかどうかを確認せず、そのまま渡します。</li>
+<li><code>vsCodeExePath</code> には <code>Code.exe</code> のパスを指定します。ファイル名だけを指定すると、<code>PATH</code> のフォルダより先にカレント ディレクトリなどから探され、別の <code>Code.exe</code> が起動するおそれがあるので、絶対パスを指定してください。</li>
+<li><code>workspaceFile</code> または <code>vsCodeExePath</code> が null の場合は <code>ArgumentNullException</code>、空文字列の場合は <code>ArgumentException</code>。<code>workspaceFile</code> が二重引用符（<code>"</code>）を含む場合も、引数の区切りが変わるため <code>ArgumentException</code>。<code>-</code> で始まる場合も、VSCode のオプションとして解釈されるため <code>ArgumentException</code>（<code>-</code> で始まる名前のファイルは絶対パスで指定します）。</li>
+<li>起動に失敗した場合（実行ファイルが無い場合など）は <code>Win32Exception</code>。</li>
+</ul>
+
+<h3 id="Run"><code>Run</code></h3>
+
+<p>コンソール ウィンドウを表示せずにコマンドを実行し、終了するまで待って、結果を <a href="#ProcessRunResult"><code>ProcessRunResult</code></a> で返します。</p>
+
+<div class="table"><table>
+<thead>
+<tr><th>メソッド</th><th>説明</th></tr>
+</thead>
+<tbody>
+<tr><td><code>Run(string fileName, string arguments)</code></td><td>時間の制限なしで終了を待ちます</td></tr>
+<tr><td><code>Run(string fileName, string arguments, int timeoutMilliseconds)</code></td><td>待つ時間の上限を指定します</td></tr>
+<tr><td><code>Run(string fileName, string arguments, int timeoutMilliseconds, string workingDirectory, Encoding outputEncoding)</code></td><td>作業フォルダと出力の文字コードも指定します</td></tr>
+</tbody>
+</table></div>
+
+<p>引数:</p>
+
+<ul>
+<li><code>fileName</code>: 実行ファイルのパスまたは名前。null の場合は <code>ArgumentNullException</code>、空文字列の場合は <code>ArgumentException</code>。ファイル名だけを指定すると <code>PATH</code> のフォルダより先にカレント ディレクトリなどから探されるので、信頼できないフォルダで実行する可能性がある場合は絶対パスを指定してください。<code>dir</code> や <code>echo</code> などのコマンド プロンプトの内部コマンドは、<code>cmd.exe</code> に <code>/c</code> を付けて実行します。</li>
+<li><code>arguments</code>: コマンド ライン引数。そのまま渡すので、空白を含むパスなどは呼び出し側で二重引用符で囲みます。引数が無い場合は null か空文字列。</li>
+<li><code>timeoutMilliseconds</code>: 待つ時間の上限（ミリ秒）。-1（<code>Timeout.Infinite</code>）の場合は無制限です。-1 より小さい場合は <code>ArgumentOutOfRangeException</code>。</li>
+<li><code>workingDirectory</code>: 作業フォルダ。null か空文字列の場合は現在のカレント ディレクトリ。<code>fileName</code> を探す場所は変わりません。</li>
+<li><code>outputEncoding</code>: 標準出力と標準エラーの文字コード。null の場合は <code>Process</code> の既定（<code>Console.OutputEncoding</code>。日本語の Windows では通常 Shift_JIS）。UTF-8 で出力するコマンドには <code>Encoding.UTF8</code> を指定します。</li>
+</ul>
+
+<p>動作:</p>
+
+<ul>
+<li>終了コードが 0 以外でも例外は投げません。<code>ExitCode</code> で確認してください。</li>
+<li>標準出力と標準エラーは同時に読み取るので、両方に大量に出力するコマンドでも止まりません（出力はすべてメモリに保持します）。</li>
+<li>プロセスの終了に加えて、標準出力と標準エラーが閉じられるまで待ちます。コマンドが起動した子プロセスが出力を引き継いで動き続けている場合は、その子プロセスが出力を閉じるまで（またはタイムアウトまで）戻りません。</li>
+<li>標準入力には何も書き込めません。すぐに閉じるので、入力を待つコマンドは入力の終わりとして動作します。</li>
+<li>実行ファイルや作業フォルダが無い場合など、起動に失敗した場合は <code>Win32Exception</code>。</li>
+<li>不正なバイトで例外を投げる設定の <code>Encoding</code> を渡した場合は、終了を待った後に <code>DecoderFallbackException</code> を投げます。</li>
+</ul>
+
+<p>タイムアウトした場合:</p>
+
+<ul>
+<li>例外は投げず、<code>TimedOut</code> が true、<code>ExitCode</code> が null の結果を返します。それまでに読み取った出力は <code>StandardOutput</code>・<code>StandardError</code> に入ります。</li>
+<li>起動したプロセスと、その子孫のプロセスをすべて強制終了します。途中のプロセスが先に終了していても、残った子孫を終了します。</li>
+<li>強制終了した後の後始末を最大 5 秒待つので、戻るまでの時間は <code>timeoutMilliseconds</code> より長くなることがあります。</li>
+<li>権限が無くて終了できないプロセス（管理者として起動した子プロセスなど）は、そのまま残ることがあります。WMI やタスク スケジューラ、サービスなどを通じて起動されたプロセスは子孫ではないので、対象になりません。</li>
+</ul>
+
+<h2 id="派生クラス向けのメンバー">派生クラス向けのメンバー</h2>
+
+<p>すべて <code>protected static</code> です。</p>
+
+<div class="table"><table>
+<thead>
+<tr><th>メソッド</th><th>説明</th></tr>
+</thead>
+<tbody>
+<tr><td><code>FindDirectory(string path)</code></td><td><code>path</code> がフォルダならそのフォルダ、ファイルならファイルのあるフォルダの絶対パスを返します。null・空文字列の場合や、どちらも存在しない場合は null</td></tr>
+<tr><td><code>CopyToDirectory(string path, string copyDirPath)</code></td><td>ファイルを <code>copyDirPath</code> へ同じ名前で上書きコピーし、読み取り専用・隠しファイル・システムの属性を外して、コピー先の絶対パスを返します。<code>path</code> が null・空文字列の場合や、ファイルが存在しない場合は null。例外は <code>OpenFileWithCopy</code> と同じです</td></tr>
+<tr><td><code>CreateVsCodeStartInfo(string workspaceFile, string vsCodeExePath)</code></td><td><code>OpenInVsCode</code> で使う起動情報を作ります。<code>workspaceFile</code> の末尾の <code>\</code> は、閉じの二重引用符のエスケープにならないように 2 重にします</td></tr>
+<tr><td><code>StartProcess(ProcessStartInfo startInfo)</code></td><td>プロセスを起動し、終了を待たずに戻ります。<code>startInfo</code> が null の場合は <code>ArgumentNullException</code></td></tr>
+<tr><td><code>CreateRunStartInfo(string fileName, string arguments, string workingDirectory, Encoding outputEncoding)</code></td><td><code>Run</code> で使う起動情報（コンソール ウィンドウを表示しない設定）を作ります。引数の扱いは <code>Run</code> と同じです</td></tr>
+<tr><td><code>RunProcess(ProcessStartInfo startInfo, int timeoutMilliseconds)</code></td><td>起動情報を指定して <code>Run</code> と同じ動作をします。環境変数を設定したい場合などに使います。<code>startInfo</code> の <code>UseShellExecute</code> は false に、標準入力・標準出力・標準エラーのリダイレクトは有効に書き換えます。<code>startInfo</code> が null の場合は <code>ArgumentNullException</code></td></tr>
+</tbody>
+</table></div>
+
+<h2 id="ProcessRunResult"><code>ProcessRunResult</code></h2>
+
+<p><code>Run</code> でコマンドを実行した結果です。プロパティはすべて <code>virtual</code> で、設定もできます。</p>
+
+<div class="table"><table>
+<thead>
+<tr><th>プロパティ</th><th>説明</th></tr>
+</thead>
+<tbody>
+<tr><td><code>int? ExitCode</code></td><td>終了コード。タイムアウトした場合は null</td></tr>
+<tr><td><code>string StandardOutput</code></td><td>標準出力の文字列。末尾の改行もそのまま入ります。出力が無い場合は空文字列</td></tr>
+<tr><td><code>string StandardError</code></td><td>標準エラーの文字列。扱いは <code>StandardOutput</code> と同じです</td></tr>
+<tr><td><code>bool TimedOut</code></td><td>タイムアウトして強制終了したかどうか</td></tr>
+</tbody>
+</table></div>
+
+<h2 id="使用例">使用例</h2>
+
+<pre><code class="language-csharp">// フォルダを開く。ファイルを渡すと、そのファイルのあるフォルダを開く
+ProcessUtility.OpenDirByExplorer(@"C:\Work");
+ProcessUtility.OpenDirByExplorer(@"C:\Work\report.xlsx");
+
+// 一時フォルダにコピーして開く
+string copyDir = Path.Combine(Path.GetTempPath(), "MyApp");
+Directory.CreateDirectory(copyDir);
+ProcessUtility.OpenFileWithCopy(@"\\server\share\report.xlsx", copyDir);
+
+// URL を開く
+ProcessUtility.OpenWebUrl("https://example.com/");
+
+// VSCode で開き、失敗した場合はメッセージを表示する
+try
+{
+    ProcessUtility.OpenInVsCode(@"C:\Work\sample.code-workspace", @"C:\Tools\VSCode\Code.exe");
+}
+catch (Win32Exception ex)
+{
+    MessageBox.Show("VSCode 起動失敗: " + ex.Message, "エラー", MessageBoxButtons.OK, MessageBoxIcon.Error);
+}
+
+// コマンドを実行して出力を取得する（30 秒でタイムアウト）
+ProcessRunResult result = ProcessUtility.Run(@"C:\Program Files\Git\cmd\git.exe", "status --short", 30000, @"C:\Work\repo", Encoding.UTF8);
+if (result.TimedOut)
+{
+    Console.WriteLine("タイムアウトしました。");
+}
+else if (result.ExitCode != 0)
+{
+    Console.WriteLine("失敗しました（終了コード " + result.ExitCode + "）: " + result.StandardError);
+}
+else
+{
+    Console.WriteLine(result.StandardOutput);
+}</code></pre>
+
+<h2 id="継承して使う">継承して使う</h2>
+
+<p>インスタンスは作れませんが、継承してメソッドを追加できます。</p>
+
+<pre><code class="language-csharp">public class MyProcessUtility : ProcessUtility
+{
+    protected MyProcessUtility()
+    {
+    }
+
+    public static void OpenInVsCode(string workspaceFile)
+    {
+        OpenInVsCode(workspaceFile, @"C:\Tools\VSCode\Code.exe");
+    }
+
+    public static void OpenInNotepad(string path)
+    {
+        string notepadPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "notepad.exe");
+        StartProcess(new ProcessStartInfo(notepadPath, "\"" + path + "\""));
+    }
+}</code></pre>
+
+<h2 id="history">更新履歴</h2>
+
+<p>新しいバージョンを上に書きます。バージョンの付け方は <a href="../../../README.md">README</a> の「バージョン管理と更新履歴」を参照してください。</p>
+
+<div class="table"><table>
+<thead>
+<tr><th>バージョン</th><th>日付</th><th>変更点</th></tr>
+</thead>
+<tbody>
+<tr><td>1.1.1</td><td>2026-12-26</td><td>ドキュメントを <code>ProcessUtility.md</code> から HTML（<code>doc/src/ProcessUtility/index.html</code>）に移し、1 行目のコメントの参照先を変更（動作の変更なし）。</td></tr>
+<tr><td>1.1.0</td><td>2026-12-25</td><td>コマンドを実行して標準出力・標準エラー・終了コードを取得する <code>Run</code>（3 つのオーバーロード）と、結果を表す <code>ProcessRunResult</code> クラスを追加。派生クラス向けに <code>CreateRunStartInfo</code> と <code>RunProcess</code> を追加。既存のメソッドの動作は変更なし。</td></tr>
+<tr><td>1.0.0</td><td>2026-12-23</td><td>新規作成。</td></tr>
+</tbody>
+</table></div>
+</main>
+</div>
+</body>
+</html>

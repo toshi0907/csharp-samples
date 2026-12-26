@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>AssemblyUtility - CommonUtil</title>
+<link rel="stylesheet" href="../../style.css" />
+</head>
+<body>
+<header class="path"><a href="../../index.html">csharp-samples</a> / <a href="../index.html">CommonUtil</a> / AssemblyUtility</header>
+<div class="page">
+<nav class="toc">
+<h2>目次</h2>
+<ul>
+<li><a href="#メソッド">メソッド</a></li>
+<li><a href="#使用例">使用例</a></li>
+<li><a href="#継承して使う">継承して使う</a></li>
+<li><a href="#history">更新履歴</a></li>
+</ul>
+</nav>
+<main>
+<h1>AssemblyUtility</h1>
+
+<p class="lead">アセンブリの情報を取得するメソッドを提供します。ビルド日時を文字列で取得できます。</p>
+
+<p class="source">ソース: <a href="../../../src/CommonUtil/AssemblyUtility.cs">AssemblyUtility.cs</a></p>
+
+<p class="version">バージョン: 1.0.1（変更点は末尾の「<a href="#history">更新履歴</a>」を参照）</p>
+
+<h2 id="メソッド">メソッド</h2>
+
+<p>記載のないものは <code>public static</code> です。</p>
+
+<div class="table"><table>
+<thead>
+<tr><th>メソッド</th><th>説明</th></tr>
+</thead>
+<tbody>
+<tr><td><code>GetBuildDateString()</code></td><td>ビルド日付を <code>yyyyMMdd</code> 形式の文字列で返す（例: <code>20261224</code>）</td></tr>
+<tr><td><code>GetBuildDateTimeString()</code></td><td>ビルド日時を <code>yyyyMMdd_HHmm_ss</code> 形式の文字列で返す（例: <code>20261224_0156_07</code>）</td></tr>
+<tr><td><code>GetBuildDateTime()</code>（<code>protected static</code>）</td><td>ビルド日時を <code>DateTime</code>（ローカル時刻）で返す。派生クラスで別の形式にする場合に使う</td></tr>
+</tbody>
+</table></div>
+
+<ul>
+<li>ビルド日時には、アセンブリのファイル（<code>.dll</code> / <code>.exe</code>）の<strong>最終書き込み日時</strong>を使います。ビルド後に署名などでファイルが書き換えられた場合や、最終書き込み日時を引き継がない方法で配置した場合は、その日時になります。</li>
+<li>対象は、<strong><code>AssemblyUtility</code> が含まれるアセンブリ</strong>（<code>Assembly.GetExecutingAssembly()</code>）です。<code>CommonUtil.dll</code> を参照して使うと <code>CommonUtil.dll</code> のビルド日時になります。アプリケーション自身のビルド日時を取得するには、<code>AssemblyUtility.cs</code> をアプリケーションのプロジェクトにコピーして使います。</li>
+<li>日時はローカル時刻です。現在のカルチャ（和暦など）に関係なく、西暦で返します。</li>
+<li>バイト配列から読み込んだアセンブリなど、ファイルの場所が無い場合は <code>ArgumentException</code> を投げます。</li>
+</ul>
+
+<h2 id="使用例">使用例</h2>
+
+<pre><code class="language-csharp">Console.WriteLine("ビルド日付: " + AssemblyUtility.GetBuildDateString());     // ビルド日付: 20261224
+Console.WriteLine("ビルド日時: " + AssemblyUtility.GetBuildDateTimeString()); // ビルド日時: 20261224_0156_07</code></pre>
+
+<h2 id="継承して使う">継承して使う</h2>
+
+<p>インスタンスは作れませんが、継承してメソッドを追加できます。</p>
+
+<pre><code class="language-csharp">public class MyAssemblyUtility : AssemblyUtility
+{
+    protected MyAssemblyUtility()
+    {
+    }
+
+    // 別の形式で返す
+    public static string GetBuildDateWithSlash()
+    {
+        return GetBuildDateTime().ToString("yyyy'/'MM'/'dd", CultureInfo.InvariantCulture);
+    }
+}</code></pre>
+
+<h2 id="history">更新履歴</h2>
+
+<p>新しいバージョンを上に書きます。バージョンの付け方は <a href="../../../README.md">README</a> の「バージョン管理と更新履歴」を参照してください。</p>
+
+<div class="table"><table>
+<thead>
+<tr><th>バージョン</th><th>日付</th><th>変更点</th></tr>
+</thead>
+<tbody>
+<tr><td>1.0.1</td><td>2026-12-26</td><td>ドキュメントを <code>AssemblyUtility.md</code> から HTML（<code>doc/src/AssemblyUtility/index.html</code>）に移し、1 行目のコメントの参照先を変更（動作の変更なし）。</td></tr>
+<tr><td>1.0.0</td><td>2026-12-24</td><td>新規作成。</td></tr>
+</tbody>
+</table></div>
+</main>
+</div>
+</body>
+</html>

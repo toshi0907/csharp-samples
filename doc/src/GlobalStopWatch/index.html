@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>GlobalStopWatch - CommonUtil</title>
+<link rel="stylesheet" href="../../style.css" />
+</head>
+<body>
+<header class="path"><a href="../../index.html">csharp-samples</a> / <a href="../index.html">CommonUtil</a> / GlobalStopWatch</header>
+<div class="page">
+<nav class="toc">
+<h2>目次</h2>
+<ul>
+<li><a href="#動作の前提">動作の前提</a></li>
+<li><a href="#メソッド">メソッド</a>
+<ul>
+<li><a href="#Start"><code>Start(string strID)</code></a></li>
+<li><a href="#Stop"><code>Stop(string strID)</code></a></li>
+<li><a href="#Reset"><code>Reset(string strID)</code></a></li>
+<li><a href="#Restart"><code>Restart(string strID)</code></a></li>
+<li><a href="#Elapsed"><code>Elapsed(string strID)</code></a></li>
+<li><a href="#ElapsedMilliseconds"><code>ElapsedMilliseconds(string strID)</code></a></li>
+<li><a href="#ConsoleWriteElapsedMs"><code>ConsoleWriteElapsedMs(string strID, string strAdditionalInfo = "")</code></a></li>
+</ul>
+</li>
+<li><a href="#派生クラス向けのメンバー">派生クラス向けのメンバー</a></li>
+<li><a href="#使用例">使用例</a></li>
+<li><a href="#継承して使う">継承して使う</a></li>
+<li><a href="#history">更新履歴</a></li>
+</ul>
+</nav>
+<main>
+<h1>GlobalStopWatch</h1>
+
+<p class="lead">ID（文字列）ごとに <code>System.Diagnostics.Stopwatch</code> を管理して、経過時間を計測します。ストップウォッチはクラス内の静的な辞書に保持されるので、インスタンスを受け渡さなくても、プログラムのどこからでも同じ ID で同じストップウォッチを操作できます。処理時間の簡易的な計測（ログ出力）に使います。</p>
+
+<p class="source">ソース: <a href="../../../src/CommonUtil/GlobalStopWatch.cs">GlobalStopWatch.cs</a></p>
+
+<p class="version">バージョン: 1.0.1（変更点は末尾の「<a href="#history">更新履歴</a>」を参照）</p>
+
+<h2 id="動作の前提">動作の前提</h2>
+
+<ul>
+<li>ID は大文字・小文字を区別して比較します（<code>Dictionary&lt;string, Stopwatch&gt;</code> の既定の比較）。空文字列も 1 つの ID として使えます。</li>
+<li><strong>未登録の ID を指定すると、どのメソッドでもその場でストップウォッチを作成して計測を開始し、登録します。</strong> たとえば未登録の ID で <code>Stop</code> を呼ぶと、作成・開始した直後に停止するため経過時間はほぼ 0 になります。<code>Elapsed</code>・<code>ElapsedMilliseconds</code>・<code>ConsoleWriteElapsedMs</code> を未登録の ID で呼んだ場合も、その時点から計測が始まります。</li>
+<li>登録したストップウォッチは削除しません（プロセスが終わるまで保持します）。</li>
+<li>ID が null の場合は、どのメソッドも <code>ArgumentNullException</code>（パラメーター名 <code>strID</code>）を投げます。</li>
+<li>スレッドセーフです。辞書への登録とストップウォッチの操作は 1 つのロックで排他するので、複数のスレッドから同時に呼び出せます。</li>
+</ul>
+
+<h2 id="メソッド">メソッド</h2>
+
+<p>すべて <code>public static</code> です。</p>
+
+<h3 id="Start"><code>Start(string strID)</code></h3>
+
+<p><code>strID</code> のストップウォッチの計測を開始します。停止中なら、それまでの経過時間に加算する形で再開します（<code>Stopwatch.Start</code> と同じ）。計測中なら何もしません。</p>
+
+<h3 id="Stop"><code>Stop(string strID)</code></h3>
+
+<p><code>strID</code> のストップウォッチの計測を停止します。経過時間は保持されます。停止中なら何もしません。</p>
+
+<h3 id="Reset"><code>Reset(string strID)</code></h3>
+
+<p><code>strID</code> のストップウォッチを停止し、経過時間を 0 にします。</p>
+
+<h3 id="Restart"><code>Restart(string strID)</code></h3>
+
+<p><code>strID</code> のストップウォッチの経過時間を 0 にして、計測を開始します。</p>
+
+<h3 id="Elapsed"><code>Elapsed(string strID)</code></h3>
+
+<p><code>strID</code> のストップウォッチの経過時間を <code>TimeSpan</code> で返します。</p>
+
+<h3 id="ElapsedMilliseconds"><code>ElapsedMilliseconds(string strID)</code></h3>
+
+<p><code>strID</code> のストップウォッチの経過時間をミリ秒（<code>long</code>）で返します。</p>
+
+<h3 id="ConsoleWriteElapsedMs"><code>ConsoleWriteElapsedMs(string strID, string strAdditionalInfo = "")</code></h3>
+
+<p><code>strID</code> のストップウォッチの経過時間（ミリ秒）を、<code>Console.WriteLine</code> で次の形式で出力します。</p>
+
+<pre><code class="language-text">GSW[ID] 経過ミリ秒ms 追加情報</code></pre>
+
+<ul>
+<li><code>strAdditionalInfo</code> を省略した場合は空文字列です（末尾に空白が 1 つ付きます）。null の場合も空文字列と同じように出力します。</li>
+<li>経過時間の取得だけをロックし、コンソールへの出力はロックの外で行います。</li>
+</ul>
+
+<h2 id="派生クラス向けのメンバー">派生クラス向けのメンバー</h2>
+
+<div class="table"><table>
+<thead>
+<tr><th>メンバー</th><th>説明</th></tr>
+</thead>
+<tbody>
+<tr><td><code>protected GlobalStopWatch()</code></td><td>派生クラスから呼び出されるコンストラクター（静的メソッドだけのクラスなので、インスタンスは作りません）</td></tr>
+<tr><td><code>protected static object SyncRoot</code></td><td>ストップウォッチの操作を排他するためのロック オブジェクト</td></tr>
+<tr><td><code>protected static Stopwatch GetStopwatch(string strID)</code></td><td><code>strID</code> のストップウォッチを返す。未登録の場合は作成して計測を開始し、登録する。<code>strID</code> が null の場合は <code>ArgumentNullException</code></td></tr>
+</tbody>
+</table></div>
+
+<p><code>GetStopwatch</code> で取得した <code>Stopwatch</code> は、それ自体はスレッドセーフではありません。派生クラスで操作する場合は <code>lock (SyncRoot)</code> の中で行ってください。</p>
+
+<h2 id="使用例">使用例</h2>
+
+<pre><code class="language-csharp">GlobalStopWatch.Start("load");
+LoadData();
+GlobalStopWatch.ConsoleWriteElapsedMs("load", "読み込み完了"); // GSW[load] 123ms 読み込み完了
+
+GlobalStopWatch.Restart("load");
+LoadData();
+GlobalStopWatch.Stop("load");
+long ms = GlobalStopWatch.ElapsedMilliseconds("load");
+TimeSpan elapsed = GlobalStopWatch.Elapsed("load");
+
+// 未登録の ID は最初に呼んだ時点から計測が始まる
+GlobalStopWatch.ConsoleWriteElapsedMs("total"); // GSW[total] 0ms</code></pre>
+
+<h2 id="継承して使う">継承して使う</h2>
+
+<pre><code class="language-csharp">// using System.Diagnostics; が必要
+public class MyGlobalStopWatch : GlobalStopWatch
+{
+    protected MyGlobalStopWatch()
+    {
+    }
+
+    // 経過時間を取得してから経過時間を 0 にして計測を開始する（ラップ タイム）
+    public static TimeSpan Lap(string strID)
+    {
+        lock (SyncRoot)
+        {
+            Stopwatch sw = GetStopwatch(strID);
+            TimeSpan elapsed = sw.Elapsed;
+            sw.Restart();
+            return elapsed;
+        }
+    }
+}</code></pre>
+
+<h2 id="history">更新履歴</h2>
+
+<p>新しいバージョンを上に書きます。バージョンの付け方は <a href="../../../README.md">README</a> の「バージョン管理と更新履歴」を参照してください。</p>
+
+<div class="table"><table>
+<thead>
+<tr><th>バージョン</th><th>日付</th><th>変更点</th></tr>
+</thead>
+<tbody>
+<tr><td>1.0.1</td><td>2026-12-26</td><td>ドキュメントを <code>GlobalStopWatch.md</code> から HTML（<code>doc/src/GlobalStopWatch/index.html</code>）に移し、1 行目のコメントの参照先を変更（動作の変更なし）。</td></tr>
+<tr><td>1.0.0</td><td>2026-12-18</td><td>新規作成。</td></tr>
+</tbody>
+</table></div>
+</main>
+</div>
+</body>
+</html>

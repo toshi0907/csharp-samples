@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>FileUtility - CommonUtil</title>
+<link rel="stylesheet" href="../../style.css" />
+</head>
+<body>
+<header class="path"><a href="../../index.html">csharp-samples</a> / <a href="../index.html">CommonUtil</a> / FileUtility</header>
+<div class="page">
+<nav class="toc">
+<h2>目次</h2>
+<ul>
+<li><a href="#メソッド">メソッド</a>
+<ul>
+<li><a href="#EnsureDirectory"><code>EnsureDirectory(string filePath)</code></a></li>
+<li><a href="#ReadAllTextShared"><code>ReadAllTextShared(string path, Encoding encoding)</code></a></li>
+<li><a href="#WriteAllTextAtomic"><code>WriteAllTextAtomic(string path, string contents, Encoding encoding)</code></a></li>
+</ul>
+</li>
+<li><a href="#使用例">使用例</a></li>
+<li><a href="#継承して使う">継承して使う</a></li>
+<li><a href="#history">更新履歴</a></li>
+</ul>
+</nav>
+<main>
+<h1>FileUtility</h1>
+
+<p class="lead">ファイルを扱うメソッドを提供します。保存先のフォルダの作成、他のプロセスが書き込み中のファイルの読み込み、書き込み途中の状態を残さない保存ができます。</p>
+
+<p class="source">ソース: <a href="../../../src/CommonUtil/FileUtility.cs">FileUtility.cs</a></p>
+
+<p class="version">バージョン: 2.0.1（変更点は末尾の「<a href="#history">更新履歴</a>」を参照）</p>
+
+<h2 id="メソッド">メソッド</h2>
+
+<p>すべて <code>public static</code> です。</p>
+
+<h3 id="EnsureDirectory"><code>EnsureDirectory(string filePath)</code></h3>
+
+<p>ファイル <code>filePath</code> のあるフォルダが無ければ作成します（途中のフォルダもまとめて作成します）。相対パスはカレント ディレクトリを基準にします。</p>
+
+<ul>
+<li><code>filePath</code> が null の場合は <code>ArgumentNullException</code>、空文字列の場合は <code>ArgumentException</code>。</li>
+</ul>
+
+<h3 id="ReadAllTextShared"><code>ReadAllTextShared(string path, Encoding encoding)</code></h3>
+
+<p>ファイルの全文を共有モード（<code>FileShare.ReadWrite | FileShare.Delete</code>）で読み込みます。他のプロセスが書き込み中のログファイルなども読めます。</p>
+
+<ul>
+<li><code>encoding</code> は文字コードです。ファイルに BOM がある場合は BOM を優先します。</li>
+<li>引数が null の場合は <code>ArgumentNullException</code>、<code>path</code> が空文字列の場合は <code>ArgumentException</code>。</li>
+</ul>
+
+<h3 id="WriteAllTextAtomic"><code>WriteAllTextAtomic(string path, string contents, Encoding encoding)</code></h3>
+
+<p>一時ファイル（<code>保存先.ランダムな文字列.tmp</code>）に書き込んでから置き換えることで、書き込み途中の状態が残らないようにファイルを保存します。</p>
+
+<ul>
+<li>保存先のフォルダが無ければ作成します。</li>
+<li>保存先が既にある場合は <code>File.Replace</code>、無い場合は <code>File.Move</code> で置き換えます。失敗した場合も一時ファイルは削除します。</li>
+<li>引数が null の場合は <code>ArgumentNullException</code>、<code>path</code> が空文字列の場合は <code>ArgumentException</code>。</li>
+</ul>
+
+<h2 id="使用例">使用例</h2>
+
+<pre><code class="language-csharp">// 設定ファイルを安全に保存する（フォルダが無ければ作る）
+FileUtility.WriteAllTextAtomic(@"C:\data\settings\app.json", json, Encoding.UTF8);
+
+// 他のアプリが書き込み中のログを読む
+string log = FileUtility.ReadAllTextShared(@"C:\logs\app.log", Encoding.UTF8);
+
+// 出力先のフォルダを用意してから別の処理で書き込む
+FileUtility.EnsureDirectory(@"C:\output\report.csv");</code></pre>
+
+<h2 id="継承して使う">継承して使う</h2>
+
+<p>インスタンスは作れませんが、継承してメソッドを追加できます。</p>
+
+<pre><code class="language-csharp">public class MyFileUtility : FileUtility
+{
+    protected MyFileUtility()
+    {
+    }
+
+    public static void WriteAllTextUtf8(string path, string contents)
+    {
+        WriteAllTextAtomic(path, contents, new UTF8Encoding(false));
+    }
+}</code></pre>
+
+<h2 id="history">更新履歴</h2>
+
+<p>新しいバージョンを上に書きます。バージョンの付け方は <a href="../../../README.md">README</a> の「バージョン管理と更新履歴」を参照してください。</p>
+
+<div class="table"><table>
+<thead>
+<tr><th>バージョン</th><th>日付</th><th>変更点</th></tr>
+</thead>
+<tbody>
+<tr><td>2.0.1</td><td>2026-12-26</td><td>ドキュメントを <code>FileUtility.md</code> から HTML（<code>doc/src/FileUtility/index.html</code>）に移し、1 行目のコメントの参照先を変更（動作の変更なし）。</td></tr>
+<tr><td>2.0.0</td><td>2026-12-18</td><td>仕様変更: 名前空間を <code>CSharpSamples</code> から <code>CommonUtil</code> に変更（型名・メンバーは変更なし）。<code>using CSharpSamples;</code> や <code>CSharpSamples.FileUtility</code> のような完全修飾名で参照している箇所は、そのままではビルドエラーになるため <code>CommonUtil</code> に書き換える。</td></tr>
+<tr><td>1.0.0</td><td>2026-12-17</td><td>更新履歴の記録を開始（この時点の内容を 1.0.0 とする）。</td></tr>
+</tbody>
+</table></div>
+</main>
+</div>
+</body>
+</html>

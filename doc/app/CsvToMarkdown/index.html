@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>CsvToMarkdown - アプリ</title>
+<link rel="stylesheet" href="../../style.css" />
+</head>
+<body>
+<header class="path"><a href="../../index.html">csharp-samples</a> / <a href="../index.html">アプリ</a> / CsvToMarkdown</header>
+<div class="page">
+<nav class="toc">
+<h2>目次</h2>
+<ul>
+<li><a href="#使い方">使い方</a></li>
+<li><a href="#変換の例">変換の例</a></li>
+<li><a href="#動作">動作</a></li>
+<li><a href="#終了コード">終了コード</a></li>
+</ul>
+</nav>
+<main>
+<h1>CsvToMarkdown</h1>
+
+<p class="lead">CSV ファイルを Markdown の表に変換するコンソール アプリです。</p>
+
+<p class="source">ソース: <a href="../../../app/CsvToMarkdown/CsvToMarkdown.cs">CsvToMarkdown.cs</a></p>
+
+<div class="table"><table>
+<thead>
+<tr><th>項目</th><th>内容</th></tr>
+</thead>
+<tbody>
+<tr><td>種類</td><td>コンソール</td></tr>
+<tr><td>使っているクラス</td><td><a href="../../src/CsvUtility/index.html"><code>CsvUtility</code></a>、<a href="../../src/FileUtility/index.html"><code>FileUtility</code></a>、<a href="../../src/StringUtility/index.html"><code>StringUtility</code></a></td></tr>
+</tbody>
+</table></div>
+
+<h2 id="使い方">使い方</h2>
+
+<pre><code class="language-text">CsvToMarkdown.exe &lt;入力.csv&gt; [出力.md]</code></pre>
+
+<div class="table"><table>
+<thead>
+<tr><th>引数</th><th>内容</th></tr>
+</thead>
+<tbody>
+<tr><td><code>入力.csv</code></td><td>変換する CSV ファイル</td></tr>
+<tr><td><code>出力.md</code></td><td>出力するファイル。省略すると標準出力に出力する</td></tr>
+</tbody>
+</table></div>
+
+<h2 id="変換の例">変換の例</h2>
+
+<p>入力:</p>
+
+<pre><code class="language-text">id,name
+1,"a|b, c"
+2</code></pre>
+
+<p>出力:</p>
+
+<pre><code class="language-text">| id | name |
+| --- | --- |
+| 1 | a\|b, c |
+| 2 |  |</code></pre>
+
+<h2 id="動作">動作</h2>
+
+<ul>
+<li>1 行目を見出しにします。空の行は無視し、項目が足りない行は空のセルで補います。</li>
+<li>出力ファイルを省略すると標準出力に出力します。出力ファイルは UTF-8（BOM なし）で、既にある場合は上書きします。</li>
+<li>入力ファイルは UTF-8（BOM の有無は問わない）だけに対応します。項目の中の改行には対応しません。</li>
+<li>セルの中の <code>|</code> と <code>\</code> はエスケープします。それ以外の Markdown の記号はそのまま出力します。</li>
+<li>入力ファイルと同じファイルには出力できません。データが 1 行も無い場合はエラーにします。</li>
+</ul>
+
+<h2 id="終了コード">終了コード</h2>
+
+<p>エラーの内容は標準エラーに出力します。</p>
+
+<div class="table"><table>
+<thead>
+<tr><th>終了コード</th><th>内容</th></tr>
+</thead>
+<tbody>
+<tr><td>0</td><td>成功</td></tr>
+<tr><td>1</td><td>変換の失敗（ファイルを読み書きできない、CSV の形式が正しくないなど）</td></tr>
+<tr><td>2</td><td>引数の誤り</td></tr>
+</tbody>
+</table></div>
+</main>
+</div>
+</body>
+</html>

@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>KeyboardHook - CommonUtil</title>
+<link rel="stylesheet" href="../../style.css" />
+</head>
+<body>
+<header class="path"><a href="../../index.html">csharp-samples</a> / <a href="../index.html">CommonUtil</a> / KeyboardHook</header>
+<div class="page">
+<nav class="toc">
+<h2>目次</h2>
+<ul>
+<li><a href="#使用例">使用例</a></li>
+<li><a href="#注意点">注意点</a></li>
+<li><a href="#プロパティ">プロパティ</a></li>
+<li><a href="#メソッド">メソッド</a></li>
+<li><a href="#イベント">イベント</a></li>
+<li><a href="#派生クラスで使えるメンバー">派生クラスで使えるメンバー</a></li>
+<li><a href="#KeyboardHookEventArgs"><code>KeyboardHookEventArgs</code></a></li>
+<li><a href="#KeyboardHookItem"><code>KeyboardHookItem</code></a></li>
+<li><a href="#KeyboardHookSequence"><code>KeyboardHookSequence</code></a>
+<ul>
+<li><a href="#動作">動作</a></li>
+</ul>
+</li>
+<li><a href="#KeyboardHookTextInput"><code>KeyboardHookTextInput</code></a></li>
+<li><a href="#history">更新履歴</a></li>
+</ul>
+</nav>
+<main>
+<h1>KeyboardHook</h1>
+
+<p class="lead">アプリケーションがアクティブでないときも含めて、キーの押下・離上を検出するグローバル キーボード フック（<code>WH_KEYBOARD_LL</code>）です。同じファイルに次の型があります。</p>
+
+<div class="table"><table>
+<thead>
+<tr><th>型</th><th>内容</th></tr>
+</thead>
+<tbody>
+<tr><td><code>KeyboardHook</code></td><td>フックの開始・終了、イベントでの通知、検出条件の登録、キー入力を捨てる設定</td></tr>
+<tr><td><a href="#KeyboardHookEventArgs"><code>KeyboardHookEventArgs</code></a></td><td>押された・離されたキーの情報</td></tr>
+<tr><td><a href="#KeyboardHookItem"><code>KeyboardHookItem</code></a></td><td>検出条件の基底クラス（抽象クラス）</td></tr>
+<tr><td><a href="#KeyboardHookSequence"><code>KeyboardHookSequence</code></a></td><td><strong>汎用の検出条件</strong>。「同じキーの N 回押し」「Ctrl → Shift のような順次押し」「Esc の単押し」を、クラスを作らずに設定だけで検出する</td></tr>
+<tr><td><a href="#KeyboardHookTextInput"><code>KeyboardHookTextInput</code></a></td><td>押された英字・数字キーを文字列としてためる</td></tr>
+</tbody>
+</table></div>
+
+<p class="source">ソース: <a href="../../../src/CommonUtil/KeyboardHook.cs">KeyboardHook.cs</a></p>
+
+<p class="version">バージョン: 1.0.1（変更点は末尾の「<a href="#history">更新履歴</a>」を参照）</p>
+
+<h2 id="使用例">使用例</h2>
+
+<pre><code class="language-csharp">public partial class MainForm : Form
+{
+    private readonly KeyboardHook hook = new KeyboardHook();
+
+    public MainForm()
+    {
+        InitializeComponent();
+
+        // Ctrl を 3 回押す（左右どちらでもよい）
+        var ctrlTriple = new KeyboardHookSequence(Keys.ControlKey, 3);
+        ctrlTriple.Detected += (sender, e) =&gt; Activate();
+        hook.AddItem(ctrlTriple);
+
+        // 左 Ctrl → 左 Shift の順に押す
+        var ctrlShift = new KeyboardHookSequence(Keys.LControlKey, Keys.LShiftKey);
+        ctrlShift.Detected += (sender, e) =&gt; statusLabel.Text = "Ctrl → Shift";
+        hook.AddItem(ctrlShift);
+
+        // Pause を 5 回押す（操作の間隔は 0.5 秒以内）
+        var pause = new KeyboardHookSequence(Keys.Pause, 5, 500);
+        pause.Detected += (sender, e) =&gt; Close();
+        hook.AddItem(pause);
+
+        hook.Start();
+    }
+
+    protected override void OnFormClosed(FormClosedEventArgs e)
+    {
+        hook.Dispose();
+        base.OnFormClosed(e);
+    }
+}</code></pre>
+
+<p>イベントを使わず、タイマーなどから定期的に確認することもできます。</p>
+
+<pre><code class="language-csharp">private readonly KeyboardHookSequence escape = new KeyboardHookSequence(Keys.Escape) { DetectsOnKeyDown = true };
+
+private void timer_Tick(object sender, EventArgs e)
+{
+    if (escape.TakeDetected())
+    {
+        CancelWork();
+    }
+}</code></pre>
+
+<h2 id="注意点">注意点</h2>
+
+<ul>
+<li><strong>メッセージ ループが必要です</strong>。通知は <code>Start</code> を呼んだスレッドで行われるため、Windows フォームの UI スレッドなど、メッセージを処理しているスレッドで <code>Start</code> を呼んでください（コンソール アプリでは <code>Application.Run()</code> などが必要）。<code>Stop</code>・<code>Dispose</code> も同じスレッドで呼んでください。</li>
+<li><strong>イベントの処理は短くしてください</strong>。処理が終わるまでほかのアプリケーションへのキー入力も止まります。時間がかかると、Windows がフックを無視したり解除したりします（解除されたことは <code>IsRunning</code> では分かりません）。時間のかかる処理は <code>BeginInvoke</code> などで後から実行してください。</li>
+<li>管理者権限で動いているアプリケーションがアクティブな間は、通常の権限のアプリケーションにはキーが通知されません。ロック画面などの間も通知されません。</li>
+<li>押したキーは <code>RecentInput</code> と <code>KeyboardHookTextInput.Text</code> に<strong>パスワードなども含めて</strong>残ります（メモリ上だけで、ファイルなどには保存しません）。内容の扱いに注意し、不要になったら <code>ClearRecentInput</code>・<code>Reset</code> で消去してください。</li>
+<li>修飾キーは <code>Keys.LControlKey</code>・<code>Keys.RShiftKey</code> のように左右を区別した値で通知されます。</li>
+</ul>
+
+<h2 id="プロパティ">プロパティ</h2>
+
+<div class="table"><table>
+<thead>
+<tr><th>プロパティ</th><th>説明</th></tr>
+</thead>
+<tbody>
+<tr><td><code>bool IsRunning</code></td><td>フックを開始しているかどうか</td></tr>
+<tr><td><code>bool IsInputDisabled</code></td><td>true にすると、すべてのキーの押下を捨てて、ほかのアプリケーション（自分のアプリケーションも含む）に渡しません。検出とイベントの通知は続きます。離上は捨てません（押されたままの状態が残るのを防ぐため）。既定値は false</td></tr>
+<tr><td><code>bool IsDebugMode</code></td><td>true にすると、押されたキーを <code>番号 : 名前</code> の形でコンソールに出力します。既定値は false</td></tr>
+<tr><td><code>string RecentInput</code></td><td>直近に押されたキーの名前をつなげた文字列。最大 50 文字で、古いものから消えます</td></tr>
+<tr><td><code>IList&lt;KeyboardHookItem&gt; Items</code></td><td>登録されている検出条件（登録順、読み取り専用。取得した時点の内容）</td></tr>
+</tbody>
+</table></div>
+
+<h2 id="メソッド">メソッド</h2>
+
+<div class="table"><table>
+<thead>
+<tr><th>メソッド</th><th>説明</th></tr>
+</thead>
+<tbody>
+<tr><td><code>void Start()</code></td><td>フックを開始します。開始済みの場合は何もしません。開始できない場合は <code>Win32Exception</code>、破棄済みの場合は <code>ObjectDisposedException</code></td></tr>
+<tr><td><code>void Stop()</code></td><td>フックを終了します。開始していない場合は何もしません。<code>Start</code> で再開できます</td></tr>
+<tr><td><code>void AddItem(KeyboardHookItem item)</code></td><td>検出条件を登録します。null の場合は <code>ArgumentNullException</code>、登録済みの場合は <code>ArgumentException</code></td></tr>
+<tr><td><code>bool RemoveItem(KeyboardHookItem item)</code></td><td>登録を解除します。解除した場合は true、登録されていない（null を含む）場合は false</td></tr>
+<tr><td><code>void ClearItems()</code></td><td>すべての登録を解除します</td></tr>
+<tr><td><code>void ClearRecentInput()</code></td><td><code>RecentInput</code> を空にします</td></tr>
+<tr><td><code>void Dispose()</code></td><td>フックを終了します</td></tr>
+</tbody>
+</table></div>
+
+<h2 id="イベント">イベント</h2>
+
+<div class="table"><table>
+<thead>
+<tr><th>イベント</th><th>説明</th></tr>
+</thead>
+<tbody>
+<tr><td><code>KeyDown</code></td><td>キーが押されたとき（押し続けたときの繰り返しも含む）に発生します</td></tr>
+<tr><td><code>KeyUp</code></td><td>キーが離されたときに発生します</td></tr>
+<tr><td><code>ErrorOccurred</code></td><td>検出条件やイベントの処理で例外が発生したときに発生します。例外は <code>e.Exception</code> で取得できます。例外が発生しても、ほかの検出条件とイベントの処理は続けます。イベントを登録していない場合は <code>Trace</code> に出力します</td></tr>
+</tbody>
+</table></div>
+
+<p>1 回のキー入力につき、検出条件（登録順）、<code>KeyDown</code>・<code>KeyUp</code> の順に通知します。</p>
+
+<h2 id="派生クラスで使えるメンバー">派生クラスで使えるメンバー</h2>
+
+<div class="table"><table>
+<thead>
+<tr><th>メンバー</th><th>説明</th></tr>
+</thead>
+<tbody>
+<tr><td><code>protected virtual bool ProcessKeyEvent(Keys keyCode, int scanCode, bool isKeyDown, bool isInjected)</code></td><td>キーの押下・離上ごとに呼ばれ、検出条件とイベントに通知します。true を返すとキー入力を捨てます。テストなどで実際のキー入力の代わりに呼ぶこともできます</td></tr>
+<tr><td><code>protected virtual long GetTimestamp()</code></td><td>入力の時刻として使うミリ秒単位の値を返します</td></tr>
+<tr><td><code>protected virtual void OnKeyDown(...)</code> / <code>OnKeyUp(...)</code> / <code>OnErrorOccurred(...)</code></td><td>それぞれのイベントを発生させます</td></tr>
+<tr><td><code>protected virtual void Dispose(bool disposing)</code></td><td>フックを終了します。override する場合は最後に <code>base.Dispose(disposing)</code> を呼びます</td></tr>
+<tr><td><code>protected const int RecentInputMaxLength</code></td><td><code>RecentInput</code> の最大の文字数（50）</td></tr>
+<tr><td><code>protected bool IsDisposed</code> / <code>protected void ThrowIfDisposed()</code></td><td>破棄済みかどうかの確認</td></tr>
+</tbody>
+</table></div>
+
+<h2 id="KeyboardHookEventArgs"><code>KeyboardHookEventArgs</code></h2>
+
+<div class="table"><table>
+<thead>
+<tr><th>プロパティ</th><th>説明</th></tr>
+</thead>
+<tbody>
+<tr><td><code>Keys KeyCode</code></td><td>キー。番号が必要な場合は <code>(int)e.KeyCode</code>、名前が必要な場合は <code>e.KeyCode.ToString()</code> を使います</td></tr>
+<tr><td><code>int ScanCode</code></td><td>スキャン コード</td></tr>
+<tr><td><code>bool IsKeyDown</code></td><td>押された場合は true、離された場合は false。Alt を押しながらの入力も含みます</td></tr>
+<tr><td><code>bool IsRepeat</code></td><td>押し続けたことによる繰り返しの場合は true。ロック画面の間に離すなどして離上が通知されなかったキーは、次の 1 回目の押下も true になります</td></tr>
+<tr><td><code>bool IsInjected</code></td><td>プログラムから送られた入力（<code>SendInput</code> など）の場合は true</td></tr>
+<tr><td><code>long Timestamp</code></td><td>経過時間の計算に使うミリ秒単位の値（日時ではありません）</td></tr>
+<tr><td><code>bool Handled</code></td><td>true にすると、このキーの押下を捨てて、ほかのアプリケーションに渡しません。離上のときは無視します</td></tr>
+</tbody>
+</table></div>
+
+<p>コンストラクターは <code>KeyboardHookEventArgs(Keys keyCode, int scanCode, bool isKeyDown, bool isRepeat, bool isInjected, long timestamp)</code> です。</p>
+
+<h2 id="KeyboardHookItem"><code>KeyboardHookItem</code></h2>
+
+<p>検出条件の基底クラスです。<code>KeyboardHookSequence</code> で表せない条件は、このクラスを継承して作ります。</p>
+
+<div class="table"><table>
+<thead>
+<tr><th>メンバー</th><th>説明</th></tr>
+</thead>
+<tbody>
+<tr><td><code>event EventHandler Detected</code></td><td>条件に合う入力を検出したときに発生します</td></tr>
+<tr><td><code>bool TakeDetected()</code></td><td>前回の呼び出しの後に検出していれば true を返し、検出した状態を解除します。その間に複数回検出していても true になるのは 1 回だけです。別のスレッドからも呼べます</td></tr>
+<tr><td><code>bool IsEnabled</code></td><td>false にすると <code>KeyboardHook</code> から通知されなくなります。false にしたときに <code>Reset</code> を呼びます。既定値は true</td></tr>
+<tr><td><code>void Reset()</code></td><td>入力の途中の状態と、検出した状態を消去します</td></tr>
+<tr><td><code>abstract void HandleKeyEvent(KeyboardHookEventArgs e)</code></td><td>キーの押下・離上ごとに <code>KeyboardHook</code> から呼ばれます</td></tr>
+<tr><td><code>protected virtual void OnDetected(EventArgs e)</code></td><td>検出した状態にして <code>Detected</code> を発生させます。派生クラスで条件に合ったときに呼びます</td></tr>
+</tbody>
+</table></div>
+
+<pre><code class="language-csharp">// いずれかのファンクション キーが押されたら検出する
+public class AnyFunctionKeyItem : KeyboardHookItem
+{
+    public override void HandleKeyEvent(KeyboardHookEventArgs e)
+    {
+        if (e.IsKeyDown &amp;&amp; !e.IsRepeat &amp;&amp; e.KeyCode &gt;= Keys.F1 &amp;&amp; e.KeyCode &lt;= Keys.F24)
+        {
+            OnDetected(EventArgs.Empty);
+        }
+    }
+}</code></pre>
+
+<h2 id="KeyboardHookSequence"><code>KeyboardHookSequence</code></h2>
+
+<p>指定したキーを、順に 1 つずつ「押して離す」操作を検出します。</p>
+
+<div class="table"><table>
+<thead>
+<tr><th>コンストラクター</th><th>説明</th></tr>
+</thead>
+<tbody>
+<tr><td><code>KeyboardHookSequence(params Keys[] keys)</code></td><td>順に押すキーを指定します。1 つだけ指定すると単押しになります</td></tr>
+<tr><td><code>KeyboardHookSequence(IEnumerable&lt;Keys&gt; keys, int maxInterval)</code></td><td>順に押すキーと <code>MaxInterval</code> を指定します</td></tr>
+<tr><td><code>KeyboardHookSequence(Keys key, int count)</code></td><td>同じキーを押す回数を指定します</td></tr>
+<tr><td><code>KeyboardHookSequence(Keys key, int count, int maxInterval)</code></td><td>同じキーを押す回数と <code>MaxInterval</code> を指定します</td></tr>
+</tbody>
+</table></div>
+
+<p><code>keys</code> が null の場合は <code>ArgumentNullException</code>、空の場合や、<code>Keys.None</code>・<code>Keys.Control</code> のような単独のキーではない値を含む場合は <code>ArgumentException</code>、<code>count</code> が 1 未満・<code>maxInterval</code> が負の場合は <code>ArgumentOutOfRangeException</code> を投げます。</p>
+
+<div class="table"><table>
+<thead>
+<tr><th>プロパティ</th><th>説明</th></tr>
+</thead>
+<tbody>
+<tr><td><code>IList&lt;Keys&gt; Sequence</code></td><td>順に押すキー（読み取り専用）</td></tr>
+<tr><td><code>int MaxInterval</code></td><td>操作（押下・離上）の間隔の上限（ミリ秒）。既定値は 1000。0 にすると制限しません。負の値は <code>ArgumentOutOfRangeException</code></td></tr>
+<tr><td><code>bool DetectsOnKeyDown</code></td><td>true にすると、最後のキーを離したときではなく、押したときに検出します。既定値は false</td></tr>
+</tbody>
+</table></div>
+
+<h3 id="動作">動作</h3>
+
+<ul>
+<li><code>Keys.ControlKey</code>・<code>Keys.ShiftKey</code>・<code>Keys.Menu</code>（Alt）は左右どちらのキーにも一致します。片方だけにする場合は <code>Keys.LControlKey</code> などを使います。</li>
+<li><code>MaxInterval</code> は全体の時間ではなく、直前の操作からの時間です。押してから離すまでの時間も含むので、長押しは数えません。時間切れの後の入力は 1 回目として数えます。</li>
+<li>途中で違うキーを押すとやり直しになります。ただし、直近の入力が先頭部分に一致していれば続きとして扱います（<code>A, A, B</code> の検出で <code>A, A, A, B</code> と押した場合も検出します）。</li>
+<li>キーを離す前に別のキーを押した場合（Ctrl+C や Ctrl+Shift の同時押し）もやり直しになります。同時押しの検出には使えません。ほかのキーを押したまま、指定したキーだけを押して離した場合は検出します。</li>
+<li>押し続けたときの繰り返しは数えません。</li>
+<li>検出した後は最初からやり直します。</li>
+</ul>
+
+<div class="table"><table>
+<thead>
+<tr><th>派生クラスで使えるメンバー</th><th>説明</th></tr>
+</thead>
+<tbody>
+<tr><td><code>protected virtual bool IsMatch(Keys expected, Keys actual)</code></td><td>押されたキーが指定したキーに当たるかどうかを返します。override すると、テンキーと数字キーを同じものとして扱うなどの変更ができます</td></tr>
+<tr><td><code>protected const int DefaultMaxInterval</code></td><td><code>MaxInterval</code> の既定値（1000）</td></tr>
+</tbody>
+</table></div>
+
+<h2 id="KeyboardHookTextInput"><code>KeyboardHookTextInput</code></h2>
+
+<p>押された英字（A～Z）と数字（テンキーを含む）のキーを文字列としてためます。英字は Shift や CapsLock に関係なく大文字です。IME での変換結果や記号は扱いません。検出（<code>Detected</code>・<code>TakeDetected</code>）は行わないので、<code>Text</code> を参照して使います。</p>
+
+<pre><code class="language-csharp">var input = new KeyboardHookTextInput();
+hook.AddItem(input);
+hook.KeyUp += (sender, e) =&gt;
+{
+    if (input.Text == "HELP")
+    {
+        input.Reset();
+        helpPanel.Visible = true;
+    }
+};</code></pre>
+
+<div class="table"><table>
+<thead>
+<tr><th>メンバー</th><th>説明</th></tr>
+</thead>
+<tbody>
+<tr><td><code>KeyboardHookTextInput()</code> / <code>KeyboardHookTextInput(int maxInterval)</code></td><td>作成します。<code>maxInterval</code> が負の場合は <code>ArgumentOutOfRangeException</code></td></tr>
+<tr><td><code>string Text</code></td><td>入力された文字列。無い場合は空文字列</td></tr>
+<tr><td><code>int MaxInterval</code></td><td>キーの押下の間隔の上限（ミリ秒）。超えた場合は、次にキーが押されたときにそれまでの文字列を消去します。既定値は 3000。0 にすると制限しません</td></tr>
+<tr><td><code>void Reset()</code></td><td>文字列を消去します</td></tr>
+<tr><td><code>protected virtual bool IsClearKey(Keys keyCode)</code></td><td>文字列を消去するキーかどうか（既定は Esc と左右の Ctrl）</td></tr>
+<tr><td><code>protected virtual string GetInputText(Keys keyCode)</code></td><td>キーに対応する文字列（対象外のキーは空文字列）</td></tr>
+<tr><td><code>protected const int DefaultMaxInterval</code></td><td><code>MaxInterval</code> の既定値（3000）</td></tr>
+</tbody>
+</table></div>
+
+<p>Back キーを押すと末尾の 1 文字を消します（空の場合は何もしません）。</p>
+
+<h2 id="history">更新履歴</h2>
+
+<p>新しいバージョンを上に書きます。バージョンの付け方は <a href="../../../README.md">README</a> の「バージョン管理と更新履歴」を参照してください。</p>
+
+<div class="table"><table>
+<thead>
+<tr><th>バージョン</th><th>日付</th><th>変更点</th></tr>
+</thead>
+<tbody>
+<tr><td>1.0.1</td><td>2026-12-26</td><td>ドキュメントを <code>KeyboardHook.md</code> から HTML（<code>doc/src/KeyboardHook/index.html</code>）に移し、1 行目のコメントの参照先を変更（動作の変更なし）。</td></tr>
+<tr><td>1.0.0</td><td>2026-12-23</td><td>新規作成。</td></tr>
+</tbody>
+</table></div>
+</main>
+</div>
+</body>
+</html>

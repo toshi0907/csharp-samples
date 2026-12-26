@@ -24,7 +24,7 @@ jobs:
         shell: powershell
         run: ./scripts/Test-CompileItems.ps1
 
-      - name: Check class documents
+      - name: Check documents
         shell: powershell
         run: ./scripts/Test-Docs.ps1
 

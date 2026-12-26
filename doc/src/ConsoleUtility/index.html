@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>ConsoleUtility - CommonUtil</title>
+<link rel="stylesheet" href="../../style.css" />
+</head>
+<body>
+<header class="path"><a href="../../index.html">csharp-samples</a> / <a href="../index.html">CommonUtil</a> / ConsoleUtility</header>
+<div class="page">
+<nav class="toc">
+<h2>目次</h2>
+<ul>
+<li><a href="#メソッド">メソッド</a>
+<ul>
+<li><a href="#SetLogRedirect"><code>SetLogRedirect(string strFilePath, bool append = false)</code></a></li>
+</ul>
+</li>
+<li><a href="#使用例">使用例</a></li>
+<li><a href="#継承して使う">継承して使う</a></li>
+<li><a href="#history">更新履歴</a></li>
+</ul>
+</nav>
+<main>
+<h1>ConsoleUtility</h1>
+
+<p class="lead">コンソール出力を扱うメソッドを提供します。標準出力（<code>Console.Write</code> など）の出力先をファイルに切り替えられます。</p>
+
+<p class="source">ソース: <a href="../../../src/CommonUtil/ConsoleUtility.cs">ConsoleUtility.cs</a></p>
+
+<p class="version">バージョン: 2.0.1（変更点は末尾の「<a href="#history">更新履歴</a>」を参照）</p>
+
+<h2 id="メソッド">メソッド</h2>
+
+<p>すべて <code>public static</code> です。</p>
+
+<h3 id="SetLogRedirect"><code>SetLogRedirect(string strFilePath, bool append = false)</code></h3>
+
+<p>コンソールの標準出力を、指定したファイルへの出力に切り替えます。以降の <code>Console.Write</code>・<code>Console.WriteLine</code> はファイルだけに書かれ、コンソールには表示されません。</p>
+
+<ul>
+<li>書き込むたびに自動でフラッシュします。複数のスレッドから同時に書き込めます。</li>
+<li>ファイルが無ければ作ります。既にある場合は、<code>append</code> が false（既定値）なら<strong>上書き</strong>、true なら末尾に<strong>追記</strong>します。文字コードは BOM なしの UTF-8 で、変換できない文字（片方だけのサロゲートなど）は置換文字（U+FFFD）で書きます。フォルダは作りません。</li>
+<li>切り替わるのは標準出力だけです。標準エラー（<code>Console.Error</code>）は変わりません。</li>
+<li><code>strFilePath</code> が null の場合は <code>ArgumentNullException</code>、空文字列の場合は <code>ArgumentException</code>。</li>
+<li>フォルダが無い、書き込めないなどでファイルを開けない場合は、<code>StreamWriter</code> のコンストラクターの例外（<code>DirectoryNotFoundException</code>、<code>UnauthorizedAccessException</code>、<code>IOException</code> など）をそのまま投げます。標準出力は切り替わりません。</li>
+<li>ファイルは開いたままになります。別の出力先に切り替えても自動では閉じないので、不要になったら呼び出し側で閉じます。開いている間は、同じファイルへもう一度切り替えると <code>IOException</code> になります。出力中のファイルを読む場合は <code>FileShare.ReadWrite</code> を指定して開きます。</li>
+<li>元に戻すには、呼び出す前の <code>Console.Out</code> を保存しておき、<code>Console.SetOut</code> で戻してからファイルを閉じます（使用例を参照）。先に閉じると、その間に他のスレッドが書き込んだときに例外になります。</li>
+</ul>
+
+<h2 id="使用例">使用例</h2>
+
+<pre><code class="language-csharp">// アプリケーションの起動時に呼び、以降の出力をファイルに残す
+ConsoleUtility.SetLogRedirect(@"C:\Logs\app.log");
+Console.WriteLine("開始");
+
+// 前回までの内容を残して追記する
+ConsoleUtility.SetLogRedirect(@"C:\Logs\history.log", true);
+Console.WriteLine("開始");
+
+// 一部の処理の出力だけをファイルに残し、元の出力先に戻す
+TextWriter original = Console.Out;
+ConsoleUtility.SetLogRedirect(@"C:\Logs\batch.log");
+try
+{
+    RunBatch();
+}
+finally
+{
+    // 元の出力先に戻してから、ファイルを閉じる
+    TextWriter log = Console.Out;
+    Console.SetOut(original);
+    log.Close();
+}</code></pre>
+
+<h2 id="継承して使う">継承して使う</h2>
+
+<p>インスタンスは作れませんが、継承してメソッドを追加できます。</p>
+
+<pre><code class="language-csharp">public class MyConsoleUtility : ConsoleUtility
+{
+    protected MyConsoleUtility()
+    {
+    }
+
+    // 起動のたびに上書きされないよう、日時を付けたファイルに出力する
+    public static void SetTimestampedLogRedirect(string directory)
+    {
+        SetLogRedirect(Path.Combine(directory, DateTime.Now.ToString("yyyyMMdd_HHmmss") + ".log"));
+    }
+}</code></pre>
+
+<h2 id="history">更新履歴</h2>
+
+<p>新しいバージョンを上に書きます。バージョンの付け方は <a href="../../../README.md">README</a> の「バージョン管理と更新履歴」を参照してください。</p>
+
+<div class="table"><table>
+<thead>
+<tr><th>バージョン</th><th>日付</th><th>変更点</th></tr>
+</thead>
+<tbody>
+<tr><td>2.0.1</td><td>2026-12-26</td><td>ドキュメントを <code>ConsoleUtility.md</code> から HTML（<code>doc/src/ConsoleUtility/index.html</code>）に移し、1 行目のコメントの参照先を変更（動作の変更なし）。</td></tr>
+<tr><td>2.0.0</td><td>2026-12-24</td><td><code>SetLogRedirect(string strFilePath)</code> を削除し、追記するかどうかを指定できる <code>SetLogRedirect(string strFilePath, bool append = false)</code> に置き換え。<code>append</code> を省略した場合の動作は 1.0.0 と同じ（上書き）で、<code>SetLogRedirect(path)</code> の呼び出しは書き換え不要。<code>Action&lt;string&gt;</code> などのデリゲートに直接渡している箇所はビルドエラーになるため、ラムダ式（<code>path =&gt; ConsoleUtility.SetLogRedirect(path)</code>）に書き換える。DLL を参照している場合は、DLL だけを差し替えず、利用側もビルドし直す。</td></tr>
+<tr><td>1.0.0</td><td>2026-12-23</td><td>新規作成。</td></tr>
+</tbody>
+</table></div>
+</main>
+</div>
+</body>
+</html>

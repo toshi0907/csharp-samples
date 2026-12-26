@@ -1,4 +1,4 @@
-﻿// バージョン: 3.0.0（変更点は NoWheelNumericUpDown.md の「更新履歴」を参照）
+﻿// バージョン: 3.0.1（変更点は doc/src/NoWheelNumericUpDown/index.html の「更新履歴」を参照）
 
 using System;
 using System.ComponentModel;

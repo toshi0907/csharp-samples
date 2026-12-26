@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>IniFile - CommonUtil</title>
+<link rel="stylesheet" href="../../style.css" />
+</head>
+<body>
+<header class="path"><a href="../../index.html">csharp-samples</a> / <a href="../index.html">CommonUtil</a> / IniFile</header>
+<div class="page">
+<nav class="toc">
+<h2>目次</h2>
+<ul>
+<li><a href="#ファイルの形式">ファイルの形式</a></li>
+<li><a href="#動作と注意点">動作と注意点</a></li>
+<li><a href="#コンストラクターとプロパティ">コンストラクターとプロパティ</a></li>
+<li><a href="#読み込みと保存">読み込みと保存</a>
+<ul>
+<li><a href="#Load"><code>Load(string path)</code> / <code>Load(string path, Encoding encoding)</code></a></li>
+<li><a href="#Save"><code>Save(string path)</code> / <code>Save(string path, Encoding encoding)</code></a></li>
+</ul>
+</li>
+<li><a href="#値の取得">値の取得</a></li>
+<li><a href="#値の設定">値の設定</a></li>
+<li><a href="#一覧と削除">一覧と削除</a></li>
+<li><a href="#使用例">使用例</a></li>
+<li><a href="#継承して使う">継承して使う</a></li>
+<li><a href="#history">更新履歴</a></li>
+</ul>
+</nav>
+<main>
+<h1>IniFile</h1>
+
+<p class="lead">INI 形式の設定ファイルを読み書きします。セクションとキーを指定した値の取得と設定、一覧の取得、削除ができます。保存するときは、元のファイルのコメント行・空行・並び順を維持します。</p>
+
+<p class="source">ソース: <a href="../../../src/CommonUtil/IniFile.cs">IniFile.cs</a></p>
+
+<p class="version">バージョン: 1.0.1（変更点は末尾の「<a href="#history">更新履歴</a>」を参照）</p>
+
+<h2 id="ファイルの形式">ファイルの形式</h2>
+
+<pre><code class="language-ini">; コメント
+共通のキー=値
+
+[Window]
+Title=設定画面
+Width = 800
+Prefix="  前後に空白がある値  "</code></pre>
+
+<div class="table"><table>
+<thead>
+<tr><th>項目</th><th>動作</th></tr>
+</thead>
+<tbody>
+<tr><td>セクション</td><td><code>[名前]</code> の行から、次の見出しの前までです。<code>]</code> の後の文字は無視します。最初の見出しより前にあるキーのセクション名は空文字列（<code>""</code>）です</td></tr>
+<tr><td>キーと値</td><td>行の最初の <code>=</code> で分けます。前後の空白は取り除きます。値に <code>=</code> を含められます</td></tr>
+<tr><td>コメント行</td><td>先頭（空白を除く）が <code>;</code> か <code>#</code> の行です。<strong>値の後ろにはコメントを書けません</strong>（<code>a=1 ; 説明</code> の値は <code>1 ; 説明</code> です）</td></tr>
+<tr><td>引用符</td><td>値の全体が <code>"</code> で囲まれている場合は、外側の 1 組を取り除きます</td></tr>
+<tr><td>大文字と小文字</td><td>セクション名とキーは区別しません</td></tr>
+<tr><td>重複</td><td>同じ名前のセクションは 1 つのセクションとして扱います。同じキーが複数ある場合は、最初のものを取得・変更します</td></tr>
+<tr><td>どれにも当たらない行</td><td>無視します（保存時は元のまま残します）</td></tr>
+</tbody>
+</table></div>
+
+<h2 id="動作と注意点">動作と注意点</h2>
+
+<ul>
+<li>値を設定してもファイルには書き込みません。<code>Save</code> を呼んだときに保存します。</li>
+<li>既にあるキーの値を変えると、値の部分だけを書き換えます。同じ値を設定した場合は何も変えません。変更していない行は、空白や改行コードも含めて元のまま保存します。</li>
+<li>新しいキーは、セクションの最後のキーの直後に追加します（キーが無いセクションでは見出しの直後、セクション名が空文字列の場合はファイルの先頭）。新しいセクションは、空行を挟んで末尾に追加します。</li>
+<li>前後に空白がある値と、全体が <code>"</code> で囲まれた値は、<code>"</code> で囲んで保存します。読み込み直すと同じ値に戻ります。</li>
+<li><strong>改行を含む値は設定できません</strong>（<code>ArgumentException</code>）。</li>
+<li>指定した文字コードで表せない文字は、<code>?</code> などに置き換わって保存されます（.NET の <code>Encoding</code> の既定の動作）。</li>
+<li>複数のスレッドから同時に使うことはできません。</li>
+</ul>
+
+<h2 id="コンストラクターとプロパティ">コンストラクターとプロパティ</h2>
+
+<div class="table"><table>
+<thead>
+<tr><th>メンバー</th><th>説明</th></tr>
+</thead>
+<tbody>
+<tr><td><code>IniFile()</code></td><td>空の設定を作成します</td></tr>
+<tr><td><code>Encoding Encoding</code></td><td>保存に使う文字コードを取得・設定します。初期値は BOM なしの UTF-8、<code>Load</code> で作成した場合は読み込んだファイルの文字コードです。null を設定すると <code>ArgumentNullException</code></td></tr>
+</tbody>
+</table></div>
+
+<h2 id="読み込みと保存">読み込みと保存</h2>
+
+<h3 id="Load"><code>Load(string path)</code> / <code>Load(string path, Encoding encoding)</code></h3>
+
+<p>ファイルを読み込みます（<code>public static</code>）。<code>encoding</code> を省略すると UTF-8 で読み込みます。</p>
+
+<ul>
+<li>ファイルに BOM がある場合は、BOM から判定した文字コードを優先します。</li>
+<li>BOM が無いファイルを <code>Encoding.UTF8</code> で読み込むと、保存時に BOM が付きます。付けない場合は、<code>encoding</code> を省略するか <code>new UTF8Encoding(false)</code> を指定してください。</li>
+<li>他のアプリが書き込み中のファイルも読めます。</li>
+<li>ファイルが無い場合は <code>FileNotFoundException</code>、フォルダが無い場合は <code>DirectoryNotFoundException</code>。初回の起動などでファイルが無い場合がある場合は、使用例のように <code>File.Exists</code> で確認してください。</li>
+<li>引数が null の場合は <code>ArgumentNullException</code>、<code>path</code> が空文字列の場合は <code>ArgumentException</code>。</li>
+</ul>
+
+<h3 id="Save"><code>Save(string path)</code> / <code>Save(string path, Encoding encoding)</code></h3>
+
+<p>ファイルに保存します。<code>encoding</code> を省略すると <code>Encoding</code> プロパティの文字コードを使います。指定した場合は、保存した後に <code>Encoding</code> プロパティもその文字コードに変わります。</p>
+
+<ul>
+<li>保存先のフォルダが無ければ作成します。</li>
+<li>一時ファイル（<code>保存先.ランダムな文字列.tmp</code>）に書き込んでから置き換えるので、書き込み途中の状態は残りません。</li>
+<li>BOM を付けるかどうかは <code>encoding</code> で決まります（<code>Encoding.UTF8</code> は BOM あり、<code>new UTF8Encoding(false)</code> は BOM なし）。</li>
+<li>引数が null の場合は <code>ArgumentNullException</code>、<code>path</code> が空文字列の場合は <code>ArgumentException</code>。書き込みに失敗した場合は <code>IOException</code> などをそのまま投げます。</li>
+</ul>
+
+<h2 id="値の取得">値の取得</h2>
+
+<p>キーが無い場合や、指定した型に変換できない場合（範囲外を含む）は、例外を投げずに <code>defaultValue</code> を返します。</p>
+
+<div class="table"><table>
+<thead>
+<tr><th>メソッド</th><th>説明</th></tr>
+</thead>
+<tbody>
+<tr><td><code>GetString(string section, string key, string defaultValue)</code></td><td>文字列を取得します。値が空の場合は空文字列を返します（既定値ではありません）。<code>defaultValue</code> は null でもかまいません</td></tr>
+<tr><td><code>GetInt32(string section, string key, int defaultValue)</code></td><td>32 ビット整数を取得します。桁区切りや小数は変換できません</td></tr>
+<tr><td><code>GetInt64(string section, string key, long defaultValue)</code></td><td>64 ビット整数を取得します。桁区切りや小数は変換できません</td></tr>
+<tr><td><code>GetDouble(string section, string key, double defaultValue)</code></td><td>倍精度浮動小数点数を取得します。小数点は常に <code>.</code> です</td></tr>
+<tr><td><code>GetBoolean(string section, string key, bool defaultValue)</code></td><td>真偽値を取得します。<code>true</code>・<code>yes</code>・<code>on</code>・<code>1</code> は true、<code>false</code>・<code>no</code>・<code>off</code>・<code>0</code> は false です（大文字と小文字は区別しません）</td></tr>
+</tbody>
+</table></div>
+
+<ul>
+<li><code>section</code> か <code>key</code> が null の場合は <code>ArgumentNullException</code>、<code>key</code> が空文字列の場合は <code>ArgumentException</code>。</li>
+</ul>
+
+<h2 id="値の設定">値の設定</h2>
+
+<p>セクションやキーが無ければ追加します。数値はカルチャの設定の影響を受けない形式で書き込みます。</p>
+
+<div class="table"><table>
+<thead>
+<tr><th>メソッド</th><th>説明</th></tr>
+</thead>
+<tbody>
+<tr><td><code>SetString(string section, string key, string value)</code></td><td>文字列を設定します。<code>value</code> が null の場合は <code>ArgumentNullException</code>、改行を含む場合は <code>ArgumentException</code></td></tr>
+<tr><td><code>SetInt32(string section, string key, int value)</code></td><td>32 ビット整数を設定します</td></tr>
+<tr><td><code>SetInt64(string section, string key, long value)</code></td><td>64 ビット整数を設定します</td></tr>
+<tr><td><code>SetDouble(string section, string key, double value)</code></td><td>倍精度浮動小数点数を、読み込み直すと同じ値になる桁数で設定します</td></tr>
+<tr><td><code>SetBoolean(string section, string key, bool value)</code></td><td>真偽値を <code>true</code> か <code>false</code> で設定します</td></tr>
+</tbody>
+</table></div>
+
+<ul>
+<li><code>section</code> が null の場合は <code>ArgumentNullException</code>、前後の空白・<code>]</code>・改行を含む場合は <code>ArgumentException</code>。</li>
+<li><code>key</code> が null の場合は <code>ArgumentNullException</code>、空文字列の場合、前後の空白・<code>=</code>・改行を含む場合、<code>;</code>・<code>#</code>・<code>[</code> で始まる場合は <code>ArgumentException</code>。</li>
+</ul>
+
+<h2 id="一覧と削除">一覧と削除</h2>
+
+<div class="table"><table>
+<thead>
+<tr><th>メソッド</th><th>説明</th></tr>
+</thead>
+<tbody>
+<tr><td><code>GetSectionNames()</code></td><td>セクション名の一覧を、ファイルに書かれている順で返します。見出しより前にキーがある場合は空文字列も含みます</td></tr>
+<tr><td><code>GetKeys(string section)</code></td><td>セクションにあるキーの一覧を、ファイルに書かれている順で返します。セクションが無い場合は空の一覧を返します</td></tr>
+<tr><td><code>ContainsSection(string section)</code></td><td>セクションがあるかを返します。空文字列の場合は、見出しより前にキーがあるかを返します</td></tr>
+<tr><td><code>ContainsKey(string section, string key)</code></td><td>キーがあるかを返します（値が空でも true）</td></tr>
+<tr><td><code>RemoveKey(string section, string key)</code></td><td>キーの行を削除し、削除したかを返します。重複したキーもすべて削除します。説明のコメント行は残ります</td></tr>
+<tr><td><code>RemoveSection(string section)</code></td><td>見出しから次の見出しの前までを、コメント行や空行も含めて削除し、削除したかを返します。同じ名前のセクションもすべて削除します。次の見出しの直前に続くコメント行は、次のセクションの説明とみなして残します。削除する見出しより上のコメント行も残ります。空文字列の場合は、見出しより前のキーの行だけを削除します</td></tr>
+</tbody>
+</table></div>
+
+<ul>
+<li>一覧は呼び出した時点のコピーです。変更しても設定には影響しません。</li>
+<li>引数が null の場合は <code>ArgumentNullException</code>、<code>key</code> が空文字列の場合は <code>ArgumentException</code>。</li>
+</ul>
+
+<h2 id="使用例">使用例</h2>
+
+<pre><code class="language-csharp">string path = Path.Combine(
+    Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "MyApp", "settings.ini");
+
+// 初回の起動ではファイルが無いので、空の設定から始める
+IniFile ini = File.Exists(path) ? IniFile.Load(path) : new IniFile();
+
+string title = ini.GetString("Window", "Title", "無題");
+int width = ini.GetInt32("Window", "Width", 800);
+bool topMost = ini.GetBoolean("Window", "TopMost", false);
+
+ini.SetInt32("Window", "Width", 1024);
+ini.SetBoolean("Window", "TopMost", true);
+ini.Save(path);
+
+// すべての値を列挙する
+foreach (string section in ini.GetSectionNames())
+{
+    foreach (string key in ini.GetKeys(section))
+    {
+        Console.WriteLine("[{0}] {1} = {2}", section, key, ini.GetString(section, key, ""));
+    }
+}
+
+// Shift_JIS のファイルを変更し、同じ文字コードで保存する
+IniFile old = IniFile.Load(@"C:\data\old.ini", Encoding.GetEncoding("shift_jis"));
+old.RemoveKey("Main", "Unused");
+old.Save(@"C:\data\old.ini");</code></pre>
+
+<h2 id="継承して使う">継承して使う</h2>
+
+<div class="table"><table>
+<thead>
+<tr><th><code>protected</code> のメンバー</th><th>説明</th></tr>
+</thead>
+<tbody>
+<tr><td><code>static Load&lt;T&gt;(string path, Encoding encoding, Func&lt;T&gt; factory)</code></td><td><code>factory</code> で作成した派生クラスのインスタンスにファイルを読み込みます。引数が null の場合は <code>ArgumentNullException</code>、<code>path</code> が空文字列の場合は <code>ArgumentException</code></td></tr>
+<tr><td><code>TryGetValue(string section, string key, out string value)</code></td><td>値を文字列で取得し、キーがあるかを返します。<code>ContainsKey</code> と <code>Get～</code> はこのメソッドを使います</td></tr>
+<tr><td><code>TryParseBoolean(string text, out bool value)</code></td><td>文字列を真偽値に変換し、変換できたかを返します。<code>GetBoolean</code> で使います</td></tr>
+<tr><td><code>SetText(string text)</code> / <code>GetText()</code></td><td>INI 形式の文字列を解析して内容を置き換えます／現在の内容を INI 形式の文字列で返します。<code>Load</code> と <code>Save</code> で使います</td></tr>
+<tr><td><code>WriteFile(string path, string text, Encoding encoding)</code></td><td>ファイルに書き込みます。<code>Save</code> で使います</td></tr>
+</tbody>
+</table></div>
+
+<p>数値と真偽値の <code>Set～</code> は <code>SetString</code> を呼びます。</p>
+
+<pre><code class="language-csharp">public class AppSettings : IniFile
+{
+    public virtual DateTime LastUsed
+    {
+        get
+        {
+            DateTime value;
+            string text = GetString("App", "LastUsed", "");
+            return DateTime.TryParseExact(
+                text, "o", CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out value) ? value : DateTime.MinValue;
+        }
+
+        set
+        {
+            SetString("App", "LastUsed", value.ToString("o", CultureInfo.InvariantCulture));
+        }
+    }
+
+    public static new AppSettings Load(string path)
+    {
+        return Load(path, new UTF8Encoding(false), () =&gt; new AppSettings());
+    }
+}</code></pre>
+
+<h2 id="history">更新履歴</h2>
+
+<p>新しいバージョンを上に書きます。バージョンの付け方は <a href="../../../README.md">README</a> の「バージョン管理と更新履歴」を参照してください。</p>
+
+<div class="table"><table>
+<thead>
+<tr><th>バージョン</th><th>日付</th><th>変更点</th></tr>
+</thead>
+<tbody>
+<tr><td>1.0.1</td><td>2026-12-26</td><td>ドキュメントを <code>IniFile.md</code> から HTML（<code>doc/src/IniFile/index.html</code>）に移し、1 行目のコメントの参照先を変更（動作の変更なし）。</td></tr>
+<tr><td>1.0.0</td><td>2026-12-25</td><td><code>IniFile</code> を追加。</td></tr>
+</tbody>
+</table></div>
+</main>
+</div>
+</body>
+</html>

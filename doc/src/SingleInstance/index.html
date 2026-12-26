@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>SingleInstance - CommonUtil</title>
+<link rel="stylesheet" href="../../style.css" />
+</head>
+<body>
+<header class="path"><a href="../../index.html">csharp-samples</a> / <a href="../index.html">CommonUtil</a> / SingleInstance</header>
+<div class="page">
+<nav class="toc">
+<h2>目次</h2>
+<ul>
+<li><a href="#使用例">使用例</a></li>
+<li><a href="#動作">動作</a></li>
+<li><a href="#注意点">注意点</a></li>
+<li><a href="#コンストラクター">コンストラクター</a></li>
+<li><a href="#プロパティ-メソッド">プロパティ・メソッド</a></li>
+<li><a href="#SingleInstanceScope"><code>SingleInstanceScope</code></a></li>
+<li><a href="#派生クラス向けのメンバー">派生クラス向けのメンバー</a></li>
+<li><a href="#継承して使う">継承して使う</a></li>
+<li><a href="#history">更新履歴</a></li>
+</ul>
+</nav>
+<main>
+<h1>SingleInstance</h1>
+
+<p class="lead">名前付きの <code>Mutex</code> を使って、アプリの二重起動を判定します。同じファイルに、判定する範囲を表す <a href="#SingleInstanceScope"><code>SingleInstanceScope</code></a> 列挙型があります。</p>
+
+<p class="source">ソース: <a href="../../../src/CommonUtil/SingleInstance.cs">SingleInstance.cs</a></p>
+
+<p class="version">バージョン: 1.0.1（変更点は末尾の「<a href="#history">更新履歴</a>」を参照）</p>
+
+<h2 id="使用例">使用例</h2>
+
+<pre><code class="language-csharp">[STAThread]
+private static void Main()
+{
+    using (var instance = new SingleInstance("MyCompany.MyApp"))
+    {
+        if (!instance.IsFirstInstance)
+        {
+            MessageBox.Show("既に起動しています。");
+            return;
+        }
+
+        Application.EnableVisualStyles();
+        Application.SetCompatibleTextRenderingDefault(false);
+        Application.Run(new MainForm());
+    }
+}</code></pre>
+
+<p>PC 全体で 1 つだけにする場合は、範囲を指定します。</p>
+
+<pre><code class="language-csharp">using (var instance = new SingleInstance("MyCompany.MyApp", SingleInstanceScope.Machine))</code></pre>
+
+<h2 id="動作">動作</h2>
+
+<ul>
+<li>インスタンスを作成した時点で判定します。待機はしません。</li>
+<li>同じ名前の <code>Mutex</code> が無ければ作成し、最初に起動したものとします。既にあれば二重起動とします。</li>
+<li>最初に起動したプロセスが破棄するか終了すると、次のプロセスが起動できるようになります。異常終了や強制終了の場合も、Windows が <code>Mutex</code> を閉じるので、そのまま起動できます。</li>
+<li><code>Mutex</code> の所有権は使わず、存在するかどうかだけで判定します。そのため、<code>AbandonedMutexException</code> は発生せず、作成したスレッドと別のスレッドから破棄してもかまいません。同じプロセスの中で 2 つ作成した場合も、2 つ目は二重起動になります。</li>
+<li>起動済みのウィンドウをアクティブにする機能はありません。</li>
+</ul>
+
+<h2 id="注意点">注意点</h2>
+
+<ul>
+<li>アプリの終了まで破棄しないでください。<code>using</code> で囲むか、フィールドに保持します。変数に入れただけでどこからも使わないと、ガベージ コレクションで <code>Mutex</code> が閉じられ、二重起動を判定できなくなることがあります。</li>
+<li>名前は、ほかのアプリと重ならないもの（会社名とアプリ名を組み合わせるなど）にしてください。大文字と小文字は区別します。</li>
+<li>アプリを再起動する場合は、新しいプロセスを起動する前に破棄してください。</li>
+<li>範囲が違うと、同じ名前でも別のものとして判定します。</li>
+</ul>
+
+<h2 id="コンストラクター">コンストラクター</h2>
+
+<div class="table"><table>
+<thead>
+<tr><th>コンストラクター</th><th>説明</th></tr>
+</thead>
+<tbody>
+<tr><td><code>SingleInstance(string name)</code></td><td>ログオン中のセッション内（<code>SingleInstanceScope.Session</code>）で判定します</td></tr>
+<tr><td><code>SingleInstance(string name, SingleInstanceScope scope)</code></td><td>範囲を指定して判定します</td></tr>
+</tbody>
+</table></div>
+
+<div class="table"><table>
+<thead>
+<tr><th>例外</th><th>条件</th></tr>
+</thead>
+<tbody>
+<tr><td><code>ArgumentNullException</code></td><td><code>name</code> が null</td></tr>
+<tr><td><code>ArgumentException</code></td><td><code>name</code> が空文字列、<code>\</code> を含む、長すぎる（範囲を表す接頭辞の <code>Local\</code>・<code>Global\</code> を含めて 260 文字を超える）</td></tr>
+<tr><td><code>ArgumentOutOfRangeException</code></td><td><code>scope</code> が定義されていない値</td></tr>
+<tr><td><code>WaitHandleCannotBeOpenedException</code></td><td>同じ名前が、イベントなど <code>Mutex</code> 以外の同期オブジェクトに使われている</td></tr>
+</tbody>
+</table></div>
+
+<p>別のユーザーが作成した <code>Mutex</code> を開く権限が無い場合は、例外を投げずに二重起動とします。</p>
+
+<h2 id="プロパティ-メソッド">プロパティ・メソッド</h2>
+
+<div class="table"><table>
+<thead>
+<tr><th>メンバー</th><th>説明</th></tr>
+</thead>
+<tbody>
+<tr><td><code>bool IsFirstInstance</code></td><td>最初に起動した場合は true、二重起動の場合は false。作成した時点の結果で、破棄した後も変わりません</td></tr>
+<tr><td><code>string Name</code></td><td>コンストラクターで指定した名前</td></tr>
+<tr><td><code>SingleInstanceScope Scope</code></td><td>判定する範囲</td></tr>
+<tr><td><code>void Dispose()</code></td><td>破棄して、次のプロセスが起動できるようにします。2 回以上呼んでもかまいません。二重起動と判定された側を破棄しても、最初に起動した側には影響しません</td></tr>
+</tbody>
+</table></div>
+
+<h2 id="SingleInstanceScope"><code>SingleInstanceScope</code></h2>
+
+<div class="table"><table>
+<thead>
+<tr><th>値</th><th>説明</th></tr>
+</thead>
+<tbody>
+<tr><td><code>Session</code></td><td>ログオン中のセッション内（<code>Local\</code>）。別のユーザーや、リモート デスクトップの別のセッションでは、それぞれ起動できます</td></tr>
+<tr><td><code>Machine</code></td><td>PC 全体（<code>Global\</code>）。すべてのユーザー・セッションで 1 つだけになります</td></tr>
+</tbody>
+</table></div>
+
+<h2 id="派生クラス向けのメンバー">派生クラス向けのメンバー</h2>
+
+<div class="table"><table>
+<thead>
+<tr><th>メンバー</th><th>説明</th></tr>
+</thead>
+<tbody>
+<tr><td><code>protected virtual void Dispose(bool disposing)</code></td><td><code>Mutex</code> を解放します。override した場合は最後に <code>base.Dispose(disposing)</code> を呼びます</td></tr>
+<tr><td><code>protected bool IsDisposed</code></td><td>破棄済みかどうか</td></tr>
+<tr><td><code>protected void ThrowIfDisposed()</code></td><td>破棄済みの場合に <code>ObjectDisposedException</code> を投げます</td></tr>
+<tr><td><code>protected static string GetMutexName(string name, SingleInstanceScope scope)</code></td><td>範囲を表す接頭辞を付けた <code>Mutex</code> の名前を返します。引数が正しくない場合の例外はコンストラクターと同じです（長さは確認しません）</td></tr>
+<tr><td><code>protected static Mutex TryCreateMutex(string mutexName)</code></td><td><code>Mutex</code> を作成します。既に存在する場合は null を返します。<code>mutexName</code> が null の場合は <code>ArgumentNullException</code>、空文字列や長すぎる場合は <code>ArgumentException</code></td></tr>
+</tbody>
+</table></div>
+
+<h2 id="継承して使う">継承して使う</h2>
+
+<pre><code class="language-csharp">// 実行ファイルの名前で判定する
+public class MyAppInstance : SingleInstance
+{
+    public MyAppInstance()
+        : base(Path.GetFileName(Application.ExecutablePath).ToLowerInvariant())
+    {
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing &amp;&amp; !IsDisposed)
+        {
+            // 終了時の処理を追加する
+        }
+
+        base.Dispose(disposing);
+    }
+}</code></pre>
+
+<h2 id="history">更新履歴</h2>
+
+<p>新しいバージョンを上に書きます。バージョンの付け方は <a href="../../../README.md">README</a> の「バージョン管理と更新履歴」を参照してください。</p>
+
+<div class="table"><table>
+<thead>
+<tr><th>バージョン</th><th>日付</th><th>変更点</th></tr>
+</thead>
+<tbody>
+<tr><td>1.0.1</td><td>2026-12-26</td><td>ドキュメントを <code>SingleInstance.md</code> から HTML（<code>doc/src/SingleInstance/index.html</code>）に移し、1 行目のコメントの参照先を変更（動作の変更なし）。</td></tr>
+<tr><td>1.0.0</td><td>2026-12-25</td><td>新規作成。</td></tr>
+</tbody>
+</table></div>
+</main>
+</div>
+</body>
+</html>

@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>NoWheelComboBox - CommonUtil</title>
+<link rel="stylesheet" href="../../style.css" />
+</head>
+<body>
+<header class="path"><a href="../../index.html">csharp-samples</a> / <a href="../index.html">CommonUtil</a> / NoWheelComboBox</header>
+<div class="page">
+<nav class="toc">
+<h2>目次</h2>
+<ul>
+<li><a href="#動作">動作</a></li>
+<li><a href="#メンバー">メンバー</a></li>
+<li><a href="#使用例">使用例</a></li>
+<li><a href="#継承して使う">継承して使う</a></li>
+<li><a href="#history">更新履歴</a></li>
+</ul>
+</nav>
+<main>
+<h1>NoWheelComboBox</h1>
+
+<p class="lead">マウスホイールで選択項目が変わらない <code>ComboBox</code>（Windows フォームのコントロール）です。</p>
+
+<p>スクロールできるパネルやフォームの上に置いた <code>ComboBox</code> は、ホイールでスクロールしている途中にカーソルが重なると選択項目が変わってしまいます。このコントロールはホイール操作を親コントロールに渡すため、選択を変えずに親がスクロールします。</p>
+
+<p class="source">ソース: <a href="../../../src/CommonUtil/NoWheelComboBox.cs">NoWheelComboBox.cs</a></p>
+
+<p class="version">バージョン: 1.0.1（変更点は末尾の「<a href="#history">更新履歴</a>」を参照）</p>
+
+<h2 id="動作">動作</h2>
+
+<ul>
+<li>ホイール操作では選択項目（<code>SelectedIndex</code>・<code>Text</code>）が変わらず、<code>SelectedIndexChanged</code> イベントも <code>MouseWheel</code> イベントも発生しません。</li>
+<li>ホイールのメッセージ（<code>WM_MOUSEWHEEL</code>）は、そのまま親コントロールに送ります。親が <code>AutoScroll</code> のパネルなどであれば、親がスクロールします。</li>
+<li>親コントロールが無い場合や、親のウィンドウ ハンドルがまだ作られていない場合は、何もしません（例外も発生しません）。</li>
+<li>ドロップダウン リストを開いているときも、ホイールでリストはスクロールせず、親に送ります。</li>
+<li>マウスのクリックとキーボード（上下キー、直接入力）による選択はこれまでどおり行えます。</li>
+<li>それ以外のプロパティ・イベントは <code>ComboBox</code> と同じです。</li>
+</ul>
+
+<p><code>ComboBox</code> はホイールを Windows の標準のコンボボックス（ネイティブのウィンドウ プロシージャ）で処理して選択項目を変えるため、<code>OnMouseWheel</code> を差し替えるだけでは止められません。そのため <code>WndProc</code> で <code>WM_MOUSEWHEEL</code> を受け取った時点で基底クラスに渡さず、親に転送します。</p>
+
+<h2 id="メンバー">メンバー</h2>
+
+<div class="table"><table>
+<thead>
+<tr><th>メンバー</th><th>説明</th></tr>
+</thead>
+<tbody>
+<tr><td><code>protected override void OnMouseWheel(MouseEventArgs e)</code></td><td>何もしません（<code>MouseWheel</code> イベントを発生させません）</td></tr>
+<tr><td><code>protected override void WndProc(ref Message m)</code></td><td><code>WM_MOUSEWHEEL</code> を受け取ったら <code>ForwardMouseWheel</code> を呼び、基底クラスには渡しません。それ以外のメッセージは基底クラスで処理します</td></tr>
+<tr><td><code>protected virtual void ForwardMouseWheel(ref Message m)</code></td><td>ホイールのメッセージを <code>SendMessage</code> で親コントロールのウィンドウに送り、その戻り値を <code>m.Result</code> に設定します。親が無い、または親のハンドルが作られていない場合は何もしません。転送先や条件を変えたい場合は派生クラスで差し替えます</td></tr>
+</tbody>
+</table></div>
+
+<h2 id="使用例">使用例</h2>
+
+<p>デザイナーのツールボックスから配置するか、コードで作成します。</p>
+
+<pre><code class="language-csharp">var category = new NoWheelComboBox();
+category.DropDownStyle = ComboBoxStyle.DropDownList;
+category.Items.AddRange(new object[] { "食品", "日用品", "家電" });
+category.SelectedIndex = 0;
+category.Location = new Point(12, 12);
+panel1.Controls.Add(category); // panel1.AutoScroll = true でもスクロール中に選択が変わらない</code></pre>
+
+<p>既存の <code>ComboBox</code> を置き換える場合は、フォームの <code>Designer.cs</code> で型名を <code>System.Windows.Forms.ComboBox</code> から <code>CommonUtil.NoWheelComboBox</code> に変更します。</p>
+
+<h2 id="継承して使う">継承して使う</h2>
+
+<p>ドロップダウン リストを開いているときだけ、ホイールでリストをスクロールできるようにする例です。</p>
+
+<pre><code class="language-csharp">public class MyComboBox : NoWheelComboBox
+{
+    private const int WM_MOUSEWHEEL = 0x020A;
+
+    protected override void WndProc(ref Message m)
+    {
+        if (m.Msg == WM_MOUSEWHEEL &amp;&amp; DroppedDown)
+        {
+            // NoWheelComboBox の処理を飛ばし、ComboBox 本来のホイールの処理（ネイティブのコンボボックスの処理）を行う
+            DefWndProc(ref m);
+            return;
+        }
+
+        base.WndProc(ref m);
+    }
+}</code></pre>
+
+<h2 id="history">更新履歴</h2>
+
+<p>新しいバージョンを上に書きます。バージョンの付け方は <a href="../../../README.md">README</a> の「バージョン管理と更新履歴」を参照してください。</p>
+
+<div class="table"><table>
+<thead>
+<tr><th>バージョン</th><th>日付</th><th>変更点</th></tr>
+</thead>
+<tbody>
+<tr><td>1.0.1</td><td>2026-12-26</td><td>ドキュメントを <code>NoWheelComboBox.md</code> から HTML（<code>doc/src/NoWheelComboBox/index.html</code>）に移し、1 行目のコメントの参照先を変更（動作の変更なし）。</td></tr>
+<tr><td>1.0.0</td><td>2026-12-18</td><td>新規作成。</td></tr>
+</tbody>
+</table></div>
+</main>
+</div>
+</body>
+</html>

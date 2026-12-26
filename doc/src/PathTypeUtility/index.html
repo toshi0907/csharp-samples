@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>PathTypeUtility - CommonUtil</title>
+<link rel="stylesheet" href="../../style.css" />
+</head>
+<body>
+<header class="path"><a href="../../index.html">csharp-samples</a> / <a href="../index.html">CommonUtil</a> / PathTypeUtility</header>
+<div class="page">
+<nav class="toc">
+<h2>目次</h2>
+<ul>
+<li><a href="#判定のルール">判定のルール</a></li>
+<li><a href="#メソッド">メソッド</a>
+<ul>
+<li><a href="#GetPathType"><code>GetPathType(string value)</code></a></li>
+<li><a href="#IsUrl"><code>IsUrl(string value)</code></a></li>
+<li><a href="#IsUrl-2"><code>IsUrl(string value, params string[] schemes)</code></a></li>
+<li><a href="#IsFile"><code>IsFile(string value)</code></a></li>
+<li><a href="#IsDirectory"><code>IsDirectory(string value)</code></a></li>
+</ul>
+</li>
+<li><a href="#派生クラス向けのメンバー">派生クラス向けのメンバー</a></li>
+<li><a href="#使用例">使用例</a></li>
+<li><a href="#継承して使う">継承して使う</a></li>
+<li><a href="#PathType"><code>PathType</code></a>
+<ul>
+<li><a href="#値">値</a></li>
+<li><a href="#PathType-使用例">使用例</a></li>
+</ul>
+</li>
+<li><a href="#history">更新履歴</a></li>
+</ul>
+</nav>
+<main>
+<h1>PathTypeUtility</h1>
+
+<p class="lead">文字列が URL・ファイル・フォルダのどれに当たるかを判定するメソッドを提供します。結果は <a href="#PathType">PathType</a> 列挙型で返します。</p>
+
+<p class="source">ソース: <a href="../../../src/CommonUtil/PathTypeUtility.cs">PathTypeUtility.cs</a>（<code>PathType</code> 列挙型も同じファイルに含みます）</p>
+
+<p class="version">バージョン: 2.0.1（変更点は末尾の「<a href="#history">更新履歴</a>」を参照）</p>
+
+<h2 id="判定のルール">判定のルール</h2>
+
+<ul>
+<li>ファイルとフォルダは、実際に存在するかどうかで判定します。存在しないパスはファイルともフォルダとも判定しません。</li>
+<li>相対パスはカレント ディレクトリを基準に、UNC パス（<code>\\server\share\...</code>）はそのまま判定します。</li>
+<li>前後の空白と、前後を囲む二重引用符（エクスプローラーの「パスのコピー」で付くもの）は取り除いてから判定します。</li>
+<li>null・空文字列・パスとして使えない文字を含む文字列では例外を投げず、該当しない（false、<code>PathType.None</code>）として扱います。</li>
+<li>URL は、スキームとホスト名を持つ絶対 URL だけを URL とみなします。相対 URL や <code>file://</code>、UNC パスは URL とみなしません。</li>
+</ul>
+
+<h2 id="メソッド">メソッド</h2>
+
+<p>すべて <code>public static</code> です。</p>
+
+<h3 id="GetPathType"><code>GetPathType(string value)</code></h3>
+
+<p>URL、フォルダ、ファイルの順に判定し、最初に当てはまった種類を返します。どれにも当たらない場合は <code>PathType.None</code> です。</p>
+
+<h3 id="IsUrl"><code>IsUrl(string value)</code></h3>
+
+<p>文字列が http・https・ftp の URL かどうかを判定します。</p>
+
+<h3 id="IsUrl-2"><code>IsUrl(string value, params string[] schemes)</code></h3>
+
+<p>文字列が、指定したスキーム（例: <code>"http"</code>、<code>"https"</code>）のどれかを持つ URL かどうかを判定します。スキームの大文字・小文字は区別しません。</p>
+
+<ul>
+<li><code>schemes</code> が null の場合は <code>ArgumentNullException</code>。</li>
+</ul>
+
+<h3 id="IsFile"><code>IsFile(string value)</code></h3>
+
+<p>文字列が、存在するファイルのパスかどうかを判定します。フォルダの場合や、存在しない場合は false です。</p>
+
+<h3 id="IsDirectory"><code>IsDirectory(string value)</code></h3>
+
+<p>文字列が、存在するフォルダのパスかどうかを判定します。ファイルの場合や、存在しない場合は false です。</p>
+
+<h2 id="派生クラス向けのメンバー">派生クラス向けのメンバー</h2>
+
+<div class="table"><table>
+<thead>
+<tr><th>メンバー</th><th>説明</th></tr>
+</thead>
+<tbody>
+<tr><td><code>protected static string Normalize(string value)</code></td><td>判定の前に、前後の空白と、前後を囲む二重引用符を取り除きます。null の場合は空文字列を返します</td></tr>
+</tbody>
+</table></div>
+
+<h2 id="使用例">使用例</h2>
+
+<pre><code class="language-csharp">PathType type = PathTypeUtility.GetPathType("https://example.com/"); // PathType.Url
+bool isUrl = PathTypeUtility.IsUrl("file:///C:/temp");              // false
+bool isFile = PathTypeUtility.IsFile("\"C:\\Windows\\notepad.exe\""); // 二重引用符は取り除いて判定
+bool isDir = PathTypeUtility.IsDirectory(@"C:\Windows");</code></pre>
+
+<h2 id="継承して使う">継承して使う</h2>
+
+<p>インスタンスは作れませんが、継承してメソッドを追加できます。</p>
+
+<pre><code class="language-csharp">public class MyPathTypeUtility : PathTypeUtility
+{
+    protected MyPathTypeUtility()
+    {
+    }
+
+    public static bool IsWebUrl(string value)
+    {
+        return IsUrl(value, "http", "https");
+    }
+
+    public static bool IsExcelFile(string value)
+    {
+        string text = Normalize(value);
+        return IsFile(text) &amp;&amp; text.EndsWith(".xlsx", StringComparison.OrdinalIgnoreCase);
+    }
+}</code></pre>
+
+<h2 id="PathType"><code>PathType</code></h2>
+
+<p><code>PathTypeUtility</code> の <code>GetPathType</code> で判定した文字列の種類を表す列挙型です。</p>
+
+<h3 id="値">値</h3>
+
+<div class="table"><table>
+<thead>
+<tr><th>値</th><th>数値</th><th>説明</th></tr>
+</thead>
+<tbody>
+<tr><td><code>None</code></td><td>0</td><td>URL・ファイル・フォルダのどれにも当たらない（存在しないパスや空文字列など）</td></tr>
+<tr><td><code>Url</code></td><td>1</td><td>URL（http、https、ftp）</td></tr>
+<tr><td><code>File</code></td><td>2</td><td>存在するファイル</td></tr>
+<tr><td><code>Directory</code></td><td>3</td><td>存在するフォルダ</td></tr>
+</tbody>
+</table></div>
+
+<h3 id="PathType-使用例">使用例</h3>
+
+<pre><code class="language-csharp">switch (PathTypeUtility.GetPathType(text))
+{
+    case PathType.Url:
+        Process.Start(text);
+        break;
+    case PathType.File:
+        OpenFile(text);
+        break;
+    case PathType.Directory:
+        OpenFolder(text);
+        break;
+    default:
+        MessageBox.Show("URL・ファイル・フォルダのどれでもありません。");
+        break;
+}</code></pre>
+
+<h2 id="history">更新履歴</h2>
+
+<p>新しいバージョンを上に書きます。バージョンの付け方は <a href="../../../README.md">README</a> の「バージョン管理と更新履歴」を参照してください。</p>
+
+<div class="table"><table>
+<thead>
+<tr><th>バージョン</th><th>日付</th><th>変更点</th></tr>
+</thead>
+<tbody>
+<tr><td>2.0.1</td><td>2026-12-26</td><td>ドキュメントを <code>PathTypeUtility.md</code> から HTML（<code>doc/src/PathTypeUtility/index.html</code>）に移し、1 行目のコメントの参照先を変更（動作の変更なし）。</td></tr>
+<tr><td>2.0.0</td><td>2026-12-18</td><td>仕様変更: 名前空間を <code>CSharpSamples</code> から <code>CommonUtil</code> に変更（型名・メンバーは変更なし）。<code>using CSharpSamples;</code> や <code>CSharpSamples.PathTypeUtility</code> のような完全修飾名で参照している箇所は、そのままではビルドエラーになるため <code>CommonUtil</code> に書き換える。</td></tr>
+<tr><td>1.0.0</td><td>2026-12-17</td><td>更新履歴の記録を開始（この時点の内容を 1.0.0 とする）。</td></tr>
+</tbody>
+</table></div>
+</main>
+</div>
+</body>
+</html>

@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>ScreenCapture - CommonUtil</title>
+<link rel="stylesheet" href="../../style.css" />
+</head>
+<body>
+<header class="path"><a href="../../index.html">csharp-samples</a> / <a href="../index.html">CommonUtil</a> / ScreenCapture</header>
+<div class="page">
+<nav class="toc">
+<h2>目次</h2>
+<ul>
+<li><a href="#前提と注意点">前提と注意点</a>
+<ul>
+<li><a href="#表示倍率-DPI">表示倍率（DPI）</a></li>
+<li><a href="#ウィンドウの取得">ウィンドウの取得</a></li>
+</ul>
+</li>
+<li><a href="#メソッド">メソッド</a></li>
+<li><a href="#派生クラス向けのメンバー">派生クラス向けのメンバー</a></li>
+<li><a href="#使用例">使用例</a></li>
+<li><a href="#継承して使う">継承して使う</a></li>
+<li><a href="#history">更新履歴</a></li>
+</ul>
+</nav>
+<main>
+<h1>ScreenCapture</h1>
+
+<p class="lead">画面全体（すべてのモニター）、指定した範囲、指定したウィンドウの画像を取得し、ファイルに保存するメソッドを提供します。</p>
+
+<p class="source">ソース: <a href="../../../src/CommonUtil/ScreenCapture.cs">ScreenCapture.cs</a></p>
+
+<p class="version">バージョン: 1.0.1（変更点は末尾の「<a href="#history">更新履歴</a>」を参照）</p>
+
+<h2 id="前提と注意点">前提と注意点</h2>
+
+<ul>
+<li>座標は仮想画面（複数のモニターを並べた全体）上の座標です。プライマリ モニターの左上が (0, 0) で、その左や上にあるモニターは座標が負になります。負の座標もそのまま指定できます。</li>
+<li>マウス カーソルは画像に含みません。</li>
+<li>取得した画像（<code>Bitmap</code>）は、呼び出し側で <code>Dispose</code> してください。形式は <code>Format32bppRgb</code>（透明度なし）です。</li>
+<li>画面のロック中や UAC の確認画面の表示中など、画面を読み取れない状態では、画面の取得は例外（<code>Win32Exception</code> など）になるか、黒い画像になります。</li>
+</ul>
+
+<h3 id="表示倍率-DPI">表示倍率（DPI）</h3>
+
+<p>このクラスは DPI の設定を変えません。表示倍率が 100% 以外の環境で実際の画素のとおりに取得するには、<strong>アプリ側を DPI 対応にする必要があります</strong>。DPI 対応を宣言していないアプリでは、座標と大きさが倍率に合わせて変換された値になり、画像が縮小される、範囲がずれる、一部しか取得できないなどの場合があります。</p>
+
+<p>DPI 対応は、アプリケーション マニフェスト（<code>app.manifest</code>）で宣言します。</p>
+
+<pre><code class="language-xml">&lt;application xmlns="urn:schemas-microsoft-com:asm.v3"&gt;
+  &lt;windowsSettings&gt;
+    &lt;dpiAware xmlns="http://schemas.microsoft.com/SMI/2005/WindowsSettings"&gt;true/pm&lt;/dpiAware&gt;
+  &lt;/windowsSettings&gt;
+&lt;/application&gt;</code></pre>
+
+<p><code>true/pm</code> はモニターごとの DPI に対応する指定で、倍率の異なるモニターが混在していても実際の画素で扱えます（Windows 8.1 以降。それより前の Windows では <code>true</code> と同じ扱い）。宣言すると、アプリの画面は Windows による自動の拡大がされなくなります。</p>
+
+<h3 id="ウィンドウの取得">ウィンドウの取得</h3>
+
+<p><code>CaptureWindow</code> は Windows の <code>PrintWindow</code> を使い、対象のウィンドウに内容を描画させて取得します。他のウィンドウに隠れた部分や、画面の外にはみ出した部分も取得できます。</p>
+
+<ul>
+<li>描画は対象のアプリが行うため、<strong>アプリによっては正しく取得できません</strong>（全体や一部が黒や空白になる、古い内容になるなど）。例外にはならないので、必要なら画像を確認してください。その場合でも画面に見えていれば、<code>CaptureRectangle</code> にウィンドウの範囲を渡して、見えているとおりに取得できます。</li>
+<li>DirectX などで描画するアプリ（Web ブラウザーなど）の内容は、Windows 8.1 以降で取得できます。</li>
+<li>画像の大きさはウィンドウの範囲（<code>GetWindowRect</code>）と同じです。Windows 10 以降の通常のウィンドウは、範囲の左右と下に見えない枠があり、その部分は黒などになります。</li>
+<li>対象のアプリが応答しない場合は、応答するまで戻らないことがあります。</li>
+<li>対象のアプリの DPI 対応の状態が呼び出し側と異なる場合は、画像の一部に縮小されて描画されたり、はみ出した部分が切れたりすることがあります。</li>
+</ul>
+
+<h2 id="メソッド">メソッド</h2>
+
+<p>すべて <code>public static</code> です。</p>
+
+<div class="table"><table>
+<thead>
+<tr><th>メソッド</th><th>説明</th></tr>
+</thead>
+<tbody>
+<tr><td><code>CaptureVirtualScreen()</code></td><td>すべてのモニターを含む仮想画面全体の画像を返します。画像の左上は仮想画面の左上（<code>SystemInformation.VirtualScreen</code> の位置）で、(0, 0) とは限りません。モニターの無い部分は黒になります</td></tr>
+<tr><td><code>CaptureRectangle(Rectangle bounds)</code></td><td>画面の指定した範囲を、見えているとおりに取得します。画像の大きさは <code>bounds</code> と同じです。画面の外の部分も画像に含み、黒になります。幅または高さが 0 以下の場合は <code>ArgumentOutOfRangeException</code></td></tr>
+<tr><td><code>CaptureWindow(IntPtr hWnd)</code></td><td>ウィンドウの画像を、枠とタイトル バーを含めて取得します（上の「ウィンドウの取得」を参照）。ウィンドウの表示状態やアクティブかどうかは変えません。例外は下の表を参照</td></tr>
+<tr><td><code>Save(Image image, string path)</code></td><td>画像を拡張子に合わせた形式（下の表を参照）で保存します。保存先のフォルダが無い場合は作り、同じ名前のファイルがある場合は上書きします。画像は破棄しません。<code>image</code>・<code>path</code> が null の場合は <code>ArgumentNullException</code>、<code>path</code> が空文字列の場合や対応していない拡張子（拡張子なしを含む）の場合は <code>ArgumentException</code>。書き込めない場合は <code>IOException</code>・<code>UnauthorizedAccessException</code> など</td></tr>
+</tbody>
+</table></div>
+
+<p><code>CaptureWindow</code> の例外:</p>
+
+<div class="table"><table>
+<thead>
+<tr><th>状態</th><th>例外</th></tr>
+</thead>
+<tbody>
+<tr><td>ハンドルが無効（<code>IntPtr.Zero</code>、存在しないウィンドウ、閉じたウィンドウ）</td><td><code>ArgumentException</code></td></tr>
+<tr><td>ウィンドウが最小化されている</td><td><code>InvalidOperationException</code>（自動で元の大きさには戻しません）</td></tr>
+<tr><td>ウィンドウの大きさが 0、または <code>PrintWindow</code> が失敗した</td><td><code>InvalidOperationException</code></td></tr>
+</tbody>
+</table></div>
+
+<p><code>Save</code> が対応している拡張子（大文字と小文字は区別しません）:</p>
+
+<div class="table"><table>
+<thead>
+<tr><th>拡張子</th><th>形式</th></tr>
+</thead>
+<tbody>
+<tr><td><code>.png</code></td><td>PNG</td></tr>
+<tr><td><code>.jpg</code>・<code>.jpeg</code></td><td>JPEG（品質は既定値）</td></tr>
+<tr><td><code>.bmp</code></td><td>BMP</td></tr>
+<tr><td><code>.gif</code></td><td>GIF（256 色に減色）</td></tr>
+<tr><td><code>.tif</code>・<code>.tiff</code></td><td>TIFF</td></tr>
+</tbody>
+</table></div>
+
+<h2 id="派生クラス向けのメンバー">派生クラス向けのメンバー</h2>
+
+<p>どちらも <code>protected static</code> です。</p>
+
+<div class="table"><table>
+<thead>
+<tr><th>メソッド</th><th>説明</th></tr>
+</thead>
+<tbody>
+<tr><td><code>GetImageFormat(string path)</code></td><td>パスの拡張子から画像の形式を返します。null の場合は <code>ArgumentNullException</code>、空文字列や対応していない拡張子の場合は <code>ArgumentException</code></td></tr>
+<tr><td><code>GetWindowSize(IntPtr hWnd)</code></td><td>画像を取得できるウィンドウかを確認して、大きさを返します。取得できない場合の例外は <code>CaptureWindow</code> と同じです</td></tr>
+</tbody>
+</table></div>
+
+<h2 id="使用例">使用例</h2>
+
+<pre><code class="language-csharp">// すべてのモニターを取得して PNG で保存する
+using (Bitmap bitmap = ScreenCapture.CaptureVirtualScreen())
+{
+    ScreenCapture.Save(bitmap, @"C:\capture\screen.png");
+}
+
+// 範囲を指定して取得する（プライマリ モニターの左にあるモニター）
+using (Bitmap bitmap = ScreenCapture.CaptureRectangle(new Rectangle(-1920, 0, 800, 600)))
+{
+    pictureBox.Image = new Bitmap(bitmap);
+}
+
+// ウィンドウを取得する（閉じられた・最小化された場合に備える）
+try
+{
+    using (Bitmap bitmap = ScreenCapture.CaptureWindow(handle))
+    {
+        ScreenCapture.Save(bitmap, @"C:\capture\window.png");
+    }
+}
+catch (ArgumentException)
+{
+    Console.WriteLine("ウィンドウがありません。");
+}
+catch (InvalidOperationException ex)
+{
+    Console.WriteLine(ex.Message);
+}</code></pre>
+
+<h2 id="継承して使う">継承して使う</h2>
+
+<p>インスタンスは作れませんが、継承してメソッドを追加できます。</p>
+
+<pre><code class="language-csharp">public class MyScreenCapture : ScreenCapture
+{
+    protected MyScreenCapture()
+    {
+    }
+
+    // プライマリ モニターを取得して保存する
+    public static void SavePrimaryScreen(string path)
+    {
+        // 取得する前に拡張子を確認する
+        GetImageFormat(path);
+        using (Bitmap bitmap = CaptureRectangle(Screen.PrimaryScreen.Bounds))
+        {
+            Save(bitmap, path);
+        }
+    }
+}</code></pre>
+
+<h2 id="history">更新履歴</h2>
+
+<p>新しいバージョンを上に書きます。バージョンの付け方は <a href="../../../README.md">README</a> の「バージョン管理と更新履歴」を参照してください。</p>
+
+<div class="table"><table>
+<thead>
+<tr><th>バージョン</th><th>日付</th><th>変更点</th></tr>
+</thead>
+<tbody>
+<tr><td>1.0.1</td><td>2026-12-26</td><td>ドキュメントを <code>ScreenCapture.md</code> から HTML（<code>doc/src/ScreenCapture/index.html</code>）に移し、1 行目のコメントの参照先を変更（動作の変更なし）。</td></tr>
+<tr><td>1.0.0</td><td>2026-12-25</td><td>新規作成。</td></tr>
+</tbody>
+</table></div>
+</main>
+</div>
+</body>
+</html>
