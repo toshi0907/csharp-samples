@@ -79,6 +79,13 @@ jobs:
             '@0', 'CH1 is 0', 'CH2 is 0', 'CH3 is 1', '', '@10', 'CH1 is 1', 'CH3 is 0', '',
             '@20', 'CH1 is 0', 'CH2 is 1', '', '@enduml', '' -join "`r`n"
           if ($actual -cne $expected -or $count -ne 3) { Write-Host '::error::Unexpected CsvToPlantUml output'; exit 1 }
+          # 系列を選択した場合（選択していない系列だけが変化した時刻は出力せず、ID は詰めない）
+          $actual = [CsvToPlantUml.TimingChartConverter]::Convert($data, 'time,"clock",', [bool[]]@($false, $true), [ref]$count)
+          Write-Host $actual
+          $expected = '@startuml', 'robust "---" as CH2', '', '@0', 'CH2 is 0', '', '@20', 'CH2 is 1', '', '@enduml', '' -join "`r`n"
+          if ($actual -cne $expected -or $count -ne 3) { Write-Host '::error::Unexpected CsvToPlantUml output (selection)'; exit 1 }
+          $names = [CsvToPlantUml.TimingChartConverter]::GetSeriesNames($data, 'time,"clock",') -join ','
+          if ($names -cne 'clock,---,CH3') { Write-Host "::error::Unexpected CsvToPlantUml series names: $names"; exit 1 }
 
       # サンプルアプリ（画面なし）を実行し、クリップボードの内容が開かれることを確認する
       - name: Check ClipOpen
