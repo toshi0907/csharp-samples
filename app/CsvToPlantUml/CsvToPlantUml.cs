@@ -41,7 +41,7 @@ namespace CsvToPlantUml
     public class TimingChartConverter
     {
         /// <summary>
-        /// データの CSV と系列名から、PlantUML のタイミングチャートを作ります。
+        /// データの CSV と系列名から、すべての系列を出力する PlantUML のタイミングチャートを作ります。
         /// </summary>
         /// <param name="dataCsv">データの CSV（1 列目は時刻、2 列目以降は各系列の値）。</param>
         /// <param name="namesCsv">カンマ区切りの系列名（先頭の要素は時刻の列の名前として読み飛ばす）。</param>
@@ -49,24 +49,68 @@ namespace CsvToPlantUml
         /// <returns>PlantUML のテキスト。</returns>
         public static string Convert(string dataCsv, string namesCsv, out int seriesCount)
         {
+            return Convert(dataCsv, namesCsv, null, out seriesCount);
+        }
+
+        /// <summary>
+        /// データの CSV と系列名から、選択した系列だけを出力する PlantUML のタイミングチャートを作ります。
+        /// </summary>
+        /// <param name="dataCsv">データの CSV（1 列目は時刻、2 列目以降は各系列の値）。</param>
+        /// <param name="namesCsv">カンマ区切りの系列名（先頭の要素は時刻の列の名前として読み飛ばす）。</param>
+        /// <param name="selection">系列ごとに出力するかどうか（null ならすべて出力し、要素が足りない系列は出力しない）。</param>
+        /// <param name="seriesCount">系列の数（選択していない系列も含む）。</param>
+        /// <returns>PlantUML のテキスト。</returns>
+        public static string Convert(string dataCsv, string namesCsv, bool[] selection, out int seriesCount)
+        {
             List<string> names = ReadNames(namesCsv);
             List<DataRow> rows = ReadRows(dataCsv);
-            seriesCount = 0;
-            foreach (DataRow row in rows)
+            seriesCount = CountSeries(rows);
+
+            var selected = new bool[seriesCount];
+            for (int i = 0; i < seriesCount; i++)
             {
-                seriesCount = Math.Max(seriesCount, row.Values.Length);
+                selected[i] = selection == null || (i < selection.Length && selection[i]);
             }
 
             var builder = new StringBuilder();
             builder.AppendLine("@startuml");
-            if (rows.Count > 0)
+            if (Array.IndexOf(selected, true) >= 0)
             {
-                AppendSeries(builder, names, seriesCount);
-                AppendChanges(builder, rows, seriesCount);
+                AppendSeries(builder, names, selected);
+                AppendChanges(builder, rows, selected);
             }
 
             builder.AppendLine("@enduml");
             return builder.ToString();
+        }
+
+        /// <summary>
+        /// データの CSV と系列名から、出力に使う系列名の一覧を作ります。
+        /// </summary>
+        /// <param name="dataCsv">データの CSV（1 列目は時刻、2 列目以降は各系列の値）。</param>
+        /// <param name="namesCsv">カンマ区切りの系列名（先頭の要素は時刻の列の名前として読み飛ばす）。</param>
+        /// <returns>系列ごとの名前（要素の数は系列の数）。</returns>
+        public static List<string> GetSeriesNames(string dataCsv, string namesCsv)
+        {
+            List<string> names = ReadNames(namesCsv);
+            int seriesCount = CountSeries(ReadRows(dataCsv));
+            var result = new List<string>();
+            for (int i = 0; i < seriesCount; i++)
+            {
+                result.Add(GetSeriesName(names, i));
+            }
+
+            return result;
+        }
+
+        /// <summary>
+        /// 系列の番号から、出力で使う ID（CH番号）を作ります。
+        /// </summary>
+        /// <param name="index">0 から始まる系列の番号。</param>
+        /// <returns>系列の ID。</returns>
+        public static string GetSeriesId(int index)
+        {
+            return "CH" + (index + 1).ToString(CultureInfo.InvariantCulture);
         }
 
         private static List<string> ReadNames(string namesCsv)
@@ -136,26 +180,50 @@ namespace CsvToPlantUml
             return rows;
         }
 
-        private static void AppendSeries(StringBuilder builder, List<string> names, int seriesCount)
+        private static int CountSeries(List<DataRow> rows)
         {
-            for (int i = 0; i < seriesCount; i++)
+            int seriesCount = 0;
+            foreach (DataRow row in rows)
             {
-                string id = GetSeriesId(i);
-                string name = i < names.Count ? StringUtility.DefaultIfEmpty(names[i], "---") : id;
-                builder.Append("robust \"").Append(name).Append("\" as ").AppendLine(id);
+                seriesCount = Math.Max(seriesCount, row.Values.Length);
+            }
+
+            return seriesCount;
+        }
+
+        private static string GetSeriesName(List<string> names, int index)
+        {
+            return index < names.Count ? StringUtility.DefaultIfEmpty(names[index], "---") : GetSeriesId(index);
+        }
+
+        private static void AppendSeries(StringBuilder builder, List<string> names, bool[] selected)
+        {
+            for (int i = 0; i < selected.Length; i++)
+            {
+                // ID はデータの列の位置のまま（選択していない系列があっても詰めない）
+                if (selected[i])
+                {
+                    builder.Append("robust \"").Append(GetSeriesName(names, i)).Append("\" as ").AppendLine(GetSeriesId(i));
+                }
             }
 
             builder.AppendLine();
         }
 
-        private static void AppendChanges(StringBuilder builder, List<DataRow> rows, int seriesCount)
+        private static void AppendChanges(StringBuilder builder, List<DataRow> rows, bool[] selected)
         {
-            var previous = new bool?[seriesCount];
+            var previous = new bool?[selected.Length];
             foreach (DataRow row in rows)
             {
                 bool changed = false;
-                for (int i = 0; i < seriesCount; i++)
+                for (int i = 0; i < selected.Length; i++)
                 {
+                    // 選択していない系列だけが変化した時刻は出力しない
+                    if (!selected[i])
+                    {
+                        continue;
+                    }
+
                     // 列が足りない行は 0 で補う
                     bool value = i < row.Values.Length && row.Values[i];
                     if (previous[i] == value)
@@ -178,11 +246,6 @@ namespace CsvToPlantUml
                     builder.AppendLine();
                 }
             }
-        }
-
-        private static string GetSeriesId(int index)
-        {
-            return "CH" + (index + 1).ToString(CultureInfo.InvariantCulture);
         }
 
         private class DataRow
@@ -218,7 +281,11 @@ namespace CsvToPlantUml
         private readonly Button copyButton;
         private readonly Button saveButton;
         private readonly Label statusLabel;
+        private readonly CheckedListBox seriesList;
         private string convertedPath;
+        private string loadedData;
+        private string loadedNames;
+        private bool isUpdatingSeries;
 
         /// <summary>
         /// ウィンドウを作成します。
@@ -253,6 +320,27 @@ namespace CsvToPlantUml
             var buttonPanel = new FlowLayoutPanel { Dock = DockStyle.Bottom, AutoSize = true, Padding = new Padding(4) };
             buttonPanel.Controls.AddRange(new Control[] { convertButton, copyButton, saveButton, statusLabel });
 
+            seriesList = new CheckedListBox { Dock = DockStyle.Fill, CheckOnClick = true, IntegralHeight = false };
+            seriesList.ItemCheck += (sender, e) =>
+            {
+                // ItemCheck はチェックが変わる前に呼ばれるので、変わった後に出力を作り直す
+                if (!isUpdatingSeries)
+                {
+                    BeginInvoke(new Action(UpdateOutput));
+                }
+            };
+            var selectAllButton = new Button { Text = "全選択", AutoSize = true };
+            selectAllButton.Click += (sender, e) => SetAllSeriesChecked(true);
+            var clearAllButton = new Button { Text = "全解除", AutoSize = true };
+            clearAllButton.Click += (sender, e) => SetAllSeriesChecked(false);
+            var seriesButtonPanel = new FlowLayoutPanel { Dock = DockStyle.Bottom, AutoSize = true };
+            seriesButtonPanel.Controls.AddRange(new Control[] { selectAllButton, clearAllButton });
+            var seriesLabel = new Label { Text = "出力する系列", Dock = DockStyle.Top, AutoSize = true };
+            var seriesPanel = new Panel { Dock = DockStyle.Left, Width = 200, Padding = new Padding(4, 0, 4, 0) };
+            seriesPanel.Controls.Add(seriesList);
+            seriesPanel.Controls.Add(seriesButtonPanel);
+            seriesPanel.Controls.Add(seriesLabel);
+
             Text = "CSV から PlantUML タイミングチャートを作成";
             ClientSize = new Size(720, 480);
             StartPosition = FormStartPosition.CenterScreen;
@@ -260,11 +348,13 @@ namespace CsvToPlantUml
 
             // Dock は後に追加したものから配置されるので、Fill のコントロールを先に追加する
             Controls.Add(outputBox);
+            Controls.Add(seriesPanel);
             Controls.Add(buttonPanel);
             Controls.Add(inputPanel);
             inputPanel.TabIndex = 0;
             buttonPanel.TabIndex = 1;
-            outputBox.TabIndex = 2;
+            seriesPanel.TabIndex = 2;
+            outputBox.TabIndex = 3;
         }
 
         private static TextBox AddPathRow(TableLayoutPanel panel, int row, string caption)
@@ -340,6 +430,8 @@ namespace CsvToPlantUml
             // 失敗したときに前の結果をコピー・保存しないよう、先に消す
             SetOutput(string.Empty);
             statusLabel.Text = string.Empty;
+            loadedData = null;
+            loadedNames = null;
 
             string dataPath = GetPath(dataPathBox);
             string namesPath = GetPath(namesPathBox);
@@ -352,14 +444,12 @@ namespace CsvToPlantUml
             try
             {
                 string names = namesPath.Length == 0 ? string.Empty : ReadFile(namesPath);
-                int seriesCount;
-                string output = TimingChartConverter.Convert(ReadFile(dataPath), names, out seriesCount);
+                string data = ReadFile(dataPath);
+                SetSeries(TimingChartConverter.GetSeriesNames(data, names));
+                loadedData = data;
+                loadedNames = names;
                 convertedPath = Path.GetFullPath(dataPath);
-                SetOutput(output);
-
-                // 出力は改行で終わるので、最後の空の行は数えない
-                int lineCount = StringUtility.SplitLines(output).Length - 1;
-                statusLabel.Text = "作成しました（" + lineCount + " 行、" + seriesCount + " 系列）。";
+                UpdateOutput();
             }
             catch (Exception ex)
             {
@@ -368,6 +458,120 @@ namespace CsvToPlantUml
                     throw;
                 }
 
+                ShowError(ex.Message);
+            }
+        }
+
+        private static string GetSeriesText(int index, string name)
+        {
+            string id = TimingChartConverter.GetSeriesId(index);
+            return name == id ? id : id + ": " + name;
+        }
+
+        private void SetSeries(List<string> names)
+        {
+            var texts = new List<string>();
+            for (int i = 0; i < names.Count; i++)
+            {
+                texts.Add(GetSeriesText(i, names[i]));
+            }
+
+            // 系列が前回と同じなら選択を引き継ぎ、違えばすべて選択した状態にする
+            bool isSame = texts.Count == seriesList.Items.Count;
+            for (int i = 0; isSame && i < texts.Count; i++)
+            {
+                isSame = texts[i] == (string)seriesList.Items[i];
+            }
+
+            if (isSame)
+            {
+                return;
+            }
+
+            isUpdatingSeries = true;
+            try
+            {
+                seriesList.BeginUpdate();
+                seriesList.Items.Clear();
+                foreach (string text in texts)
+                {
+                    seriesList.Items.Add(text, true);
+                }
+
+                seriesList.EndUpdate();
+            }
+            finally
+            {
+                isUpdatingSeries = false;
+            }
+        }
+
+        private void SetAllSeriesChecked(bool isChecked)
+        {
+            isUpdatingSeries = true;
+            try
+            {
+                for (int i = 0; i < seriesList.Items.Count; i++)
+                {
+                    seriesList.SetItemChecked(i, isChecked);
+                }
+            }
+            finally
+            {
+                isUpdatingSeries = false;
+            }
+
+            UpdateOutput();
+        }
+
+        private void UpdateOutput()
+        {
+            // 読み込みに成功したデータが無いときは、選択を変えても何もしない
+            if (loadedData == null)
+            {
+                return;
+            }
+
+            var selection = new bool[seriesList.Items.Count];
+            for (int i = 0; i < selection.Length; i++)
+            {
+                selection[i] = seriesList.GetItemChecked(i);
+            }
+
+            if (selection.Length > 0 && Array.IndexOf(selection, true) < 0)
+            {
+                SetOutput(string.Empty);
+                statusLabel.Text = "出力する系列を 1 つ以上選んでください。";
+                return;
+            }
+
+            try
+            {
+                int seriesCount;
+                string output = TimingChartConverter.Convert(loadedData, loadedNames, selection, out seriesCount);
+                SetOutput(output);
+
+                // 出力は改行で終わるので、最後の空の行は数えない
+                int lineCount = StringUtility.SplitLines(output).Length - 1;
+                int selectedCount = 0;
+                foreach (bool value in selection)
+                {
+                    if (value)
+                    {
+                        selectedCount++;
+                    }
+                }
+
+                statusLabel.Text = "作成しました（" + lineCount + " 行、" + selectedCount + " / " + seriesCount + " 系列）。";
+            }
+            catch (Exception ex)
+            {
+                if (!IsExpected(ex))
+                {
+                    throw;
+                }
+
+                SetOutput(string.Empty);
                 ShowError(ex.Message);
             }
         }
