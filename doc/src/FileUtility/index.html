@@ -15,6 +15,7 @@
 <li><a href="#メソッド">メソッド</a>
 <ul>
 <li><a href="#EnsureDirectory"><code>EnsureDirectory(string filePath)</code></a></li>
+<li><a href="#ReadAllLinesShared"><code>ReadAllLinesShared(string path, Encoding encoding)</code></a></li>
 <li><a href="#ReadAllTextShared"><code>ReadAllTextShared(string path, Encoding encoding)</code></a></li>
 <li><a href="#WriteAllTextAtomic"><code>WriteAllTextAtomic(string path, string contents, Encoding encoding)</code></a></li>
 </ul>
@@ -31,7 +32,7 @@
 
 <p class="source">ソース: <a href="../../../src/CommonUtil/FileUtility.cs">FileUtility.cs</a></p>
 
-<p class="version">バージョン: 2.0.1（変更点は末尾の「<a href="#history">更新履歴</a>」を参照）</p>
+<p class="version">バージョン: 2.1.0（変更点は末尾の「<a href="#history">更新履歴</a>」を参照）</p>
 
 <h2 id="メソッド">メソッド</h2>
 
@@ -43,6 +44,18 @@
 
 <ul>
 <li><code>filePath</code> が null の場合は <code>ArgumentNullException</code>、空文字列の場合は <code>ArgumentException</code>。</li>
+</ul>
+
+<h3 id="ReadAllLinesShared"><code>ReadAllLinesShared(string path, Encoding encoding)</code></h3>
+
+<p>ファイルの全行を共有モード（<code>FileShare.ReadWrite | FileShare.Delete</code>）で読み込み、1 行を 1 要素とする <code>string[]</code> で返します。他のプロセスが書き込み中のログファイルなども読めます。</p>
+
+<ul>
+<li>行の分け方は <code>File.ReadAllLines</code> と同じです。CRLF・LF・CR を区切りとし、各要素に改行は含みません。</li>
+<li>空行は空文字列の要素として含めます。末尾の改行の後ろに空の要素は付けません。</li>
+<li>空のファイルの場合は要素数 0 の配列を返します。</li>
+<li><code>encoding</code> は文字コードです。ファイルに BOM がある場合は BOM を優先します。</li>
+<li>引数が null の場合は <code>ArgumentNullException</code>、<code>path</code> が空文字列の場合は <code>ArgumentException</code>。</li>
 </ul>
 
 <h3 id="ReadAllTextShared"><code>ReadAllTextShared(string path, Encoding encoding)</code></h3>
@@ -72,6 +85,12 @@ FileUtility.WriteAllTextAtomic(@"C:\data\settings\app.json", json, Encoding.UTF8
 // 他のアプリが書き込み中のログを読む
 string log = FileUtility.ReadAllTextShared(@"C:\logs\app.log", Encoding.UTF8);
 
+// 他のアプリが書き込み中のログを 1 行ずつ処理する
+foreach (string line in FileUtility.ReadAllLinesShared(@"C:\logs\app.log", Encoding.UTF8))
+{
+    Console.WriteLine(line);
+}
+
 // 出力先のフォルダを用意してから別の処理で書き込む
 FileUtility.EnsureDirectory(@"C:\output\report.csv");</code></pre>
 
@@ -100,6 +119,7 @@ FileUtility.EnsureDirectory(@"C:\output\report.csv");</code></pre>
 <tr><th>バージョン</th><th>日付</th><th>変更点</th></tr>
 </thead>
 <tbody>
+<tr><td>2.1.0</td><td>2026-12-29</td><td>機能追加: ファイルの全行を共有モードで読み込み、<code>string[]</code> で返す <code>ReadAllLinesShared</code> を追加。</td></tr>
 <tr><td>2.0.1</td><td>2026-12-26</td><td>ドキュメントを <code>FileUtility.md</code> から HTML（<code>doc/src/FileUtility/index.html</code>）に移し、1 行目のコメントの参照先を変更（動作の変更なし）。</td></tr>
 <tr><td>2.0.0</td><td>2026-12-18</td><td>仕様変更: 名前空間を <code>CSharpSamples</code> から <code>CommonUtil</code> に変更（型名・メンバーは変更なし）。<code>using CSharpSamples;</code> や <code>CSharpSamples.FileUtility</code> のような完全修飾名で参照している箇所は、そのままではビルドエラーになるため <code>CommonUtil</code> に書き換える。</td></tr>
 <tr><td>1.0.0</td><td>2026-12-17</td><td>更新履歴の記録を開始（この時点の内容を 1.0.0 とする）。</td></tr>

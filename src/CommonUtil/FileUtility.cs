@@ -1,6 +1,7 @@
-﻿// バージョン: 2.0.1（変更点は doc/src/FileUtility/index.html の「更新履歴」を参照）
+﻿// バージョン: 2.1.0（変更点は doc/src/FileUtility/index.html の「更新履歴」を参照）
 
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Text;
 
@@ -29,6 +30,29 @@ namespace CommonUtil
             if (!string.IsNullOrEmpty(directory) && !Directory.Exists(directory))
             {
                 Directory.CreateDirectory(directory);
+            }
+        }
+
+        /// <summary>
+        /// 他のプロセスが書き込み中のファイルでも読めるように、共有モードで全行を読み込みます。
+        /// </summary>
+        /// <param name="path">ファイルのパス。</param>
+        /// <param name="encoding">文字コード。</param>
+        /// <returns>ファイルの各行（改行は含まない）。</returns>
+        public static string[] ReadAllLinesShared(string path, Encoding encoding)
+        {
+            ThrowIfNullOrEmpty(path, "path");
+            ThrowIfNull(encoding, "encoding");
+            using (var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+            using (var reader = new StreamReader(stream, encoding, true))
+            {
+                var lines = new List<string>();
+                string line;
+                while ((line = reader.ReadLine()) != null)
+                {
+                    lines.Add(line);
+                }
+                return lines.ToArray();
             }
         }
 
