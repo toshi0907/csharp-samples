@@ -16,7 +16,7 @@ $csc = @((Join-Path $msbuildDir 'Roslyn\csc.exe'), (Join-Path $msbuildDir '..\Ro
     Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
 if (-not $csc) { throw "csc.exe が見つかりません。" }
 
-$references = @('mscorlib.dll', 'System.dll', 'System.Core.dll', 'System.Drawing.dll', 'System.Windows.Forms.dll') |
+$references = @('mscorlib.dll', 'System.dll', 'System.Core.dll', 'System.Drawing.dll', 'System.Web.Extensions.dll', 'System.Windows.Forms.dll') |
     ForEach-Object { '/reference:' + (Join-Path $ReferencePath $_) }
 
 $outDir = Join-Path ([System.IO.Path]::GetTempPath()) ('CommonUtil.Standalone.' + [Guid]::NewGuid().ToString('N'))
