@@ -44,6 +44,7 @@ Excel・Outlook を操作するクラスは COM の遅延バインディング�
 | [`FileUtility`](doc/src/FileUtility/index.html) | フォルダ作成、共有モードでの読み込み、一時ファイル経由の安全な保存 |
 | [`CsvUtility`](doc/src/CsvUtility/index.html) | CSV の 1 行の分割と組み立て |
 | [`IniFile`](doc/src/IniFile/index.html) | INI 形式の設定ファイルの読み書き。セクションとキーを指定した値（文字列・整数・小数・真偽値）の取得と設定、一覧の取得、削除ができる。キーが無い場合や変換できない場合は既定値を返す。文字コードを指定でき、保存時に元のファイルのコメント行・空行・並び順を維持する |
+| [`JsonUtility`](doc/src/JsonUtility/index.html) | JSON とクラスの相互変換、型を決めない読み込みと `a.b[0]` のようなパスでの値の取り出し、インデントと改行付きの整形、UTF-8 のファイルの読み書き。不正な JSON のときに例外を投げずに false を返す `Try` 系のメソッドがある。標準の `JavaScriptSerializer` を使うため、`System.Web.Extensions` の参照が必要 |
 | [`PathTypeUtility`](doc/src/PathTypeUtility/index.html) | 文字列が URL（http・https・ftp）・ファイル・フォルダのどれに当たるかの判定。ファイルとフォルダは存在するかどうかで判定し、結果は同じファイルにある `PathType` 列挙型（`None`・`Url`・`File`・`Directory`）で返す |
 | [`AssemblyUtility`](doc/src/AssemblyUtility/index.html) | アセンブリのビルド日付・ビルド日時（ファイルの最終書き込み日時）の文字列 |
 | [`ProcessUtility`](doc/src/ProcessUtility/index.html) | フォルダをエクスプローラーで開く、ファイルをコピーしてから既定のアプリで開く、URL を開く、ワークスペース ファイルを VSCode で開く、コマンドを実行して標準出力・標準エラー・終了コードを取得する（タイムアウト・作業フォルダ・文字コードを指定可）。実行した結果は同じファイルにある `ProcessRunResult` クラスで返す |
@@ -176,7 +177,7 @@ public static string LeftOrEmpty(string value, int length)
 
 | 対象 | ルール |
 | --- | --- |
-| 他のファイルへの依存 | ライブラリ内の他のファイルにある型やメソッドを使わない（`Guard` や `FileUtility` も使わない）。使ってよいのは .NET Framework 4.5 の標準ライブラリ（`System`・`System.Core`・`System.Drawing`・`System.Windows.Forms`）だけ |
+| 他のファイルへの依存 | ライブラリ内の他のファイルにある型やメソッドを使わない（`Guard` や `FileUtility` も使わない）。使ってよいのは .NET Framework 4.5 の標準ライブラリ（`System`・`System.Core`・`System.Drawing`・`System.Web.Extensions`・`System.Windows.Forms`）だけ。`System.Web.Extensions` を使うのは `JsonUtility` だけ |
 | 関連する型 | 一緒に使う型（結果を表す列挙型、情報を表すクラスなど）は同じファイルにまとめる（例: `PathTypeUtility.cs` の `PathType`） |
 | 共通の処理 | 引数チェックのように複数のファイルで必要な処理は、他のファイルを呼ばずに各ファイルに書く。引数チェックの補助メソッドは `private static` の `ThrowIfNull`・`ThrowIfNullOrEmpty`・`ThrowIfOutOfRange` とし、例外の種類とメッセージを `Guard` と揃える |
 | 確認 | CI（`scripts/Test-Standalone.ps1`）で各ファイルを 1 つずつ単独でコンパイルし、依存があればエラーにする |

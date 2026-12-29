@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>JsonUtility - CommonUtil</title>
+<link rel="stylesheet" href="../../style.css" />
+</head>
+<body>
+<header class="path"><a href="../../index.html">csharp-samples</a> / <a href="../index.html">CommonUtil</a> / JsonUtility</header>
+<div class="page">
+<nav class="toc">
+<h2>目次</h2>
+<ul>
+<li><a href="#準備">準備（参照の追加）</a></li>
+<li><a href="#注意点">注意点</a></li>
+<li><a href="#メソッド">メソッド</a>
+<ul>
+<li><a href="#Serialize"><code>Serialize(object value)</code>・<code>Serialize(object value, bool indented)</code></a></li>
+<li><a href="#Deserialize"><code>Deserialize&lt;T&gt;(string json)</code></a></li>
+<li><a href="#TryDeserialize"><code>TryDeserialize&lt;T&gt;(string json, out T value)</code></a></li>
+<li><a href="#Parse"><code>Parse(string json)</code></a></li>
+<li><a href="#TryParse"><code>TryParse(string json, out object root)</code></a></li>
+<li><a href="#GetValue"><code>GetValue&lt;T&gt;(object root, string path)</code></a></li>
+<li><a href="#GetValueDefault"><code>GetValue&lt;T&gt;(object root, string path, T defaultValue)</code></a></li>
+<li><a href="#TryGetValue"><code>TryGetValue&lt;T&gt;(object root, string path, out T value)</code></a></li>
+<li><a href="#Format"><code>Format(string json)</code></a></li>
+<li><a href="#ReadFile"><code>ReadFile&lt;T&gt;(string path)</code></a></li>
+<li><a href="#TryReadFile"><code>TryReadFile&lt;T&gt;(string path, out T value)</code></a></li>
+<li><a href="#WriteFile"><code>WriteFile(string path, object value)</code>・<code>WriteFile(string path, object value, bool indented)</code></a></li>
+</ul>
+</li>
+<li><a href="#パスの書き方">パスの書き方</a></li>
+<li><a href="#使用例">使用例</a></li>
+<li><a href="#継承して使う">継承して使う</a></li>
+<li><a href="#history">更新履歴</a></li>
+</ul>
+</nav>
+<main>
+<h1>JsonUtility</h1>
+
+<p class="lead">JSON を扱うメソッドを提供します。クラスと JSON の相互変換、型を決めない読み込みとパスでの値の取り出し、整形、UTF-8 のファイルの読み書きができます。変換には .NET Framework 標準の <code>JavaScriptSerializer</code> を使います。</p>
+
+<p class="source">ソース: <a href="../../../src/CommonUtil/JsonUtility.cs">JsonUtility.cs</a></p>
+
+<p class="version">バージョン: 1.0.0（変更点は末尾の「<a href="#history">更新履歴</a>」を参照）</p>
+
+<h2 id="準備">準備（参照の追加）</h2>
+
+<p><code>System.Web.Extensions</code> アセンブリの参照が必要です（<code>CommonUtil</code> のプロジェクトには追加済みです）。<code>JsonUtility.cs</code> をコピーして使う場合や、派生クラスで <code>CreateSerializer</code> を使う場合は、利用側のプロジェクトで「参照の追加」→「アセンブリ」→「フレームワーク」から <code>System.Web.Extensions</code> を追加してください。.NET Framework の標準のアセンブリなので、NuGet パッケージは不要です。</p>
+
+<h2 id="注意点">注意点</h2>
+
+<ul>
+<li>小〜中規模の JSON を扱う前提です。内容をすべてメモリに読み込みます。</li>
+<li>サイズの上限: <code>JavaScriptSerializer</code> の既定の上限（2,097,152 文字）は使わず、<code>MaxJsonLength</code> を <code>int.MaxValue</code> にしています。実際の上限は使えるメモリで決まります。外部から受け取る JSON は、必要なら渡す前に長さを確認してください。</li>
+<li>入れ子の深さの上限は、<code>JavaScriptSerializer</code> の既定の 100 段です。</li>
+<li>日時の形式: <code>DateTime</code> は <code>"\/Date(1798506123000)\/"</code> の形式（1970-01-01 00:00:00 UTC からのミリ秒）で出力します。読み込むと UTC の <code>DateTime</code> になるため、現地の時刻が必要な場合は <code>ToLocalTime()</code> を使ってください。ISO 8601 などの形式で出力したい場合は、文字列のプロパティにして変換します。</li>
+<li>読み込みは JSON の規格より緩く、単引用符で囲んだ文字列など、規格外の書き方も一部受け付けます。規格に合っているかの検査には使えません。</li>
+</ul>
+
+<h2 id="メソッド">メソッド</h2>
+
+<p>すべて <code>public static</code> です。複数のスレッドから同時に呼べます。</p>
+
+<h3 id="Serialize"><code>Serialize(object value)</code>・<code>Serialize(object value, bool indented)</code></h3>
+
+<p>値を JSON の文字列に変換します。<code>indented</code> を省略するか false にすると改行の無い JSON、true にするとインデント（空白 2 文字）と改行（<code>Environment.NewLine</code>）付きの JSON になります。</p>
+
+<ul>
+<li>クラスは public なプロパティとフィールドが対象です。名前は C# の名前のまま出力します。</li>
+<li><code>value</code> が null の場合は <code>null</code> という文字列を返します。</li>
+<li>日本語はそのまま出力します。<code>&lt;</code>・<code>&gt;</code>・<code>&amp;</code>・<code>'</code> は <code>\u003c</code> のような形式で出力します（読み込むと元の文字に戻ります）。</li>
+<li>列挙型は数値で出力します。</li>
+<li>循環参照がある場合は <code>InvalidOperationException</code>、入れ子が深すぎる場合（100 段まで）は <code>ArgumentException</code>。</li>
+</ul>
+
+<h3 id="Deserialize"><code>Deserialize&lt;T&gt;(string json)</code></h3>
+
+<p>JSON を型 <code>T</code> の値に変換します。</p>
+
+<ul>
+<li>クラスには引数なしのコンストラクターと、設定できる public なプロパティ（またはフィールド）が必要です。プロパティ名の大文字と小文字は区別しません。JSON に無いプロパティは初期値のまま、クラスに無いキーは無視します。</li>
+<li>不正な JSON、空文字列や空白だけの文字列、<code>T</code> に変換できない値の場合は <code>FormatException</code>（元の例外は <code>InnerException</code>）。</li>
+<li><code>json</code> が null の場合は <code>ArgumentNullException</code>。JSON の <code>null</code> は、参照型と null 許容型では null になり、それ以外の値型では <code>FormatException</code> になります。</li>
+</ul>
+
+<h3 id="TryDeserialize"><code>TryDeserialize&lt;T&gt;(string json, out T value)</code></h3>
+
+<p><code>Deserialize&lt;T&gt;</code> と同じ変換を、例外を投げずに行います。</p>
+
+<ul>
+<li>変換できた場合は true を返します。不正な JSON、<code>T</code> に変換できない値、null の場合は false を返し、<code>value</code> は型の既定値になります。</li>
+</ul>
+
+<h3 id="Parse"><code>Parse(string json)</code></h3>
+
+<p>型を決めずに JSON を読み込みます（<code>Deserialize&lt;object&gt;</code> と同じ）。戻り値は <code>GetValue</code> に渡して使います。</p>
+
+<ul>
+<li>オブジェクトは <code>Dictionary&lt;string, object&gt;</code>、配列は <code>object[]</code>、文字列は <code>string</code>、真偽値は <code>bool</code>、<code>null</code> は null になります。数値は大きさと書き方に合わせて <code>int</code>・<code>long</code>・<code>decimal</code>・<code>double</code> のどれかになります。</li>
+<li>例外は <code>Deserialize&lt;T&gt;</code> と同じです。</li>
+</ul>
+
+<h3 id="TryParse"><code>TryParse(string json, out object root)</code></h3>
+
+<p><code>Parse</code> と同じ読み込みを、例外を投げずに行います。</p>
+
+<ul>
+<li>読み込めた場合は true を返します。JSON が <code>null</code> の場合も true で、<code>root</code> は null です。</li>
+<li>不正な JSON や null の場合は false を返し、<code>root</code> は null になります。</li>
+</ul>
+
+<h3 id="GetValue"><code>GetValue&lt;T&gt;(object root, string path)</code></h3>
+
+<p><code>Parse</code> で読み込んだ値 <code>root</code> から、パスで指定した値を型 <code>T</code> で取り出します。パスの書き方は「<a href="#パスの書き方">パスの書き方</a>」を参照してください。</p>
+
+<ul>
+<li>数値から文字列、文字列から数値のような変換もします。オブジェクトや配列は、クラスや <code>int[]</code> などの型を指定して取り出せます。</li>
+<li>値が無い場合は <code>KeyNotFoundException</code>、<code>T</code> に変換できない場合は <code>FormatException</code>。小数は整数に変換できません。</li>
+<li>値が JSON の <code>null</code> の場合は、<code>T</code> が参照型か null 許容型なら null を返し、それ以外は <code>FormatException</code>。</li>
+<li><code>path</code> が null の場合は <code>ArgumentNullException</code>、空文字列や正しくない形式の場合は <code>ArgumentException</code>。</li>
+<li><code>root</code> には <code>Parse</code> の戻り値を渡します。JSON の文字列をそのまま渡すと、値が無いものとして扱います。</li>
+</ul>
+
+<h3 id="GetValueDefault"><code>GetValue&lt;T&gt;(object root, string path, T defaultValue)</code></h3>
+
+<p>パスで指定した値を取り出し、取り出せない場合は <code>defaultValue</code> を返します。</p>
+
+<ul>
+<li>値が無い場合と、<code>T</code> に変換できない場合に <code>defaultValue</code> を返します。</li>
+<li>値が JSON の <code>null</code> で <code>T</code> が参照型か null 許容型の場合は、<code>defaultValue</code> ではなく null を返します。</li>
+<li><code>path</code> の形式が正しくない場合は、例外を投げます（<code>GetValue&lt;T&gt;(object root, string path)</code> と同じ）。</li>
+</ul>
+
+<h3 id="TryGetValue"><code>TryGetValue&lt;T&gt;(object root, string path, out T value)</code></h3>
+
+<p>パスで指定した値を取り出せた場合は true を返します。</p>
+
+<ul>
+<li>値が無い場合と、<code>T</code> に変換できない場合は false を返し、<code>value</code> は型の既定値になります。</li>
+<li><code>path</code> の形式が正しくない場合は、例外を投げます（<code>GetValue&lt;T&gt;(object root, string path)</code> と同じ）。</li>
+</ul>
+
+<h3 id="Format"><code>Format(string json)</code></h3>
+
+<p>JSON の文字列をインデント（空白 2 文字）と改行付きに整形します。</p>
+
+<ul>
+<li>キーの順序、数値や文字列の書き方は変えません。空のオブジェクトと配列は <code>{}</code>・<code>[]</code> のままにします。</li>
+<li>例外は <code>Parse</code> と同じです。</li>
+</ul>
+
+<h3 id="ReadFile"><code>ReadFile&lt;T&gt;(string path)</code></h3>
+
+<p>UTF-8 の JSON ファイルを読み込み、型 <code>T</code> の値に変換します。型を決めずに読み込む場合は <code>ReadFile&lt;object&gt;</code> を使います。</p>
+
+<ul>
+<li>BOM の有無はどちらでもかまいません。</li>
+<li>ファイルが無い、開けないなどの場合は <code>File.ReadAllText</code> の例外（<code>FileNotFoundException</code> など）、内容を変換できない場合は <code>FormatException</code>。</li>
+<li><code>path</code> が null の場合は <code>ArgumentNullException</code>、空文字列の場合は <code>ArgumentException</code>。</li>
+</ul>
+
+<h3 id="TryReadFile"><code>TryReadFile&lt;T&gt;(string path, out T value)</code></h3>
+
+<p><code>ReadFile&lt;T&gt;</code> と同じ読み込みを、失敗しても例外を投げずに行います。</p>
+
+<ul>
+<li>読み込めた場合は true を返します。不正な JSON、<code>T</code> に変換できない値のほか、ファイルが無い場合や読み込めない場合（<code>IOException</code>・<code>UnauthorizedAccessException</code>）も false を返し、<code>value</code> は型の既定値になります。</li>
+<li><code>path</code> が null、空文字列、使えない形式の場合は、引数の誤りとして例外を投げます。</li>
+</ul>
+
+<h3 id="WriteFile"><code>WriteFile(string path, object value)</code>・<code>WriteFile(string path, object value, bool indented)</code></h3>
+
+<p>値を JSON に変換し、UTF-8（BOM なし）でファイルに保存します。<code>indented</code> の意味は <code>Serialize</code> と同じです。</p>
+
+<ul>
+<li>保存先のフォルダが無ければ作成し、ファイルがあれば上書きします。</li>
+<li>ファイルを開く前に変換するため、変換に失敗した場合は元のファイルを変更しません。変換の例外は <code>Serialize</code> と同じです。</li>
+<li>書き込みの途中で中断したときに備える必要がある場合は、<code>Serialize</code> の結果を <a href="../FileUtility/index.html">FileUtility</a> の <code>WriteAllTextAtomic</code> で保存してください。</li>
+<li><code>path</code> が null の場合は <code>ArgumentNullException</code>、空文字列の場合は <code>ArgumentException</code>。</li>
+</ul>
+
+<h2 id="パスの書き方">パスの書き方</h2>
+
+<div class="table"><table>
+<thead>
+<tr><th>書き方</th><th>意味</th></tr>
+</thead>
+<tbody>
+<tr><td><code>a</code></td><td>キー <code>a</code> の値</td></tr>
+<tr><td><code>a.b</code></td><td><code>a</code> の中のキー <code>b</code> の値</td></tr>
+<tr><td><code>a.b[0]</code></td><td>配列 <code>a.b</code> の先頭の要素（番号は 0 から）</td></tr>
+<tr><td><code>a[0][1].c</code></td><td>配列の中の配列の要素にあるキー <code>c</code> の値</td></tr>
+<tr><td><code>[0].a</code></td><td>全体が配列の場合の、先頭の要素のキー <code>a</code> の値</td></tr>
+</tbody>
+</table></div>
+
+<ul>
+<li>キーの大文字と小文字は区別します。空白も含めてそのままキーとして扱います。</li>
+<li><code>.</code>・<code>[</code>・<code>]</code> を含むキーはパスでは指定できません。<code>GetValue&lt;IDictionary&lt;string, object&gt;&gt;</code> で親のオブジェクトを取り出すか、<code>Parse</code> の戻り値を <code>IDictionary&lt;string, object&gt;</code> にキャストして、キーを直接指定してください。</li>
+</ul>
+
+<h2 id="使用例">使用例</h2>
+
+<pre><code class="language-csharp">public class Settings
+{
+    public string Name { get; set; }
+    public int Interval { get; set; }
+    public List&lt;string&gt; Targets { get; set; }
+}
+
+// クラスと JSON の相互変換
+var settings = new Settings { Name = "東京", Interval = 5, Targets = new List&lt;string&gt; { "a", "b" } };
+string json = JsonUtility.Serialize(settings);
+// {"Name":"東京","Interval":5,"Targets":["a","b"]}
+Settings copy = JsonUtility.Deserialize&lt;Settings&gt;(json);
+
+// ファイルの読み書き（整形して保存し、読めない場合は初期値を使う）
+JsonUtility.WriteFile(@"C:\data\settings.json", settings, true);
+Settings loaded;
+if (!JsonUtility.TryReadFile(@"C:\data\settings.json", out loaded))
+{
+    loaded = new Settings();
+}</code></pre>
+
+<pre><code class="language-csharp">// 型を決めずに読み込み、パスで値を取り出す
+object root;
+if (JsonUtility.TryParse("{\"a\":{\"b\":[10,{\"c\":\"x\"}]}}", out root))
+{
+    int first = JsonUtility.GetValue&lt;int&gt;(root, "a.b[0]");            // 10
+    string c = JsonUtility.GetValue&lt;string&gt;(root, "a.b[1].c");        // x
+    int timeout = JsonUtility.GetValue(root, "a.timeout", 30);        // 無いので 30
+}
+
+// 整形する
+Console.WriteLine(JsonUtility.Format("{\"a\":[1,2],\"b\":{}}"));
+// {
+//   "a": [
+//     1,
+//     2
+//   ],
+//   "b": {}
+// }</code></pre>
+
+<h2 id="継承して使う">継承して使う</h2>
+
+<p>インスタンスは作れませんが、継承してメソッドを追加できます。次の <code>protected</code> メンバーを使えます。</p>
+
+<ul>
+<li><code>IndentText</code>: 1 段分のインデント（空白 2 文字）の定数。</li>
+<li><code>CreateSerializer()</code>: サイズの上限を外した <code>JavaScriptSerializer</code> を作成する。</li>
+<li><code>Indent(string json)</code>: 正しい JSON を、検査せずに整形する。</li>
+<li><code>SplitPath(string path)</code>: パスをキー（<code>string</code>）と番号（<code>int</code>）の一覧に分ける。形式が正しくない場合は <code>ArgumentException</code>。</li>
+<li><code>TryFind(object root, string path, out object value)</code>: パスで指定した値を、変換せずに探す。</li>
+<li><code>TryConvert&lt;T&gt;(object source, out T value)</code>: 読み込んだ値を型 <code>T</code> に変換する。</li>
+</ul>
+
+<pre><code class="language-csharp">public class MyJsonUtility : JsonUtility
+{
+    protected MyJsonUtility()
+    {
+    }
+
+    // 独自のコンバーターを使って変換する
+    public static string Serialize(object value, JavaScriptConverter converter)
+    {
+        JavaScriptSerializer serializer = CreateSerializer();
+        serializer.RegisterConverters(new[] { converter });
+        return serializer.Serialize(value);
+    }
+}</code></pre>
+
+<h2 id="history">更新履歴</h2>
+
+<p>新しいバージョンを上に書きます。バージョンの付け方は <a href="../../../README.md">README</a> の「バージョン管理と更新履歴」を参照してください。</p>
+
+<div class="table"><table>
+<thead>
+<tr><th>バージョン</th><th>日付</th><th>変更点</th></tr>
+</thead>
+<tbody>
+<tr><td>1.0.0</td><td>2026-12-29</td><td>新規作成。</td></tr>
+</tbody>
+</table></div>
+</main>
+</div>
+</body>
+</html>
