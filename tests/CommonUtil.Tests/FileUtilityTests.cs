@@ -67,6 +67,64 @@ namespace CommonUtil.Tests
         }
 
         [Test]
+        public void ReadAllLinesShared_MixedNewLines_SplitsAndKeepsEmptyLines()
+        {
+            string path = WriteFile("mixed.txt", "a\r\nb\nc\r\r\n\nd", new UTF8Encoding(false));
+            AssertLines(new[] { "a", "b", "c", "", "", "d" }, path, Encoding.UTF8);
+        }
+
+        [Test]
+        public void ReadAllLinesShared_TrailingNewLine_DoesNotAddEmptyElement()
+        {
+            string path = WriteFile("trailing.txt", "a\r\nb\r\n", new UTF8Encoding(false));
+            AssertLines(new[] { "a", "b" }, path, Encoding.UTF8);
+
+            // 末尾に空行がある場合は、その空行だけを含める
+            path = WriteFile("trailing2.txt", "a\n\n", new UTF8Encoding(false));
+            AssertLines(new[] { "a", "" }, path, Encoding.UTF8);
+        }
+
+        [Test]
+        public void ReadAllLinesShared_EmptyFile_ReturnsEmptyArray()
+        {
+            string path = WriteFile("empty.txt", "", new UTF8Encoding(false));
+            Assert.AreEqual(0, FileUtility.ReadAllLinesShared(path, Encoding.UTF8).Length);
+        }
+
+        [Test]
+        public void ReadAllLinesShared_UsesEncodingButPrefersBom()
+        {
+            Encoding shiftJis = Encoding.GetEncoding(932);
+            string path = WriteFile("sjis.txt", "日本語\r\n表示", shiftJis);
+            AssertLines(new[] { "日本語", "表示" }, path, shiftJis);
+
+            path = WriteFile("bom.txt", "日本語\r\n表示", new UTF8Encoding(true));
+            AssertLines(new[] { "日本語", "表示" }, path, shiftJis);
+        }
+
+        [Test]
+        public void ReadAllLinesShared_FileOpenForWriting_CanRead()
+        {
+            string path = Path.Combine(workDirectory, "log.txt");
+            Directory.CreateDirectory(workDirectory);
+            using (var writer = new StreamWriter(new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.ReadWrite), Encoding.UTF8))
+            {
+                writer.Write("ログ1\r\nログ2");
+                writer.Flush();
+
+                Assert.SequenceEqual(new[] { "ログ1", "ログ2" }, FileUtility.ReadAllLinesShared(path, Encoding.UTF8));
+            }
+        }
+
+        [Test]
+        public void ReadAllLinesShared_InvalidArguments_Throws()
+        {
+            Assert.Throws<ArgumentNullException>(() => FileUtility.ReadAllLinesShared(null, Encoding.UTF8));
+            Assert.Throws<ArgumentException>(() => FileUtility.ReadAllLinesShared("", Encoding.UTF8));
+            Assert.Throws<ArgumentNullException>(() => FileUtility.ReadAllLinesShared("a.txt", null));
+        }
+
+        [Test]
         public void CanBeInheritedButNotInstantiated()
         {
             // static class は継承できないため、protected コンストラクターを持つ通常のクラスにしている
@@ -81,6 +139,23 @@ namespace CommonUtil.Tests
             string path = Path.Combine(workDirectory, "derived.txt");
             DerivedFileUtility.WriteUtf8(path, "派生クラス");
             Assert.AreEqual("派生クラス", FileUtility.ReadAllTextShared(path, Encoding.UTF8));
+        }
+
+        /// <summary>作業フォルダにファイルを作り、そのパスを返す。</summary>
+        private string WriteFile(string name, string contents, Encoding encoding)
+        {
+            string path = Path.Combine(workDirectory, name);
+            Directory.CreateDirectory(workDirectory);
+            File.WriteAllText(path, contents, encoding);
+            return path;
+        }
+
+        /// <summary>読み込んだ行が期待どおりで、File.ReadAllLines の結果とも同じことを確認する。</summary>
+        private static void AssertLines(string[] expected, string path, Encoding encoding)
+        {
+            string[] actual = FileUtility.ReadAllLinesShared(path, encoding);
+            Assert.SequenceEqual(expected, actual);
+            Assert.SequenceEqual(File.ReadAllLines(path, encoding), actual);
         }
 
         /// <summary>継承できることを確認するための派生クラス。</summary>
