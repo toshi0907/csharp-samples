@@ -131,6 +131,7 @@ try {
     Test-Search 'ワイルドカード' $root '*.xls' @('other\a.xls') 1
     Test-Search 'ワイルドカードと部分一致' $root 'rep*.??? O' @('other\REPORT.txt') 1
     Test-Search '260 文字を超えるパス' $root 'longtarget' @("$deep\longtarget\") 1
+    Test-Search '260 文字を超えるフォルダを指定' @("$root\$deep\longtarget\..\", "$root\other") 'longtarget' @("$deep\longtarget\")
     Test-Search '空のフォルダ' "$root\empty\" '*' @()
     Test-Search '二重引用符付きのパス' "`"$root\other`"" 'a.xls' @('other\a.xls')
     Test-Search '複数のフォルダ' @("$root\other", '', "$root\Report2024\") 'report' @('other\REPORT.txt', 'other\report_link\', $file)

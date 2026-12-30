@@ -9,6 +9,7 @@ using System.Linq;
 using System.Reflection;
 using System.Runtime.ExceptionServices;
 using System.Runtime.InteropServices;
+using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
@@ -240,13 +241,8 @@ namespace PathFinder
             {
                 current = new PathSearch(folderBox.Lines, searchBox.Text);
             }
-            catch (Exception ex)
+            catch (ArgumentException ex)
             {
-                if (!(ex is ArgumentException || ex is NotSupportedException || ex is PathTooLongException))
-                {
-                    throw;
-                }
-
                 ShowWarning(ex.Message);
                 return;
             }
@@ -726,8 +722,23 @@ namespace PathFinder
                 throw new ArgumentException("フォルダは絶対パスで指定してください。\n" + folderPath);
             }
 
-            path = Path.GetFullPath(path).TrimEnd('\\');
+            path = GetFullPath(path).TrimEnd('\\');
             return path.Length == 2 ? path + "\\" : path;
+        }
+
+        /// <summary>
+        /// .. などを含まないパスにします（Path.GetFullPath は 260 文字以上のパスで例外になるので使いません）。
+        /// </summary>
+        private static string GetFullPath(string path)
+        {
+            var buffer = new StringBuilder(NativeMethods.MaxExtendedPath);
+            int length = NativeMethods.GetFullPathName(path, buffer.Capacity, buffer, IntPtr.Zero);
+            if (length == 0 || length >= buffer.Capacity)
+            {
+                throw new ArgumentException("フォルダのパスが正しくありません。\n" + path);
+            }
+
+            return buffer.ToString();
         }
 
         /// <summary>
@@ -902,8 +913,12 @@ namespace PathFinder
             public const uint AttributeDirectory = 0x10;
             public const uint AttributeReparsePoint = 0x400;
             public const uint ReparseTagNameSurrogate = 0x20000000;
+            public const int MaxExtendedPath = 32768;
             public const int ErrorFileNotFound = 2;
             public const int ErrorNoMoreFiles = 18;
+
+            [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true, EntryPoint = "GetFullPathNameW", ExactSpelling = true)]
+            public static extern int GetFullPathName(string fileName, int bufferLength, StringBuilder buffer, IntPtr filePart);
 
             [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true, EntryPoint = "FindFirstFileExW", ExactSpelling = true)]
             public static extern SafeFindHandle FindFirstFileEx(
