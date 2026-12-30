@@ -180,6 +180,7 @@ try {
     $editedCopy = Join-Path $copyDir 'edited.cmd'
     Copy-Item -LiteralPath $source -Destination $edited
     Remove-Item -LiteralPath $marker -ErrorAction SilentlyContinue
+    Test-Buttons '変更するコピー（いったん非表示）' { Set-Text 'none' } ''
     Test-Buttons '変更するコピー（表示）' { Set-FileDrop $edited } 'FILE FOLDER'
     Invoke-Button 'FILE'
     # 直前の確認で開いたバッチ ファイルが遅れて記録することがあるので、記録されたパスまで確認する
