@@ -11,6 +11,7 @@
 | [`ClipOpen`](../doc/app/ClipOpen/index.html) | Windows フォーム | クリップボードを監視し、ファイル・フォルダ・URL を開くボタンを表示する（ファイルは設定したフォルダへコピーして開く） | `ClipboardUtility`、`PathTypeUtility`、`ProcessUtility`（継承）、`StringUtility` |
 | [`CsvToMarkdown`](../doc/app/CsvToMarkdown/index.html) | コンソール | CSV ファイルを Markdown の表に変換する | `CsvUtility`、`FileUtility`、`StringUtility` |
 | [`CsvToPlantUml`](../doc/app/CsvToPlantUml/index.html) | Windows フォーム | CSV ファイルから PlantUML のタイミングチャートを作成する | `CsvUtility`、`FileUtility`、`StringUtility`、`ClipboardUtility` |
+| [`PathFinder`](../doc/app/PathFinder/index.html) | Windows フォーム | 指定したフォルダ（複数可）以下のフォルダとファイルを名前で検索し、クリックでエクスプローラーに表示する | `ProcessUtility`（継承）、`StringUtility` |
 | [`ScreenViewer`](../doc/app/ScreenViewer/index.html) | Windows フォーム | 接続されているモニターの情報を一覧表示し、CSV としてクリップボードにコピーする | `ScreenUtility`、`ClipboardUtility`、`CsvUtility` |
 
 ## フォルダの構成
