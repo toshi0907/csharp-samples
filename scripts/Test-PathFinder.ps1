@@ -51,10 +51,22 @@ function Test-Error([string]$Name, [scriptblock]$Action) {
     Write-Result $Name $thrown
 }
 
+# 画面の要素を探す。起動した直後などでまだ見つからない場合は待ち、最後まで見つからなければ画面の要素の一覧を出力する
 function Find-Element([string]$Property, [string]$Value) {
-    $window = [System.Windows.Automation.AutomationElement]::FromHandle($script:process.MainWindowHandle)
     $condition = New-Object System.Windows.Automation.PropertyCondition ([System.Windows.Automation.AutomationElement]::"${Property}Property"), $Value
-    return $window.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $condition)
+    $null = Wait-Until {
+        $script:process.Refresh()
+        $script:window = [System.Windows.Automation.AutomationElement]::FromHandle($script:process.MainWindowHandle)
+        $script:element = $script:window.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $condition)
+        $script:element -ne $null
+    }
+    if ($script:element -eq $null) {
+        foreach ($item in $script:window.FindAll([System.Windows.Automation.TreeScope]::Subtree, [System.Windows.Automation.Condition]::TrueCondition)) {
+            Write-Host ('{0} / {1} / {2}' -f $item.Current.ControlType.ProgrammaticName, $item.Current.AutomationId, $item.Current.Name)
+        }
+        throw "画面の要素が見つかりません: $Property = $Value"
+    }
+    return $script:element
 }
 
 function Set-Box([string]$Id, [string]$Value) {
@@ -89,7 +101,6 @@ function Test-Click([string]$Name, [string]$Text, [string]$RowText, [string]$Ope
     Write-Host $script:status
     Write-Result "$Name（検索）" $found
     $row = Find-Element 'Name' $RowText
-    if ($row -eq $null) { Write-Result "$Name（行の表示）" $false; return }
     Invoke-Click $row
     $opened = Wait-Until { (Get-ExplorerWindows $OpenedPath).Count -gt 0 } 30
     Write-Result "$Name（フォルダを開く）" $opened
@@ -137,13 +148,6 @@ try {
     Test-Error '存在しないフォルダ' { (New-Object PathFinder.PathSearch "$root\missing", 'a').Run() }
     Test-Error '相対パス' { New-Object PathFinder.PathSearch 'other', 'a' }
     Test-Error '空の検索文字列' { New-Object PathFinder.PathSearch $root, ' ' }
-
-    # 速度の参考値。件数が多く階層の深いフォルダを検索する
-    $search = New-Object PathFinder.PathSearch $env:SystemRoot, 'notepad.exe'
-    $watch = [System.Diagnostics.Stopwatch]::StartNew()
-    $count = $search.Run().Count
-    Write-Host ('{0}: {1:N0} 件を {2:F1} 秒で検索（一致 {3}、読み取れなかったフォルダ {4}）' -f $env:SystemRoot, $search.ScannedCount, $watch.Elapsed.TotalSeconds, $count, $search.FailedCount)
-    Write-Result '大きなフォルダ' ($count -gt 0)
 
     $process = Start-Process -FilePath $ExePath -PassThru
     Write-Result '起動' (Wait-Until { $process.Refresh(); $process.MainWindowTitle -eq 'PathFinder' })

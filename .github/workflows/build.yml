@@ -99,6 +99,12 @@ jobs:
         timeout-minutes: 5
         run: ./scripts/Test-PathFinder.ps1
 
+      - name: Bench (temporary)
+        if: always()
+        shell: powershell
+        timeout-minutes: 3
+        run: ./scripts/Bench.ps1
+
       - uses: actions/upload-artifact@v4
         if: always()
         with:
