@@ -111,8 +111,8 @@ namespace ClipOpen
             timer.Stop();
             IList<string> remaining = copiedFiles.Delete();
 
-            // Windows の終了を妨げないよう、利用者が閉じたときだけ知らせる
-            if (remaining.Count > 0 && e.CloseReason == CloseReason.UserClosing)
+            // Windows の終了を妨げないよう、そのときは知らせない
+            if (remaining.Count > 0 && e.CloseReason != CloseReason.WindowsShutDown)
             {
                 string message = "開いているか、変更されたため、削除していないコピーが " + remaining.Count + " 個あります。不要になったら削除してください。\n"
                     + StringUtility.Truncate(Path.GetDirectoryName(remaining[0]), MaxPathLengthInMessage);
