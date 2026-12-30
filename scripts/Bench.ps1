@@ -14,17 +14,19 @@ public class Bench {
     } return n; } }
 "@
 Write-Host "CPU: $([Environment]::ProcessorCount)"
-function Measure-Run([string]$Label, [string]$Path, [bool]$Engine) {
+
+function Measure-Run([string]$Label, [string]$Path, [int]$Threads) {
     $w = [Diagnostics.Stopwatch]::StartNew()
-    if ($Engine) {
+    if ($Threads) {
         $s = New-Object PathFinder.PathSearch $Path, 'notepad.exe'
-        [Bench]::CancelAfter($s, 20000); $null = $s.Run(); $n = $s.ScannedCount
-    } else { $n = [Bench]::Single($Path, 20000) }
+        $s.ThreadCount = $Threads
+        [Bench]::CancelAfter($s, 15000); $null = $s.Run(); $n = $s.ScannedCount
+    } else { $n = [Bench]::Single($Path, 15000) }
     $t = $w.Elapsed.TotalSeconds
-    Write-Host ('{0} {1}: {2:N0} items {3:F2} s {4:N0}/s' -f $Label, $Path, $n, $t, ($n / $t))
+    Write-Host ('{0} threads={1} {2}: {3:N0} items {4:F2} s {5:N0}/s' -f $Label, $Threads, $Path, $n, $t, ($n / $t))
 }
-Measure-Run 'single 1st' 'C:\Program Files (x86)' $false
-Measure-Run 'engine 1st' 'C:\Program Files' $true
-Measure-Run 'engine 2nd' 'C:\Program Files' $true
-Measure-Run 'single 2nd' 'C:\Program Files' $false
-Measure-Run 'engine 3rd' 'C:\Program Files' $true
+# 構成の似たフォルダ（Python の各バージョン）を 1 つずつ割り当てる。threads=0 は .NET の列挙を 1 スレッドで行う
+$dirs = @(Get-ChildItem 'C:\hostedtoolcache\windows\Python', 'C:\hostedtoolcache\windows\go' -Directory | ForEach-Object { $_.FullName })
+$modes = 0, 8, 32, 16
+for ($i = 0; $i -lt $dirs.Count; $i++) { Measure-Run 'cold' $dirs[$i] $modes[$i % 4] }
+foreach ($round in 1..3) { foreach ($m in 0, 1, 4, 8, 16, 32) { Measure-Run "warm$round" $dirs[0] $m } }

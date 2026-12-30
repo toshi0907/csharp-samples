@@ -573,12 +573,18 @@ namespace PathFinder
         {
             RootPath = NormalizeRoot(folderPath);
             matcher = new NameMatcher(searchText);
+            ThreadCount = Math.Max(MinThreadCount, Math.Min(MaxThreadCount, Environment.ProcessorCount * 2));
         }
 
         /// <summary>
         /// 検索するフォルダの絶対パスを取得します。
         /// </summary>
         public string RootPath { get; private set; }
+
+        /// <summary>
+        /// 並行して読み取るスレッドの数を取得または設定します。
+        /// </summary>
+        public int ThreadCount { get; set; }
 
         /// <summary>
         /// 中止したかどうかを取得します。
@@ -618,8 +624,7 @@ namespace PathFinder
 
             // 処理の大半はディスクやネットワークの待ちなので、CPU の数より多いスレッドで並行して読み取る。
             // スレッド プールは待っている間にスレッドが増えにくいので使わない
-            int threadCount = Math.Max(MinThreadCount, Math.Min(MaxThreadCount, Environment.ProcessorCount * 2));
-            for (int i = 0; i < threadCount; i++)
+            for (int i = 0; i < ThreadCount; i++)
             {
                 new Thread(Work) { IsBackground = true, Name = "PathSearch" }.Start();
             }

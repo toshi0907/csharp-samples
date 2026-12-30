@@ -53,11 +53,11 @@ function Test-Error([string]$Name, [scriptblock]$Action) {
 
 # 画面の要素を探す。起動した直後などでまだ見つからない場合は待ち、最後まで見つからなければ画面の要素の一覧を出力する
 function Find-Element([string]$Property, [string]$Value) {
-    $condition = New-Object System.Windows.Automation.PropertyCondition ([System.Windows.Automation.AutomationElement]::"${Property}Property"), $Value
+    $elementCondition = New-Object System.Windows.Automation.PropertyCondition ([System.Windows.Automation.AutomationElement]::"${Property}Property"), $Value
     $null = Wait-Until {
         $script:process.Refresh()
         $script:window = [System.Windows.Automation.AutomationElement]::FromHandle($script:process.MainWindowHandle)
-        $script:element = $script:window.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $condition)
+        $script:element = $script:window.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $elementCondition)
         $script:element -ne $null
     }
     if ($script:element -eq $null) {
