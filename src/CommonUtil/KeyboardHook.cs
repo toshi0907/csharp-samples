@@ -1,4 +1,4 @@
-﻿// バージョン: 1.0.1（変更点は doc/src/KeyboardHook/index.html の「更新履歴」を参照）
+﻿// バージョン: 2.0.0（変更点は doc/src/KeyboardHook/index.html の「更新履歴」を参照）
 
 using System;
 using System.Collections.Generic;
@@ -331,7 +331,7 @@ namespace CommonUtil
             }
             else
             {
-                Trace.WriteLine(e.Exception);
+                WriteTrace(e.Exception);
             }
         }
 
@@ -344,6 +344,15 @@ namespace CommonUtil
             {
                 throw new ObjectDisposedException(GetType().FullName);
             }
+        }
+
+        /// <summary>
+        /// 例外の型と発生場所をデバッグ出力に書き出します。
+        /// </summary>
+        private static void WriteTrace(Exception exception)
+        {
+            // メッセージには入力したキーなどの機密情報が入ることがあるため、出力しない
+            Trace.WriteLine(exception.GetType().FullName + Environment.NewLine + exception.StackTrace);
         }
 
         private void StopHook()
@@ -399,7 +408,7 @@ namespace CommonUtil
                 catch (Exception ex)
                 {
                     // Windows から呼ばれる処理なので、例外を外に出さない
-                    Trace.WriteLine(ex);
+                    WriteTrace(ex);
                 }
             }
 

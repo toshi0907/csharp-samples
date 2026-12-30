@@ -179,6 +179,26 @@ namespace CommonUtil.Tests
         }
 
         [Test]
+        public void Set_DisablesCloudUpload()
+        {
+            ClipboardUtility.SetText("abc");
+            AssertCloudUploadDisabled();
+
+            ClipboardUtility.SetFileDropList(new[] { "relative.txt" });
+            AssertCloudUploadDisabled();
+
+            using (Bitmap bitmap = CreateBitmap())
+            {
+                ClipboardUtility.SetImage(bitmap);
+            }
+
+            AssertCloudUploadDisabled();
+
+            DerivedClipboardUtility.SetHtml("<b>abc</b>");
+            AssertCloudUploadDisabled();
+        }
+
+        [Test]
         public void TrySet_ReturnsTrueAndSetsData()
         {
             Assert.IsTrue(ClipboardUtility.TrySetText("abc"));
@@ -485,6 +505,17 @@ namespace CommonUtil.Tests
             }
         }
 
+        private static void AssertCloudUploadDisabled()
+        {
+            var stream = Clipboard.GetDataObject().GetData("CanUploadToCloudClipboard", false) as MemoryStream;
+            Assert.IsTrue(stream != null);
+
+            // クリップボードのメモリは、設定した大きさより大きく確保されることがある
+            byte[] value = stream.ToArray();
+            Assert.IsTrue(value.Length >= sizeof(int));
+            Assert.AreEqual(0, BitConverter.ToInt32(value, 0));
+        }
+
         /// <summary>継承できることを確認するための派生クラス。</summary>
         private sealed class DerivedClipboardUtility : ClipboardUtility
         {
@@ -528,7 +559,7 @@ namespace CommonUtil.Tests
 
             public static void SetHtml(string html)
             {
-                var data = new DataObject();
+                DataObject data = CreateDataObject();
                 data.SetText(html, TextDataFormat.Html);
                 WriteDataObject(data, DefaultRetryCount, DefaultRetryInterval);
             }

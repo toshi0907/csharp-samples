@@ -42,6 +42,7 @@
 <ul>
 <li>書き込むたびに自動でフラッシュします。複数のスレッドから同時に書き込めます。</li>
 <li>ファイルが無ければ作ります。既にある場合は、<code>append</code> が false（既定値）なら<strong>上書き</strong>、true なら末尾に<strong>追記</strong>します。文字コードは BOM なしの UTF-8 で、変換できない文字（片方だけのサロゲートなど）は置換文字（U+FFFD）で書きます。フォルダは作りません。</li>
+<li>標準出力に書いた内容はすべてファイルに残り、自動では削除しません。機密情報を出力する場合は、保存先を利用者以外が読めないフォルダにし、不要になったら削除してください。</li>
 <li>切り替わるのは標準出力だけです。標準エラー（<code>Console.Error</code>）は変わりません。</li>
 <li><code>strFilePath</code> が null の場合は <code>ArgumentNullException</code>、空文字列の場合は <code>ArgumentException</code>。</li>
 <li>フォルダが無い、書き込めないなどでファイルを開けない場合は、<code>StreamWriter</code> のコンストラクターの例外（<code>DirectoryNotFoundException</code>、<code>UnauthorizedAccessException</code>、<code>IOException</code> など）をそのまま投げます。標準出力は切り替わりません。</li>

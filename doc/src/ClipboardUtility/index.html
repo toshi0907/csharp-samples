@@ -35,7 +35,7 @@
 
 <p class="source">ソース: <a href="../../../src/CommonUtil/ClipboardUtility.cs">ClipboardUtility.cs</a></p>
 
-<p class="version">バージョン: 2.0.1（変更点は末尾の「<a href="#history">更新履歴</a>」を参照）</p>
+<p class="version">バージョン: 3.0.0（変更点は末尾の「<a href="#history">更新履歴</a>」を参照）</p>
 
 <h2 id="前提と注意点">前提と注意点</h2>
 
@@ -45,6 +45,7 @@
 <li>設定すると、クリップボードにあった他の形式のデータは無くなります（テキストと画像を同時に設定することはできません）。設定した内容は、アプリケーションの終了後も残ります。</li>
 <li>設定・クリアに失敗した場合、クリップボードの内容は元のままとは限りません（設定しようとしたデータが入っていることや、空になっていることもあります）。失敗した後に呼び出し直すと、その間に他のアプリケーションがコピーした内容を消すことがあるので、再試行には引数の <code>retryCount</code> を使ってください。</li>
 <li>STA でないスレッドからの呼び出しは、アプリケーション全体で 1 つずつ実行します。コピー元の応答が遅いなどで先の呼び出しに時間がかかると、後の呼び出しは（<code>retryCount</code> が 0 でも）その間待ちます。待ち時間の上限の指定や取り消しはできません。クリアは順番が来た時点の内容を消すので、待っている間に他のアプリケーションがコピーした内容も消えます（避けたい場合は STA スレッドから呼び出します）。</li>
+<li>設定した内容は機密情報として扱い、Windows の「クリップボードのデバイス間での同期」が有効でも、ほかのデバイスに同期（クラウドに送信）されないようにします。同じ PC の中のクリップボードの履歴（<code>Windows + V</code>）には、履歴が有効な場合に残ります。設定した内容はほかのアプリケーションからも読み取れるので、不要になったら <code>Clear</code> で消してください。</li>
 </ul>
 
 <h2 id="再試行と失敗したときの動作">再試行と失敗したときの動作</h2>
@@ -154,6 +155,8 @@
 <tr><td><code>ContainsFormat(string format)</code></td><td>指定したクリップボード形式（<code>DataFormats.Html</code> など）のデータがある場合は true。形式の自動変換はしません。確認できない場合は <code>ExternalException</code></td></tr>
 <tr><td><code>ReadData&lt;T&gt;(string format)</code></td><td>指定したクリップボード形式のデータを読み取ります。形式の自動変換はしません。データが無い場合は null、読み取れない場合や型が <code>T</code> でない場合は <code>ExternalException</code></td></tr>
 <tr><td><code>ReadText()</code> / <code>ReadImage()</code> / <code>ReadFileDropList()</code></td><td>標準の <code>Clipboard</code> の内部の再試行だけで読み取ります。失敗した場合は <code>ExternalException</code></td></tr>
+<tr><td><code>const string CloudUploadFormat</code></td><td>ほかのデバイスへの同期を許可するかどうかを Windows に知らせる形式の名前（<code>CanUploadToCloudClipboard</code>）</td></tr>
+<tr><td><code>CreateDataObject()</code></td><td>ほかのデバイスに同期しない指定を付けた、空の <code>DataObject</code> を作ります。<code>WriteDataObject</code> に渡すデータは、<code>new DataObject()</code> ではなくこのメソッドで作ってください（<code>WriteDataObject</code> は指定を追加しません）</td></tr>
 <tr><td><code>WriteDataObject(IDataObject data, int retryCount, int retryInterval)</code></td><td>再試行しながらデータを設定します。再試行しても失敗した場合は <code>ExternalException</code>、<code>data</code> が null の場合は <code>ArgumentNullException</code>。STA スレッドから呼び出します</td></tr>
 </tbody>
 </table></div>
@@ -212,7 +215,7 @@ ClipboardUtility.Clear();</code></pre>
     // テキストと画像を同時に設定する
     public static void SetTextAndImage(string text, Image image)
     {
-        var data = new DataObject();
+        DataObject data = CreateDataObject();
         data.SetText(text);
         data.SetImage(image);
         WriteDataObject(data, DefaultRetryCount, DefaultRetryInterval);
@@ -228,6 +231,7 @@ ClipboardUtility.Clear();</code></pre>
 <tr><th>バージョン</th><th>日付</th><th>変更点</th></tr>
 </thead>
 <tbody>
+<tr><td>3.0.0</td><td>2026-12-30</td><td>仕様変更（名前は同じ）: <code>SetText</code>・<code>SetImage</code>・<code>SetFileDropList</code>（<code>TrySet～</code> を含む）で設定した内容は、Windows の「デバイス間での同期」が有効な場合にクラウドへ送信されていたが、送信しない指定（<code>CanUploadToCloudClipboard</code> 形式の 0）を一緒に設定するため、ほかのデバイスに同期されない。<br />追加: 派生クラス向けの <code>CreateDataObject</code>・<code>CloudUploadFormat</code>。</td></tr>
 <tr><td>2.0.1</td><td>2026-12-26</td><td>ドキュメントを <code>ClipboardUtility.md</code> から HTML（<code>doc/src/ClipboardUtility/index.html</code>）に移し、1 行目のコメントの参照先を変更（動作の変更なし）。</td></tr>
 <tr><td>2.0.0</td><td>2026-12-24</td><td><code>System.Windows.Forms.Clipboard</code> を使う実装に書き直し（Windows の関数の直接の呼び出しを廃止）。公開メソッドの名前・引数・戻り値は同じ。&lt;br&gt;仕様変更（名前は同じ）: <code>ContainsText</code>・<code>ContainsImage</code>・<code>ContainsFileDropList</code> は、他のプロセスが使用中でも必ず結果を返していたが、約 1 秒再試行しても確認できない場合は <code>ExternalException</code> を投げる。&lt;br&gt;仕様変更（名前は同じ）: <code>GetText</code>・<code>GetImage</code>・<code>GetFileDropList</code> と <code>TryGet～</code> は、使用中の場合に <code>retryCount</code>・<code>retryInterval</code> の指定どおりに打ち切っていたが、標準のクラスの内部の再試行のため、短い時間を指定しても失敗が分かるまで約 1 秒かかることがある（既定値の場合は以前と同じ約 1 秒）。データを読み取れない場合は再試行しなかったが、使用中の場合と区別できないため再試行する。派生クラス向けの <code>ReadText</code>・<code>ReadImage</code>・<code>ReadFileDropList</code> も、使用中の場合に約 1 秒再試行する。&lt;br&gt;仕様変更（名前は同じ）: <code>Clear</code>・<code>TryClear</code> は、失敗した場合はクリップボードを変更していなかったが、空にした後の確定に失敗した場合は、空になっていても <code>ExternalException</code> を投げる（<code>TryClear</code> は false を返す）。&lt;br&gt;仕様変更（名前は同じ）: STA でないスレッドからの取得・有無の確認・クリアは、呼び出したスレッドで実行していたが、共有の STA スレッドで 1 つずつ実行するため、先の呼び出しが終わるまで待つことがある（待っている間に他のアプリケーションがコピーした内容も、クリアで消える）。&lt;br&gt;削除: 派生クラス向けの <code>ExecuteWithOpenClipboard</code>・<code>GetClipboardHandle</code>・<code>ContainsFormat(int format)</code>・<code>EmptyClipboard</code>。移行先は <code>ReadData&lt;T&gt;(string format)</code>・<code>ContainsFormat(string format)</code>・<code>Clear(int retryCount, int retryInterval)</code>（<code>Clear</code> は中で再試行するので、<code>Execute</code>・<code>TryExecute</code> では囲まない）。&lt;br&gt;追加: 派生クラス向けの <code>ExecuteRead</code>・<code>RunInSta</code>。</td></tr>
 <tr><td>1.0.0</td><td>2026-12-23</td><td>新規作成。</td></tr>
