@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>PathFinder - アプリ</title>
+<link rel="stylesheet" href="../../style.css" />
+</head>
+<body>
+<header class="path"><a href="../../index.html">csharp-samples</a> / <a href="../index.html">アプリ</a> / PathFinder</header>
+<div class="page">
+<nav class="toc">
+<h2>目次</h2>
+<ul>
+<li><a href="#使い方">使い方</a></li>
+<li><a href="#画面">画面</a></li>
+<li><a href="#検索文字列">検索文字列</a></li>
+<li><a href="#検索の範囲">検索の範囲</a></li>
+<li><a href="#結果の一覧">結果の一覧</a></li>
+<li><a href="#高速化">高速化</a></li>
+<li><a href="#構成">構成</a></li>
+</ul>
+</nav>
+<main>
+<h1>PathFinder</h1>
+
+<p class="lead">フォルダ以下にあるフォルダとファイルを名前で検索し、クリックでエクスプローラーに表示する Windows フォームのアプリです。</p>
+
+<p class="source">ソース: <a href="../../../app/PathFinder/PathFinder.cs">PathFinder.cs</a></p>
+
+<div class="table"><table>
+<thead>
+<tr><th>項目</th><th>内容</th></tr>
+</thead>
+<tbody>
+<tr><td>種類</td><td>Windows フォーム（Windows 7 以降）</td></tr>
+<tr><td>使っているクラス</td><td><a href="../../src/ProcessUtility/index.html"><code>ProcessUtility</code></a>（継承）、<a href="../../src/StringUtility/index.html"><code>StringUtility</code></a></td></tr>
+</tbody>
+</table></div>
+
+<h2 id="使い方">使い方</h2>
+
+<p>フォルダ（複数可）と検索文字列を入力して「検索」（または検索文字列の欄で Enter キー）を押すと、見つかったフォルダとファイルを一覧に表示します。一覧の行をクリックすると、エクスプローラーでフォルダを開きます。</p>
+
+<h2 id="画面">画面</h2>
+
+<div class="table"><table>
+<thead>
+<tr><th>項目</th><th>内容</th></tr>
+</thead>
+<tbody>
+<tr><td>フォルダ</td><td>検索するフォルダの絶対パス（<code>\\サーバー\共有</code> も可）。1 行に 1 つずつ、複数指定できる。ドラッグ&amp;ドロップしたフォルダは行に追加する。空の行は無視し、前後の二重引用符は取り除く</td></tr>
+<tr><td>参照...</td><td>フォルダを選ぶ画面を表示し、選んだフォルダを行に追加する</td></tr>
+<tr><td>検索文字列</td><td>探す名前（下の「検索文字列」を参照）</td></tr>
+<tr><td>検索</td><td>検索を始める。前の結果は消える</td></tr>
+<tr><td>中止</td><td>検索を中止する。それまでに見つかった結果は残る</td></tr>
+<tr><td>一覧</td><td>見つかったフォルダとファイルの種類、名前、場所（保存されているフォルダ）</td></tr>
+<tr><td>下の表示</td><td>見つかった数、調べた数、かかった時間、読み取れなかったフォルダの数（ある場合だけ）</td></tr>
+</tbody>
+</table></div>
+
+<h2 id="検索文字列">検索文字列</h2>
+
+<p>フォルダとファイルの名前（拡張子を含む）だけを調べます。途中のフォルダのパスやファイルの内容は調べません。大文字と小文字は区別しません。</p>
+
+<div class="table"><table>
+<thead>
+<tr><th>例</th><th>見つかるもの</th></tr>
+</thead>
+<tbody>
+<tr><td><code>見積</code></td><td>名前に「見積」を含むもの</td></tr>
+<tr><td><code>見積 2024</code></td><td>「見積」と「2024」の両方を含むもの（順番は問わない。区切りは全角の空白でもよい）</td></tr>
+<tr><td><code>*.xlsx</code></td><td>名前が <code>.xlsx</code> で終わるもの</td></tr>
+<tr><td><code>見積 *.xlsx</code></td><td>「見積」を含み、名前が <code>.xlsx</code> で終わるもの</td></tr>
+</tbody>
+</table></div>
+
+<ul>
+<li><code>*</code>（0 文字以上）か <code>?</code>（1 文字）を含む語は、部分一致ではなく名前の全体と比べます。</li>
+<li>空白は必ず区切りになるので、空白を含む語をそのまま 1 つの条件にはできません（<code>a?b</code> のように <code>?</code> で代用できます）。</li>
+</ul>
+
+<h2 id="検索の範囲">検索の範囲</h2>
+
+<ul>
+<li>複数のフォルダを指定した場合は、まとめて検索します。同じフォルダや、指定したほかのフォルダの下にあるフォルダを指定しても、同じものを 2 回表示することはありません。</li>
+<li>指定したフォルダの下のすべての階層を、隠しファイルやシステム ファイルも含めて調べます。指定したフォルダ自体は結果に含めません（指定したほかのフォルダの下にある場合を除く）。</li>
+<li>260 文字以上のパスも検索できます。ただし、エクスプローラーで開けない場合はメッセージを表示します。</li>
+<li>ジャンクションとシンボリック リンクは、結果には含めますが、その先は調べません（同じ場所を何度も調べたり、終わらなくなったりするのを防ぐため）。</li>
+<li>アクセス権が無いなどの理由で読み取れないフォルダは飛ばして続け、その数を表示します。指定したフォルダ自体を読み取れない場合は、残りのフォルダを検索してからメッセージを表示します。</li>
+</ul>
+
+<h2 id="結果の一覧">結果の一覧</h2>
+
+<ul>
+<li>行を 1 回クリックするか、行を選んで Enter キーを押すと開きます。フォルダの場合はそのフォルダを、ファイルの場合は保存されているフォルダを、ファイルを選択した状態で開きます。ダブルクリックしても開くのは 1 回だけです。</li>
+<li>検索の途中でも、見つかったものから順に表示し、クリックで開けます。検索が終わる（または中止する）と、場所と名前の順に並べ替えます。</li>
+<li>検索した後に移動や削除をしたものをクリックすると、メッセージを表示します。</li>
+</ul>
+
+<h2 id="高速化">高速化</h2>
+
+<ul>
+<li>複数のスレッド（CPU の数の 2 倍。4 以上 16 以下）で、別々のフォルダを並行して読み取ります。</li>
+<li>Windows の <code>FindFirstFileEx</code> を直接呼び出し、短い名前（8.3 形式）を取得せずに、1 回の問い合わせで多くの項目を読み取ります。フォルダかどうかも同じ結果から判定するので、項目ごとの問い合わせはしません。</li>
+<li>一覧は仮想モードで、見えている行だけを作ります。件数が多くても画面は止まりません。</li>
+</ul>
+
+<p>索引は作らないので、検索のたびにフォルダを読み取ります。2 回目以降は、Windows のキャッシュが効いて速くなることがあります。</p>
+
+<h2 id="構成">構成</h2>
+
+<div class="table"><table>
+<thead>
+<tr><th>クラス</th><th>内容</th></tr>
+</thead>
+<tbody>
+<tr><td><code>Program</code></td><td>アプリの入口。メイン ウィンドウを表示する</td></tr>
+<tr><td><code>MainForm</code></td><td>メイン ウィンドウ。条件の入力、途中経過と結果の表示を行う</td></tr>
+<tr><td><code>BufferedListView</code></td><td>件数が増えるときのちらつきを抑えた一覧</td></tr>
+<tr><td><code>PathEntry</code></td><td>見つかったフォルダまたはファイル</td></tr>
+<tr><td><code>NameMatcher</code></td><td>名前が検索文字列に一致するかどうかを判定する</td></tr>
+<tr><td><code>PathSearch</code></td><td>フォルダ以下を検索する。画面を使わないので、単独でも呼び出せる</td></tr>
+<tr><td><code>FolderOpener</code></td><td>結果をエクスプローラーで開く（<code>ProcessUtility</code> を継承）</td></tr>
+</tbody>
+</table></div>
+</main>
+</div>
+</body>
+</html>
