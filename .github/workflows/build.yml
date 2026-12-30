@@ -87,7 +87,7 @@ jobs:
           $names = [CsvToPlantUml.TimingChartConverter]::GetSeriesNames($data, 'time,"clock",') -join ','
           if ($names -cne 'clock,---,CH3') { Write-Host "::error::Unexpected CsvToPlantUml series names: $names"; exit 1 }
 
-      # サンプルアプリ（画面なし）を実行し、クリップボードの内容が開かれることを確認する
+      # サンプルアプリ（Windows フォーム）を実行し、クリップボードの内容に応じたボタンの表示と動作を確認する
       - name: Check ClipOpen
         shell: powershell
         timeout-minutes: 5

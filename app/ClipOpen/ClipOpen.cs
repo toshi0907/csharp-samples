@@ -3,10 +3,12 @@ using System.Collections.Generic;
 using System.ComponentModel;
 using System.Configuration;
 using System.Diagnostics;
+using System.Drawing;
 using System.IO;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Security;
+using System.Threading.Tasks;
 using System.Windows.Forms;
 using CommonUtil;
 
@@ -19,65 +21,174 @@ using CommonUtil;
 namespace ClipOpen
 {
     /// <summary>
-    /// クリップボードのファイル・フォルダ・URL を開くアプリケーションです。
+    /// アプリケーションの入口です。
     /// </summary>
     public class Program
     {
+        /// <summary>
+        /// メイン ウィンドウを表示します。
+        /// </summary>
+        [STAThread]
+        public static void Main()
+        {
+            Application.EnableVisualStyles();
+            Application.SetCompatibleTextRenderingDefault(false);
+            Application.Run(new MainForm());
+        }
+    }
+
+    /// <summary>
+    /// クリップボードの内容を監視し、開くボタンを表示するウィンドウです。
+    /// </summary>
+    [DesignerCategory("Code")]
+    public class MainForm : Form
+    {
         private const string CopyDirectoryKey = "CopyDirectory";
-        private const string ReadErrorMessage = "クリップボードを読み取れませんでした。";
         private const int MaxPathLengthInMessage = 300;
+        private const int MonitorInterval = 1000;
+
+        // 使用中のクリップボードを待って画面が固まらないよう、監視では再試行を少なくする（次の監視で読み直す）
+        private const int ReadRetryCount = 2;
+        private const int ReadRetryInterval = 50;
+
+        private readonly Button webButton;
+        private readonly Button folderButton;
+        private readonly Button fileButton;
+        private readonly Timer timer;
+
+        private ClipTarget target = new ClipTarget();
+        private string content = string.Empty;
+        private bool isFileDrop;
+        private int contentNumber;
+        private bool isChecking;
 
         /// <summary>
-        /// クリップボードの内容を 1 回だけ開いて終了します。
+        /// ウィンドウを作成します。
         /// </summary>
-        /// <returns>開いた場合は 0、開けなかった場合は 1。</returns>
-        [STAThread]
-        public static int Main()
+        public MainForm()
         {
-            string error;
-            try
+            // 非表示のボタンがあっても他のボタンの位置が変わらないよう、列を固定する
+            var panel = new TableLayoutPanel
             {
-                error = OpenClipboard();
-            }
-            catch (Exception ex)
-            {
-                if (!IsExpected(ex))
-                {
-                    throw;
-                }
+                Dock = DockStyle.Fill,
+                ColumnCount = 3,
+                RowCount = 1,
+                Padding = new Padding(6)
+            };
+            panel.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+            webButton = AddButton(panel, "WEB", OnWebClick);
+            folderButton = AddButton(panel, "FOLDER", OnFolderClick);
+            fileButton = AddButton(panel, "FILE", OnFileClick);
 
-                error = ex.Message;
-            }
+            Text = "ClipOpen";
+            ClientSize = new Size(360, 72);
+            FormBorderStyle = FormBorderStyle.FixedSingle;
+            MaximizeBox = false;
+            Controls.Add(panel);
 
-            if (error == null)
-            {
-                return 0;
-            }
-
-            Application.EnableVisualStyles();
-            MessageBox.Show(error, "ClipOpen", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-            return 1;
+            timer = new Timer { Interval = MonitorInterval };
+            timer.Tick += OnMonitor;
         }
 
         /// <summary>
-        /// クリップボードの内容を開き、開けなかった場合は理由を返します（開いた場合は null）。
+        /// ウィンドウを表示したら、クリップボードの監視を始めます。
         /// </summary>
-        private static string OpenClipboard()
+        /// <param name="e">イベントのデータ。</param>
+        protected override void OnShown(EventArgs e)
         {
-            IList<string> paths;
-            if (!ClipboardUtility.TryGetFileDropList(out paths))
+            base.OnShown(e);
+            timer.Start();
+            OnMonitor(this, EventArgs.Empty);
+        }
+
+        /// <summary>
+        /// 監視に使うタイマーを破棄します。
+        /// </summary>
+        /// <param name="disposing">マネージ リソースを破棄する場合は true。</param>
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing)
             {
-                return ReadErrorMessage;
+                timer.Dispose();
             }
 
-            // 複数ある場合は先頭の 1 つだけを開く
+            base.Dispose(disposing);
+        }
+
+        private static Button AddButton(TableLayoutPanel panel, string text, EventHandler onClick)
+        {
+            var button = new Button { Name = text, Text = text, Dock = DockStyle.Fill, Visible = false };
+            button.Click += onClick;
+            panel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f / panel.ColumnCount));
+            panel.Controls.Add(button, panel.ColumnStyles.Count - 1, 0);
+            return button;
+        }
+
+        private async void OnMonitor(object sender, EventArgs e)
+        {
+            string newContent;
+            bool newIsFileDrop;
+            if (!TryReadClipboard(out newContent, out newIsFileDrop))
+            {
+                return;
+            }
+
+            if (newContent != content || newIsFileDrop != isFileDrop)
+            {
+                content = newContent;
+                isFileDrop = newIsFileDrop;
+                contentNumber++;
+                isChecking = false;
+
+                // 確認が終わるまでの間に、前の内容のボタンを押せないようにする
+                ShowTarget(new ClipTarget());
+            }
+
+            if (isChecking)
+            {
+                return;
+            }
+
+            // 接続できないネットワーク パスの確認は時間がかかるので、別のスレッドで行う
+            isChecking = true;
+            int number = contentNumber;
+            ClipTarget found = await Task.Run(() => ClipTarget.Find(newContent, newIsFileDrop));
+            if (number != contentNumber || IsDisposed)
+            {
+                return;
+            }
+
+            isChecking = false;
+            ShowTarget(found);
+        }
+
+        private static bool TryReadClipboard(out string value, out bool fromFileDrop)
+        {
+            value = string.Empty;
+            fromFileDrop = false;
+
+            IList<string> paths;
+            if (!ClipboardUtility.TryGetFileDropList(out paths, ReadRetryCount, ReadRetryInterval))
+            {
+                return false;
+            }
+
+            // 複数ある場合は先頭の 1 つだけを対象にする
             if (paths.Count > 0)
             {
-                return OpenPath(paths[0]);
+                value = paths[0];
+                fromFileDrop = true;
+                return true;
             }
 
             string text;
-            return ClipboardUtility.TryGetText(out text) ? OpenText(GetFirstLine(text)) : ReadErrorMessage;
+            if (!ClipboardUtility.TryGetText(out text, ReadRetryCount, ReadRetryInterval))
+            {
+                return false;
+            }
+
+            value = GetFirstLine(text);
+            return true;
         }
 
         private static string GetFirstLine(string text)
@@ -101,48 +212,69 @@ namespace ClipOpen
             return string.Empty;
         }
 
-        private static string OpenText(string text)
+        private void ShowTarget(ClipTarget value)
         {
-            // IsUrl は二重引用符を取り除いて判定するので、そのままでも URL として解析できることを確認する
-            Uri uri;
-            if (PathTypeUtility.IsUrl(text, Uri.UriSchemeHttp, Uri.UriSchemeHttps) && Uri.TryCreate(text, UriKind.Absolute, out uri))
+            target = value;
+            webButton.Visible = value.Url != null;
+            folderButton.Visible = value.FolderPath != null;
+            fileButton.Visible = value.FilePath != null;
+        }
+
+        private void OnWebClick(object sender, EventArgs e)
+        {
+            Uri url = target.Url;
+            Open(() =>
             {
-                FileOpener.OpenUrl(uri);
+                FileOpener.OpenUrl(url);
                 return null;
-            }
+            });
+        }
 
-            if (text.IndexOfAny(Path.GetInvalidPathChars()) >= 0 || !IsAbsolutePath(text))
+        private void OnFolderClick(object sender, EventArgs e)
+        {
+            string path = target.FolderPath;
+            Open(() =>
             {
-                return "クリップボードに、開けるファイル・フォルダ・URL がありません。";
-            }
+                if (!Directory.Exists(path))
+                {
+                    return CreateNotFoundMessage(path);
+                }
 
-            return OpenPath(text);
+                ProcessUtility.OpenDirByExplorer(path);
+                return null;
+            });
+        }
+
+        private void OnFileClick(object sender, EventArgs e)
+        {
+            string path = target.FilePath;
+            Open(() => OpenFile(path));
         }
 
         /// <summary>
-        /// カレント ディレクトリやカレント ドライブによって指すものが変わらないパスかどうかを判定します。
+        /// 開く処理を実行し、開けなかった場合は理由を表示します。
         /// </summary>
-        private static bool IsAbsolutePath(string path)
+        private void Open(Func<string> open)
         {
-            // Path.IsPathRooted は "C:file" や "\file" でも true になるので使わない
-            return path.Length >= 3
-                && ((path[1] == ':' && IsSeparator(path[2])) || (IsSeparator(path[0]) && IsSeparator(path[1])));
-        }
-
-        private static bool IsSeparator(char value)
-        {
-            return value == Path.DirectorySeparatorChar || value == Path.AltDirectorySeparatorChar;
-        }
-
-        private static string OpenPath(string path)
-        {
-            if (Directory.Exists(path))
+            string error;
+            try
             {
-                ProcessUtility.OpenDirByExplorer(path);
-                return null;
+                error = open();
+            }
+            catch (Exception ex)
+            {
+                if (!IsExpected(ex))
+                {
+                    throw;
+                }
+
+                error = ex.Message;
             }
 
-            return File.Exists(path) ? OpenFile(path) : CreateNotFoundMessage(path);
+            if (error != null)
+            {
+                MessageBox.Show(this, error, Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
         }
 
         private static string CreateNotFoundMessage(string path)
@@ -154,7 +286,7 @@ namespace ClipOpen
         {
             string setting = ConfigurationManager.AppSettings[CopyDirectoryKey];
             string copyDirectory = Environment.ExpandEnvironmentVariables(setting ?? string.Empty).Trim();
-            if (!IsAbsolutePath(copyDirectory))
+            if (!ClipTarget.IsAbsolutePath(copyDirectory))
             {
                 return "ClipOpen.exe.config の " + CopyDirectoryKey + " に、コピー先のフォルダを絶対パスで指定してください。";
             }
@@ -178,6 +310,82 @@ namespace ClipOpen
                 || ex is NotSupportedException
                 || ex is Win32Exception
                 || ex is ConfigurationErrorsException;
+        }
+    }
+
+    /// <summary>
+    /// クリップボードの内容から開けるものを表します。
+    /// </summary>
+    public class ClipTarget
+    {
+        /// <summary>
+        /// ブラウザーで開く URL を取得します（無い場合は null）。
+        /// </summary>
+        public Uri Url { get; private set; }
+
+        /// <summary>
+        /// エクスプローラーで開くフォルダのパスを取得します（無い場合は null）。
+        /// </summary>
+        public string FolderPath { get; private set; }
+
+        /// <summary>
+        /// コピーして開くファイルのパスを取得します（無い場合は null）。
+        /// </summary>
+        public string FilePath { get; private set; }
+
+        /// <summary>
+        /// クリップボードの内容から開けるものを調べます。
+        /// </summary>
+        /// <param name="content">ファイルのドロップ リストの先頭のパス、またはテキストの最初の行。</param>
+        /// <param name="isFileDrop">ドロップ リストのパスの場合は true。</param>
+        /// <returns>開けるもの。</returns>
+        public static ClipTarget Find(string content, bool isFileDrop)
+        {
+            var target = new ClipTarget();
+            if (!isFileDrop)
+            {
+                // IsUrl は二重引用符を取り除いて判定するので、そのままでも URL として解析できることを確認する
+                Uri uri;
+                if (PathTypeUtility.IsUrl(content, Uri.UriSchemeHttp, Uri.UriSchemeHttps) && Uri.TryCreate(content, UriKind.Absolute, out uri))
+                {
+                    target.Url = uri;
+                    return target;
+                }
+
+                if (content.IndexOfAny(Path.GetInvalidPathChars()) >= 0 || !IsAbsolutePath(content))
+                {
+                    return target;
+                }
+            }
+
+            if (Directory.Exists(content))
+            {
+                target.FolderPath = content;
+            }
+            else if (File.Exists(content))
+            {
+                target.FilePath = content;
+                target.FolderPath = Path.GetDirectoryName(Path.GetFullPath(content));
+            }
+
+            return target;
+        }
+
+        /// <summary>
+        /// カレント ディレクトリやカレント ドライブによって指すものが変わらないパスかどうかを判定します。
+        /// </summary>
+        /// <param name="path">判定するパス。</param>
+        /// <returns>絶対パスの場合は true。</returns>
+        public static bool IsAbsolutePath(string path)
+        {
+            // Path.IsPathRooted は "C:file" や "\file" でも true になるので使わない
+            return path.Length >= 3
+                && ((path[1] == ':' && IsSeparator(path[2])) || (IsSeparator(path[0]) && IsSeparator(path[1])));
+        }
+
+        private static bool IsSeparator(char value)
+        {
+            return value == Path.DirectorySeparatorChar || value == Path.AltDirectorySeparatorChar;
         }
     }
 
