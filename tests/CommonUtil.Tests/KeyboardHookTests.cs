@@ -215,6 +215,29 @@ namespace CommonUtil.Tests
         }
 
         [Test]
+        public void Item_ExceptionWithoutHandler_TracesTypeWithoutMessage()
+        {
+            KeyboardHookSequence bad = AddSequence(Keys.A, 1);
+            bad.Detected += (sender, e) => { throw new InvalidOperationException("dummy-secret"); };
+            var writer = new StringWriter();
+            using (var listener = new TextWriterTraceListener(writer))
+            {
+                Trace.Listeners.Add(listener);
+                try
+                {
+                    hook.Tap(Keys.A);
+                }
+                finally
+                {
+                    Trace.Listeners.Remove(listener);
+                }
+            }
+
+            Assert.IsTrue(writer.ToString().Contains(typeof(InvalidOperationException).FullName));
+            Assert.IsFalse(writer.ToString().Contains("dummy-secret"));
+        }
+
+        [Test]
         public void Item_WhenDisabled_IsNotNotifiedAndProgressIsCleared()
         {
             KeyboardHookSequence item = AddSequence(Keys.A, 2);

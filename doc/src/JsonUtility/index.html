@@ -43,7 +43,7 @@
 
 <p class="source">ソース: <a href="../../../src/CommonUtil/JsonUtility.cs">JsonUtility.cs</a></p>
 
-<p class="version">バージョン: 1.0.0（変更点は末尾の「<a href="#history">更新履歴</a>」を参照）</p>
+<p class="version">バージョン: 2.0.0（変更点は末尾の「<a href="#history">更新履歴</a>」を参照）</p>
 
 <h2 id="準備">準備（参照の追加）</h2>
 
@@ -81,7 +81,7 @@
 
 <ul>
 <li>クラスには引数なしのコンストラクターと、設定できる public なプロパティ（またはフィールド）が必要です。プロパティ名の大文字と小文字は区別しません。JSON に無いプロパティは初期値のまま、クラスに無いキーは無視します。</li>
-<li>不正な JSON、空文字列や空白だけの文字列、<code>T</code> に変換できない値の場合は <code>FormatException</code>（元の例外は <code>InnerException</code>）。</li>
+<li>不正な JSON、空文字列や空白だけの文字列、<code>T</code> に変換できない値の場合は <code>FormatException</code>。JSON の内容がログなどに残らないよう、例外には変換先の型だけを含め、JSON の内容や元の例外は含めません（<code>InnerException</code> は null）。</li>
 <li><code>json</code> が null の場合は <code>ArgumentNullException</code>。JSON の <code>null</code> は、参照型と null 許容型では null になり、それ以外の値型では <code>FormatException</code> になります。</li>
 </ul>
 
@@ -280,6 +280,7 @@ Console.WriteLine(JsonUtility.Format("{\"a\":[1,2],\"b\":{}}"));
 <tr><th>バージョン</th><th>日付</th><th>変更点</th></tr>
 </thead>
 <tbody>
+<tr><td>2.0.0</td><td>2026-12-30</td><td>仕様変更（名前は同じ）: 変換に失敗したときの <code>FormatException</code> は、元の例外のメッセージを <code>Message</code> に含め、元の例外を <code>InnerException</code> に設定していたが、どちらも行わない（<code>InnerException</code> は null）。元の例外のメッセージに JSON の内容が入ることがあり、ログなどに機密情報が残るため。対象は <code>Deserialize</code>・<code>Parse</code>・<code>Format</code>・<code>ReadFile</code>。</td></tr>
 <tr><td>1.0.0</td><td>2026-12-29</td><td>新規作成。</td></tr>
 </tbody>
 </table></div>

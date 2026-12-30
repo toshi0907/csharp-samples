@@ -1,4 +1,4 @@
-﻿// バージョン: 1.0.0（変更点は doc/src/JsonUtility/index.html の「更新履歴」を参照）
+﻿// バージョン: 2.0.0（変更点は doc/src/JsonUtility/index.html の「更新履歴」を参照）
 
 using System;
 using System.Collections;
@@ -70,10 +70,11 @@ namespace CommonUtil
                 JavaScriptSerializer serializer = CreateSerializer();
                 return typeof(T) == typeof(object) ? (T)serializer.DeserializeObject(json) : serializer.Deserialize<T>(json);
             }
-            catch (Exception ex)
+            catch (Exception)
             {
-                // 失敗の内容によって例外の型が異なる（Exception 型そのものの場合もある）ため、1 つの型に揃える
-                throw new FormatException("JSON を " + typeof(T).FullName + " に変換できません。" + ex.Message, ex);
+                // 失敗の内容によって例外の型が異なる（Exception 型そのものの場合もある）ため、1 つの型に揃える。
+                // 元の例外のメッセージには JSON の内容が入ることがあるため、メッセージにも InnerException にも残さない
+                throw new FormatException("JSON を " + typeof(T).FullName + " に変換できません。");
             }
         }
 

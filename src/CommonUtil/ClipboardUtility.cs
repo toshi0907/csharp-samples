@@ -1,4 +1,4 @@
-﻿// バージョン: 2.0.1（変更点は doc/src/ClipboardUtility/index.html の「更新履歴」を参照）
+﻿// バージョン: 3.0.0（変更点は doc/src/ClipboardUtility/index.html の「更新履歴」を参照）
 
 using System;
 using System.Collections.Generic;
@@ -28,6 +28,11 @@ namespace CommonUtil
         /// 再試行する間隔（ミリ秒）の既定値です。
         /// </summary>
         public const int DefaultRetryInterval = 100;
+
+        /// <summary>
+        /// ほかのデバイスへの同期を許可するかどうかを Windows に知らせる、クリップボード形式の名前です。
+        /// </summary>
+        protected const string CloudUploadFormat = "CanUploadToCloudClipboard";
 
         /// <summary>
         /// クリップボードのデータが正しくないことを表す HRESULT（CLIPBRD_E_BAD_DATA）です。
@@ -126,7 +131,7 @@ namespace CommonUtil
         public static void SetText(string text, int retryCount, int retryInterval)
         {
             ThrowIfNullOrEmpty(text, "text");
-            var data = new DataObject();
+            DataObject data = CreateDataObject();
             data.SetText(text, TextDataFormat.UnicodeText);
             WriteDataObject(data, retryCount, retryInterval);
         }
@@ -334,7 +339,7 @@ namespace CommonUtil
         public static void SetFileDropList(IEnumerable<string> paths, int retryCount, int retryInterval)
         {
             StringCollection fullPaths = ToFullPaths(paths);
-            var data = new DataObject();
+            DataObject data = CreateDataObject();
             data.SetFileDropList(fullPaths);
             WriteDataObject(data, retryCount, retryInterval);
         }
@@ -693,6 +698,18 @@ namespace CommonUtil
         }
 
         /// <summary>
+        /// ほかのデバイスに同期（クラウドに送信）しない指定を付けた、空のデータを作成します。
+        /// </summary>
+        /// <returns>空のデータ。</returns>
+        protected static DataObject CreateDataObject()
+        {
+            // Windows の「デバイス間での同期」が有効でも送信されないようにする（値は DWORD の 0）
+            var data = new DataObject();
+            data.SetData(CloudUploadFormat, false, new MemoryStream(new byte[sizeof(int)]));
+            return data;
+        }
+
+        /// <summary>
         /// 再試行しながらデータをクリップボードに設定します。
         /// </summary>
         /// <param name="data">設定するデータ。</param>
@@ -712,7 +729,7 @@ namespace CommonUtil
         /// </summary>
         private static void WriteImage(Bitmap bitmap, int retryCount, int retryInterval)
         {
-            var data = new DataObject();
+            DataObject data = CreateDataObject();
             data.SetImage(bitmap);
             try
             {

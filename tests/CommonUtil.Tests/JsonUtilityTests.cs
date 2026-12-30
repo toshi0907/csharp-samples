@@ -121,6 +121,16 @@ namespace CommonUtil.Tests
         }
 
         [TestCase("\"abc\"")]
+        [TestCase("{\"name\":\"dummy-secret\"")]
+        [TestCase("{\"name\":dummy-secret}")]
+        [TestCase("\"dummy-secret\"")]
+        public void Deserialize_Failure_DoesNotExposeJson(string json)
+        {
+            FormatException ex = Assert.Throws<FormatException>(() => JsonUtility.Deserialize<int>(json));
+            Assert.IsFalse(ex.ToString().Contains("dummy-secret"));
+            Assert.AreEqual(null, ex.InnerException);
+        }
+
         [TestCase("null")]
         [TestCase("1.5")]
         public void Deserialize_TypeMismatch_ThrowsFormatExceptionOrReturnsFalse(string json)

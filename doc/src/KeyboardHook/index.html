@@ -49,7 +49,7 @@
 
 <p class="source">ソース: <a href="../../../src/CommonUtil/KeyboardHook.cs">KeyboardHook.cs</a></p>
 
-<p class="version">バージョン: 1.0.1（変更点は末尾の「<a href="#history">更新履歴</a>」を参照）</p>
+<p class="version">バージョン: 2.0.0（変更点は末尾の「<a href="#history">更新履歴</a>」を参照）</p>
 
 <h2 id="使用例">使用例</h2>
 
@@ -117,7 +117,7 @@ private void timer_Tick(object sender, EventArgs e)
 <tbody>
 <tr><td><code>bool IsRunning</code></td><td>フックを開始しているかどうか</td></tr>
 <tr><td><code>bool IsInputDisabled</code></td><td>true にすると、すべてのキーの押下を捨てて、ほかのアプリケーション（自分のアプリケーションも含む）に渡しません。検出とイベントの通知は続きます。離上は捨てません（押されたままの状態が残るのを防ぐため）。既定値は false</td></tr>
-<tr><td><code>bool IsDebugMode</code></td><td>true にすると、押されたキーを <code>番号 : 名前</code> の形でコンソールに出力します。既定値は false</td></tr>
+<tr><td><code>bool IsDebugMode</code></td><td>true にすると、押されたキーを <code>番号 : 名前</code> の形でコンソールに出力します。既定値は false。<strong>パスワードなどの入力も出力される</strong>ので、開発時の確認だけに使ってください</td></tr>
 <tr><td><code>string RecentInput</code></td><td>直近に押されたキーの名前をつなげた文字列。最大 50 文字で、古いものから消えます</td></tr>
 <tr><td><code>IList&lt;KeyboardHookItem&gt; Items</code></td><td>登録されている検出条件（登録順、読み取り専用。取得した時点の内容）</td></tr>
 </tbody>
@@ -149,7 +149,7 @@ private void timer_Tick(object sender, EventArgs e)
 <tbody>
 <tr><td><code>KeyDown</code></td><td>キーが押されたとき（押し続けたときの繰り返しも含む）に発生します</td></tr>
 <tr><td><code>KeyUp</code></td><td>キーが離されたときに発生します</td></tr>
-<tr><td><code>ErrorOccurred</code></td><td>検出条件やイベントの処理で例外が発生したときに発生します。例外は <code>e.Exception</code> で取得できます。例外が発生しても、ほかの検出条件とイベントの処理は続けます。イベントを登録していない場合は <code>Trace</code> に出力します</td></tr>
+<tr><td><code>ErrorOccurred</code></td><td>検出条件やイベントの処理で例外が発生したときに発生します。例外は <code>e.Exception</code> で取得できます。例外が発生しても、ほかの検出条件とイベントの処理は続けます。イベントを登録していない場合は、例外の型と発生場所だけを <code>Trace</code> に出力します（メッセージは機密情報を含むことがあるため出力しません）</td></tr>
 </tbody>
 </table></div>
 
@@ -311,6 +311,7 @@ hook.KeyUp += (sender, e) =&gt;
 <tr><th>バージョン</th><th>日付</th><th>変更点</th></tr>
 </thead>
 <tbody>
+<tr><td>2.0.0</td><td>2026-12-30</td><td>仕様変更（名前は同じ）: <code>ErrorOccurred</code> を登録していない場合と、フックの処理の中で例外が発生した場合に、例外の全体（メッセージを含む）を <code>Trace</code> に出力していたが、例外の型と発生場所（スタック トレース）だけを出力する。メッセージに入力したキーなどの機密情報が入ることがあるため。メッセージが必要な場合は <code>ErrorOccurred</code> で取得する。</td></tr>
 <tr><td>1.0.1</td><td>2026-12-26</td><td>ドキュメントを <code>KeyboardHook.md</code> から HTML（<code>doc/src/KeyboardHook/index.html</code>）に移し、1 行目のコメントの参照先を変更（動作の変更なし）。</td></tr>
 <tr><td>1.0.0</td><td>2026-12-23</td><td>新規作成。</td></tr>
 </tbody>
