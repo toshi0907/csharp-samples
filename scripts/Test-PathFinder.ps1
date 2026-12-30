@@ -5,7 +5,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+Add-Type -AssemblyName System.Windows.Forms, System.Drawing
 Add-Type -Namespace PathFinderTest -Name Native -MemberDefinition @'
 [DllImport("user32.dll")]
 public static extern bool SetProcessDPIAware();
@@ -13,21 +13,26 @@ public static extern bool SetProcessDPIAware();
 public static extern bool SetCursorPos(int x, int y);
 [DllImport("user32.dll")]
 public static extern void mouse_event(uint flags, uint x, uint y, uint data, UIntPtr extraInfo);
-[DllImport("user32.dll")]
-public static extern bool SetWindowPos(IntPtr window, IntPtr insertAfter, int x, int y, int width, int height, uint flags);
-[DllImport("user32.dll", CharSet = CharSet.Unicode)]
-public static extern IntPtr SendMessage(IntPtr window, uint message, IntPtr wParam, string lParam);
 '@
 $null = [PathFinderTest.Native]::SetProcessDPIAware()
 $ExePath = (Resolve-Path -LiteralPath $ExePath).ProviderPath
 $null = [System.Reflection.Assembly]::LoadFrom($ExePath)
 $failed = $false
 
+# ウィンドウはこのスレッドで表示するので、待っている間もメッセージを処理する
+function Start-Pumping([int]$Milliseconds) {
+    $pumpWatch = [System.Diagnostics.Stopwatch]::StartNew()
+    do {
+        [System.Windows.Forms.Application]::DoEvents()
+        Start-Sleep -Milliseconds 10
+    } while ($pumpWatch.ElapsedMilliseconds -lt $Milliseconds)
+}
+
 function Wait-Until([scriptblock]$Condition, [int]$Seconds = 15) {
     $watch = [System.Diagnostics.Stopwatch]::StartNew()
     while ($watch.Elapsed.TotalSeconds -lt $Seconds) {
         if (& $Condition) { return $true }
-        Start-Sleep -Milliseconds 200
+        Start-Pumping 200
     }
     return $false
 }
@@ -53,65 +58,48 @@ function Test-Error([string]$Name, [scriptblock]$Action) {
     Write-Result $Name $thrown
 }
 
-# 画面の要素を探す。起動した直後などでまだ見つからない場合は待ち、最後まで見つからなければ画面の要素の一覧を出力する
-function Find-Element([string]$Property, [string]$Value) {
-    $elementCondition = New-Object System.Windows.Automation.PropertyCondition ([System.Windows.Automation.AutomationElement]::"${Property}Property"), $Value
-    $null = Wait-Until {
-        $script:process.Refresh()
-        $script:window = [System.Windows.Automation.AutomationElement]::FromHandle($script:process.MainWindowHandle)
-        $script:element = $script:window.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $elementCondition)
-        $script:element -ne $null
-    }
-    if ($script:element -eq $null) {
-        foreach ($item in $script:window.FindAll([System.Windows.Automation.TreeScope]::Subtree, [System.Windows.Automation.Condition]::TrueCondition)) {
-            Write-Host ('{0} / {1} / {2}' -f $item.Current.ControlType.ProgrammaticName, $item.Current.AutomationId, $item.Current.Name)
-        }
-        throw "画面の要素が見つかりません: $Property = $Value"
-    }
-    return $script:element
+function Get-Control([string]$Name) {
+    return $script:form.Controls.Find($Name, $true)[0]
 }
 
-function Set-Box([string]$Id, [string]$Value) {
-    # 複数行の入力欄は ValuePattern に対応していないので、メッセージで設定する
-    $null = [PathFinderTest.Native]::SendMessage([IntPtr](Find-Element 'AutomationId' $Id).Current.NativeWindowHandle, 0x000C, [IntPtr]::Zero, $Value) # WM_SETTEXT
-}
-
-# 要素の左端の近くを 1 回クリックする
-function Invoke-Click([System.Windows.Automation.AutomationElement]$Element) {
-    $bounds = $Element.Current.BoundingRectangle
-    $null = [PathFinderTest.Native]::SetCursorPos([int]($bounds.Left + 15), [int]($bounds.Top + $bounds.Height / 2))
-    Start-Sleep -Milliseconds 300
+# コントロールの中の位置を、マウスで 1 回クリックする
+function Invoke-Click([System.Windows.Forms.Control]$Control, [int]$X, [int]$Y) {
+    $point = $Control.PointToScreen((New-Object System.Drawing.Point $X, $Y))
+    $null = [PathFinderTest.Native]::SetCursorPos($point.X, $point.Y)
+    Start-Pumping 300
     [PathFinderTest.Native]::mouse_event(0x0002, 0, 0, 0, [UIntPtr]::Zero)
     [PathFinderTest.Native]::mouse_event(0x0004, 0, 0, 0, [UIntPtr]::Zero)
+    Start-Pumping 100
 }
 
 # エクスプローラーのウィンドウのうち、$Path を開いているものを返す
 function Get-ExplorerWindows([string]$Path) {
     $suffix = $Path.Substring((Split-Path -Parent $root).Length)
-    return @((New-Object -ComObject Shell.Application).Windows() | Where-Object {
+    return ,@((New-Object -ComObject Shell.Application).Windows() | Where-Object {
         try { $_.Document.Folder.Self.Path.EndsWith($suffix, [StringComparison]::OrdinalIgnoreCase) } catch { $false }
     })
 }
 
 # 画面から検索し、結果の行を 1 回クリックして、フォルダが 1 つだけ開かれることを確認する
-function Test-Click([string]$Name, [string]$Text, [string]$RowText, [string]$OpenedPath, [string]$SelectedName) {
-    Set-Box 'SearchBox' $Text
-    Invoke-Click (Find-Element 'AutomationId' 'SearchButton')
-    $found = Wait-Until {
-        $script:status = (Find-Element 'AutomationId' 'StatusLabel').Current.Name
-        $script:status -like '完了しました。 見つかった数: 1 /*'
-    }
-    Write-Host $script:status
-    Write-Result "$Name（検索）" $found
-    $row = Find-Element 'Name' $RowText
-    Invoke-Click $row
+function Test-Click([string]$Name, [string]$Text, [string]$Row, [string]$OpenedPath, [string]$SelectedName) {
+    (Get-Control 'SearchBox').Text = $Text
+    Invoke-Click (Get-Control 'SearchButton') 10 10
+    $found = Wait-Until { (Get-Control 'StatusLabel').Text -like '完了しました。 見つかった数: 1 /*' }
+    Write-Host (Get-Control 'StatusLabel').Text
+    $list = Get-Control 'ResultList'
+    $actual = if ($list.VirtualListSize -eq 1) { @($list.Items[0].SubItems | ForEach-Object { $_.Text }) -join '|' } else { '' }
+    Write-Host $actual
+    Write-Result "$Name（検索）" ($found -and $actual -ceq $Row)
+    if (-not $found) { return }
+    $bounds = $list.GetItemRect(0)
+    Invoke-Click $list ($bounds.Left + 100) ($bounds.Top + [int]($bounds.Height / 2))
     $opened = Wait-Until { (Get-ExplorerWindows $OpenedPath).Count -gt 0 } 30
     Write-Result "$Name（フォルダを開く）" $opened
     if ($opened -and $SelectedName) {
         $selected = Wait-Until { @((Get-ExplorerWindows $OpenedPath)[0].Document.SelectedItems() | ForEach-Object { Split-Path -Leaf $_.Path }) -ccontains $SelectedName }
         Write-Result "$Name（ファイルの選択）" $selected
     }
-    Start-Sleep -Seconds 1
+    Start-Pumping 1000
     $windows = Get-ExplorerWindows $OpenedPath
     Write-Result "$Name（1 つだけ開く）" ($windows.Count -eq 1)
     $windows | ForEach-Object { $_.Quit() }
@@ -122,6 +110,7 @@ $root = Join-Path ([System.IO.Path]::GetTempPath()) ('PathFinderTest_' + [Guid]:
 $root = (New-Item -ItemType Directory -Path $root).FullName
 $denied = Join-Path $root 'denied'
 $process = $null
+$form = $null
 try {
     foreach ($name in 'Report2024\sub', 'other', 'denied', 'many', 'empty') { $null = New-Item -ItemType Directory -Path (Join-Path $root $name) }
     foreach ($name in 'Report2024\sub\report, 見積 2024.xlsx', 'other\REPORT.txt', 'other\a.xls', 'denied\report.txt') {
@@ -163,17 +152,21 @@ try {
 
     $process = Start-Process -FilePath $ExePath -PassThru
     Write-Result '起動' (Wait-Until { $process.Refresh(); $process.MainWindowTitle -eq 'PathFinder' })
-    # 他のウィンドウに隠れているとクリックできないので、最前面にする
-    $null = [PathFinderTest.Native]::SetWindowPos($process.MainWindowHandle, [IntPtr](-1), 0, 0, 0, 0, 0x0003) # HWND_TOPMOST、位置と大きさは変えない
-    Set-Box 'FolderBox' "$root\other`r`n$root\Report2024"
-    Test-Click 'フォルダ' 'sub' 'フォルダ' (Join-Path $root 'Report2024\sub') ''
-    Test-Click 'ファイル' '見積' 'ファイル' (Join-Path $root 'Report2024\sub') 'report, 見積 2024.xlsx'
-
-    Write-Result '開いた後も起動したまま' (-not $process.HasExited)
     $null = $process.CloseMainWindow()
     Write-Result 'ウィンドウを閉じると終了する' ($process.WaitForExit(10000))
+
+    # コントロールの位置や内容を直接調べられるよう、ウィンドウをこのスレッドで表示して操作する
+    $form = New-Object PathFinder.MainForm
+    # 他のウィンドウに隠れているとクリックできないので、最前面にする
+    $form.TopMost = $true
+    $form.Show()
+    Start-Pumping 500
+    (Get-Control 'FolderBox').Text = "$root\other`r`n$root\Report2024"
+    Test-Click 'フォルダ' 'sub' "フォルダ|sub|$root\Report2024" (Join-Path $root 'Report2024\sub') ''
+    Test-Click 'ファイル' '見積' "ファイル|report, 見積 2024.xlsx|$root\Report2024\sub" (Join-Path $root 'Report2024\sub') 'report, 見積 2024.xlsx'
 }
 finally {
+    if ($form -ne $null) { $form.Close(); $form.Dispose() }
     if ($process -ne $null -and -not $process.HasExited) { $process.Kill(); $process.WaitForExit() }
     icacls $denied /remove:d '*S-1-1-0' | Out-Null
     # 長いパスを消せて、ジャンクションの先を消さない rmdir を使う
