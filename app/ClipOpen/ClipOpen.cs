@@ -55,7 +55,6 @@ namespace ClipOpen
         private readonly Button folderButton;
         private readonly Button fileButton;
         private readonly Timer timer;
-        private readonly CopiedFiles copiedFiles = new CopiedFiles();
 
         private ClipTarget target = new ClipTarget();
         private string content = string.Empty;
@@ -100,26 +99,6 @@ namespace ClipOpen
             base.OnShown(e);
             timer.Start();
             OnMonitor(this, EventArgs.Empty);
-        }
-
-        /// <summary>
-        /// ウィンドウを閉じたら、開くために作ったコピーを削除します。
-        /// </summary>
-        /// <param name="e">イベントのデータ。</param>
-        protected override void OnFormClosed(FormClosedEventArgs e)
-        {
-            timer.Stop();
-            IList<string> remaining = copiedFiles.Delete();
-
-            // Windows の終了を妨げないよう、そのときは知らせない
-            if (remaining.Count > 0 && e.CloseReason != CloseReason.WindowsShutDown)
-            {
-                string message = "開いているか、変更されたため、削除していないコピーが " + remaining.Count + " 個あります。不要になったら削除してください。\n"
-                    + StringUtility.Truncate(Path.GetDirectoryName(remaining[0]), MaxPathLengthInMessage);
-                MessageBox.Show(this, message, Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
-            }
-
-            base.OnFormClosed(e);
         }
 
         /// <summary>
@@ -303,7 +282,7 @@ namespace ClipOpen
             return "ファイルまたはフォルダが見つかりません。\n" + StringUtility.Truncate(path, MaxPathLengthInMessage);
         }
 
-        private string OpenFile(string path)
+        private static string OpenFile(string path)
         {
             string setting = ConfigurationManager.AppSettings[CopyDirectoryKey];
             string copyDirectory = Environment.ExpandEnvironmentVariables(setting ?? string.Empty).Trim();
@@ -319,7 +298,7 @@ namespace ClipOpen
             }
 
             Directory.CreateDirectory(copyDirectory);
-            return FileOpener.TryOpenCopy(path, copyDirectory, copiedFiles) ? null : CreateNotFoundMessage(path);
+            return FileOpener.TryOpenCopy(path, copyDirectory) ? null : CreateNotFoundMessage(path);
         }
 
         private static bool IsExpected(Exception ex)
@@ -411,66 +390,6 @@ namespace ClipOpen
     }
 
     /// <summary>
-    /// 開くために作ったコピーを記録し、まとめて削除します。
-    /// </summary>
-    public class CopiedFiles
-    {
-        private readonly Dictionary<string, Tuple<long, DateTime>> files =
-            new Dictionary<string, Tuple<long, DateTime>>(StringComparer.OrdinalIgnoreCase);
-
-        /// <summary>
-        /// 作ったコピーを記録します。
-        /// </summary>
-        /// <param name="path">コピーの絶対パス。</param>
-        public void Add(string path)
-        {
-            files[path] = GetState(path);
-        }
-
-        /// <summary>
-        /// 記録したコピーを、変更されたものと使用中のものを除いて削除します。
-        /// </summary>
-        /// <returns>削除しなかったコピーのパス。</returns>
-        public IList<string> Delete()
-        {
-            var remaining = new List<string>();
-            foreach (KeyValuePair<string, Tuple<long, DateTime>> file in files)
-            {
-                try
-                {
-                    if (!File.Exists(file.Key))
-                    {
-                        continue;
-                    }
-
-                    // 利用者がコピーに加えた変更を失わないよう、変更されたものは残す
-                    if (GetState(file.Key).Equals(file.Value))
-                    {
-                        File.Delete(file.Key);
-                        continue;
-                    }
-                }
-                catch (IOException)
-                {
-                }
-                catch (UnauthorizedAccessException)
-                {
-                }
-
-                remaining.Add(file.Key);
-            }
-
-            return remaining;
-        }
-
-        private static Tuple<long, DateTime> GetState(string path)
-        {
-            var info = new FileInfo(path);
-            return Tuple.Create(info.Length, info.LastWriteTimeUtc);
-        }
-    }
-
-    /// <summary>
     /// 開けなかった場合が分かるように、ファイルと URL を開くメソッドを提供します。
     /// </summary>
     public class FileOpener : ProcessUtility
@@ -487,9 +406,8 @@ namespace ClipOpen
         /// </summary>
         /// <param name="path">開くファイルのパス。</param>
         /// <param name="copyDirectory">コピー先のフォルダのパス。</param>
-        /// <param name="copiedFiles">作ったコピーの記録先。</param>
         /// <returns>開いた場合は true、ファイルが存在しない場合は false。</returns>
-        public static bool TryOpenCopy(string path, string copyDirectory, CopiedFiles copiedFiles)
+        public static bool TryOpenCopy(string path, string copyDirectory)
         {
             string copiedPath = CopyToDirectory(path, copyDirectory);
             if (copiedPath == null)
@@ -497,8 +415,6 @@ namespace ClipOpen
                 return false;
             }
 
-            // 開くのに失敗してもコピーが残らないよう、先に記録する
-            copiedFiles.Add(copiedPath);
             StartProcess(new ProcessStartInfo(copiedPath));
             return true;
         }

@@ -68,20 +68,13 @@ function Invoke-Button([string]$Name) {
     $null = [ClipOpenTest.Native]::PostMessage([IntPtr]$button.Current.NativeWindowHandle, 0x00F5, [IntPtr]::Zero, [IntPtr]::Zero) # BM_CLICK
 }
 
-# アプリのメッセージのウィンドウ ハンドルを返す（表示されていない場合は 0）
-function Get-MessageHandle {
-    $dialog = [ClipOpenTest.Native]::FindWindow('#32770', 'ClipOpen')
-    $processId = [uint32]0
-    if ($dialog -ne [IntPtr]::Zero) { $null = [ClipOpenTest.Native]::GetWindowThreadProcessId($dialog, [ref]$processId) }
-    if ($processId -ne $script:process.Id) { return [IntPtr]::Zero }
-    return $dialog
-}
-
 # アプリのメッセージが表示されたら閉じて true を返す
 function Close-Message {
     return Wait-Until {
-        $dialog = Get-MessageHandle
-        if ($dialog -eq [IntPtr]::Zero) { return $false }
+        $dialog = [ClipOpenTest.Native]::FindWindow('#32770', 'ClipOpen')
+        $processId = [uint32]0
+        if ($dialog -ne [IntPtr]::Zero) { $null = [ClipOpenTest.Native]::GetWindowThreadProcessId($dialog, [ref]$processId) }
+        if ($processId -ne $script:process.Id) { return $false }
         $null = [ClipOpenTest.Native]::PostMessage($dialog, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero) # WM_CLOSE
         return $true
     }
@@ -175,20 +168,6 @@ try {
     Invoke-Button 'FILE'
     Write-Result '同じ名前のファイルは上書き' (Wait-Until { (Get-FileHash $source).Hash -eq (Get-FileHash $copied).Hash })
 
-    # 変更したコピーは終了時に残ることを確認するため、開かれた（コピーが終わった）後に変更する
-    $edited = Join-Path $root 'edited.cmd'
-    $editedCopy = Join-Path $copyDir 'edited.cmd'
-    Copy-Item -LiteralPath $source -Destination $edited
-    Remove-Item -LiteralPath $marker -ErrorAction SilentlyContinue
-    Test-Buttons '変更するコピー（いったん非表示）' { Set-Text 'none' } ''
-    Test-Buttons '変更するコピー（表示）' { Set-FileDrop $edited } 'FILE FOLDER'
-    Invoke-Button 'FILE'
-    # 直前の確認で開いたバッチ ファイルが遅れて記録することがあるので、記録されたパスまで確認する
-    Write-Result '変更するコピー' (Wait-Until { (Test-Path -LiteralPath $marker) -and "$(Get-Content -LiteralPath $marker -Raw)".Trim() -eq $editedCopy })
-    Add-Content -LiteralPath $editedCopy -Value 'rem edited'
-    $unrelated = Join-Path $copyDir 'unrelated.txt'
-    Set-Content -LiteralPath $unrelated -Value 'unrelated'
-
     Test-Folder 'フォルダ' $folder1 'FOLDER' { Set-FileDrop $folder1 }
     Test-Folder 'フォルダのパス' $folder2 'FOLDER' { Set-Text $folder2 }
     $nested = Join-Path $folder3 'nested.txt'
@@ -241,24 +220,12 @@ try {
 
     Write-Result 'ボタンを押した後も起動したまま' (-not $process.HasExited)
     # メッセージが閉じ終わるまではウィンドウが無効で閉じる要求が無視されるので、終了するまで繰り返す
-    $null = Wait-Until { (Get-MessageHandle) -eq [IntPtr]::Zero }
-    $script:notified = $false
     $closed = Wait-Until {
         if ($process.HasExited) { return $true }
-        $dialog = Get-MessageHandle
-        if ($dialog -ne [IntPtr]::Zero) {
-            $script:notified = $true
-            $null = [ClipOpenTest.Native]::PostMessage($dialog, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero) # WM_CLOSE
-            return $false
-        }
         $null = $process.CloseMainWindow()
         return $false
     }
     Write-Result 'ウィンドウを閉じると終了する' $closed
-    Write-Result '終了するとコピーを削除する' ($closed -and -not (Test-Path -LiteralPath $copied))
-    Write-Host "知らせた: $notified、残っている: $(Test-Path -LiteralPath $editedCopy)"
-    Write-Result '変更したコピーは残して知らせる' ($notified -and (Test-Path -LiteralPath $editedCopy))
-    Write-Result '元のファイルとほかのファイルは削除しない' ((Test-Path -LiteralPath $source) -and (Test-Path -LiteralPath $unrelated))
 }
 finally {
     if ($process -ne $null -and -not $process.HasExited) { $process.Kill(); $process.WaitForExit() }
