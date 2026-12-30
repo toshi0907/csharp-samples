@@ -219,8 +219,13 @@ try {
     Write-Result 'コピー先のフォルダにあるファイル' (Close-Message)
 
     Write-Result 'ボタンを押した後も起動したまま' (-not $process.HasExited)
-    $null = $process.CloseMainWindow()
-    Write-Result 'ウィンドウを閉じると終了する' ($process.WaitForExit(15000))
+    # メッセージが閉じ終わるまではウィンドウが無効で閉じる要求が無視されるので、終了するまで繰り返す
+    $closed = Wait-Until {
+        if ($process.HasExited) { return $true }
+        $null = $process.CloseMainWindow()
+        return $false
+    }
+    Write-Result 'ウィンドウを閉じると終了する' $closed
 }
 finally {
     if ($process -ne $null -and -not $process.HasExited) { $process.Kill(); $process.WaitForExit() }
