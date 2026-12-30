@@ -14,6 +14,8 @@ public static extern IntPtr FindWindow(string className, string windowName);
 public static extern uint GetWindowThreadProcessId(IntPtr window, out uint processId);
 [DllImport("user32.dll")]
 public static extern bool PostMessage(IntPtr window, uint message, IntPtr wParam, IntPtr lParam);
+[DllImport("user32.dll")]
+public static extern bool SetWindowPos(IntPtr window, IntPtr insertAfter, int x, int y, int width, int height, uint flags);
 '@
 $failed = $false
 
@@ -151,6 +153,8 @@ try {
 
     $process = Start-Process -FilePath $exe -WorkingDirectory $root -PassThru
     Write-Result '起動' (Wait-Until { $process.Refresh(); $process.MainWindowTitle -eq 'ClipOpen' })
+    # ボタンは他のウィンドウ（エクスプローラーやブラウザー）に隠れているとクリックできないので、最前面にする
+    $null = [ClipOpenTest.Native]::SetWindowPos($process.MainWindowHandle, [IntPtr](-1), 0, 0, 0, 0, 0x0003) # HWND_TOPMOST、位置と大きさは変えない
 
     Test-File 'ファイル（コピー先のフォルダは作成する）' { Set-FileDrop $source }
     New-Item -ItemType Directory -Force $copyDir | Out-Null
