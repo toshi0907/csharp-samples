@@ -8,7 +8,7 @@
 
 | アプリ | 種類 | 内容 | 使っている `CommonUtil` のクラス |
 | --- | --- | --- | --- |
-| [`ClipOpen`](../doc/app/ClipOpen/index.html) | 画面なし（Windows アプリ） | クリップボードのファイル・フォルダ・URL を開く（ファイルは設定したフォルダへコピーして開く） | `ClipboardUtility`、`PathTypeUtility`、`ProcessUtility`（継承）、`StringUtility` |
+| [`ClipOpen`](../doc/app/ClipOpen/index.html) | Windows フォーム | クリップボードを監視し、ファイル・フォルダ・URL を開くボタンを表示する（ファイルは設定したフォルダへコピーして開く） | `ClipboardUtility`、`PathTypeUtility`、`ProcessUtility`（継承）、`StringUtility` |
 | [`CsvToMarkdown`](../doc/app/CsvToMarkdown/index.html) | コンソール | CSV ファイルを Markdown の表に変換する | `CsvUtility`、`FileUtility`、`StringUtility` |
 | [`CsvToPlantUml`](../doc/app/CsvToPlantUml/index.html) | Windows フォーム | CSV ファイルから PlantUML のタイミングチャートを作成する | `CsvUtility`、`FileUtility`、`StringUtility`、`ClipboardUtility` |
 | [`ScreenViewer`](../doc/app/ScreenViewer/index.html) | Windows フォーム | 接続されているモニターの情報を一覧表示し、CSV としてクリップボードにコピーする | `ScreenUtility`、`ClipboardUtility`、`CsvUtility` |
