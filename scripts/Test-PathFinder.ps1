@@ -15,6 +15,8 @@ public static extern bool SetCursorPos(int x, int y);
 public static extern void mouse_event(uint flags, uint x, uint y, uint data, UIntPtr extraInfo);
 [DllImport("user32.dll")]
 public static extern bool SetWindowPos(IntPtr window, IntPtr insertAfter, int x, int y, int width, int height, uint flags);
+[DllImport("user32.dll", CharSet = CharSet.Unicode)]
+public static extern IntPtr SendMessage(IntPtr window, uint message, IntPtr wParam, string lParam);
 '@
 $null = [PathFinderTest.Native]::SetProcessDPIAware()
 $ExePath = (Resolve-Path -LiteralPath $ExePath).ProviderPath
@@ -37,8 +39,8 @@ function Write-Result([string]$Name, [bool]$Passed) {
 }
 
 # 検索処理を画面なしで呼び出し、結果（$root からの相対パス。フォルダは末尾に \ を付ける）を確認する
-function Test-Search([string]$Name, [string]$Folder, [string]$Text, [string[]]$Expected, [int]$FailedCount = 0) {
-    $search = New-Object PathFinder.PathSearch $Folder, $Text
+function Test-Search([string]$Name, [string[]]$Folders, [string]$Text, [string[]]$Expected, [int]$FailedCount = 0) {
+    $search = New-Object PathFinder.PathSearch $Folders, $Text
     $actual = @($search.Run() | ForEach-Object { $_.FullPath.Substring($root.Length + 1) + $(if ($_.IsDirectory) { '\' }) })
     $passed = ($actual -join '|') -ceq ($Expected -join '|') -and $search.FailedCount -eq $FailedCount
     if (-not $passed) { Write-Host "結果: $($actual -join '|')（読み取れなかったフォルダ: $($search.FailedCount)）" }
@@ -70,7 +72,8 @@ function Find-Element([string]$Property, [string]$Value) {
 }
 
 function Set-Box([string]$Id, [string]$Value) {
-    (Find-Element 'AutomationId' $Id).GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue($Value)
+    # 複数行の入力欄は ValuePattern に対応していないので、メッセージで設定する
+    $null = [PathFinderTest.Native]::SendMessage([IntPtr](Find-Element 'AutomationId' $Id).Current.NativeWindowHandle, 0x000C, [IntPtr]::Zero, $Value) # WM_SETTEXT
 }
 
 # 要素の左端の近くを 1 回クリックする
@@ -112,6 +115,7 @@ function Test-Click([string]$Name, [string]$Text, [string]$RowText, [string]$Ope
     $windows = Get-ExplorerWindows $OpenedPath
     Write-Result "$Name（1 つだけ開く）" ($windows.Count -eq 1)
     $windows | ForEach-Object { $_.Quit() }
+    $null = Wait-Until { (Get-ExplorerWindows $OpenedPath).Count -eq 0 }
 }
 
 $root = Join-Path ([System.IO.Path]::GetTempPath()) ('PathFinderTest_' + [Guid]::NewGuid().ToString('N'))
@@ -140,12 +144,20 @@ try {
     Test-Search '260 文字を超えるパス' $root 'longtarget' @("$deep\longtarget\") 1
     Test-Search '空のフォルダ' "$root\empty\" '*' @()
     Test-Search '二重引用符付きのパス' "`"$root\other`"" 'a.xls' @('other\a.xls')
+    Test-Search '複数のフォルダ' @("$root\other", '', "$root\Report2024\") 'report' @('other\REPORT.txt', 'other\report_link\', $file)
+    # 重なりや重複があっても、同じものを 2 回表示しない。リンクの先を指定した場合は、その中も調べる
+    Test-Search '重なるフォルダ' @("$root\Report2024\sub", $root, "$root\OTHER", "$root\other") 'report' @('Report2024\', 'OTHER\REPORT.txt', 'OTHER\report_link\', $file) 1
+    Test-Search 'リンクの先のフォルダ' @("$root\other", "$root\other\report_link\empty\..\Report2024") 'xlsx' @("other\report_link\$file")
+    $search = New-Object PathFinder.PathSearch @("$root\missing", "$root\other"), 'a.xls'
+    $count = $search.Run().Count
+    Write-Host ($search.GetRootErrors() -join '|')
+    Write-Result '存在しないフォルダがあっても続ける' ($count -eq 1 -and $search.GetRootErrors().Count -eq 1)
     $search = New-Object PathFinder.PathSearch $root, 'item*.dat'
     Write-Result '多くのファイル' ($search.Run().Count -eq 3000)
     $search = New-Object PathFinder.PathSearch 'C:\', '*'
     $search.Cancel()
     Write-Result '中止' ($search.Run().Count -eq 0 -and $search.IsCancelled)
-    Test-Error '存在しないフォルダ' { (New-Object PathFinder.PathSearch "$root\missing", 'a').Run() }
+    Test-Error 'フォルダの指定なし' { New-Object PathFinder.PathSearch @('', ' '), 'a' }
     Test-Error '相対パス' { New-Object PathFinder.PathSearch 'other', 'a' }
     Test-Error '空の検索文字列' { New-Object PathFinder.PathSearch $root, ' ' }
 
@@ -153,8 +165,8 @@ try {
     Write-Result '起動' (Wait-Until { $process.Refresh(); $process.MainWindowTitle -eq 'PathFinder' })
     # 他のウィンドウに隠れているとクリックできないので、最前面にする
     $null = [PathFinderTest.Native]::SetWindowPos($process.MainWindowHandle, [IntPtr](-1), 0, 0, 0, 0, 0x0003) # HWND_TOPMOST、位置と大きさは変えない
-    Set-Box 'FolderBox' $root
-    Test-Click 'フォルダ' 'report20*' 'フォルダ' (Join-Path $root 'Report2024') ''
+    Set-Box 'FolderBox' "$root\other`r`n$root\Report2024"
+    Test-Click 'フォルダ' 'sub' 'フォルダ' (Join-Path $root 'Report2024\sub') ''
     Test-Click 'ファイル' '見積' 'ファイル' (Join-Path $root 'Report2024\sub') 'report, 見積 2024.xlsx'
 
     Write-Result '開いた後も起動したまま' (-not $process.HasExited)

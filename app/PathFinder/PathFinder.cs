@@ -5,6 +5,7 @@ using System.Diagnostics;
 using System.Drawing;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Reflection;
 using System.Runtime.ExceptionServices;
 using System.Runtime.InteropServices;
@@ -70,12 +71,20 @@ namespace PathFinder
         /// </summary>
         public MainForm()
         {
-            folderBox = new TextBox { Name = "FolderBox", Dock = DockStyle.Fill, AllowDrop = true };
-            folderBox.KeyDown += OnInputKeyDown;
+            folderBox = new TextBox
+            {
+                Name = "FolderBox",
+                Dock = DockStyle.Fill,
+                Height = 72,
+                Multiline = true,
+                WordWrap = false,
+                ScrollBars = ScrollBars.Both,
+                AllowDrop = true
+            };
             folderBox.DragEnter += OnFolderDragEnter;
             folderBox.DragDrop += OnFolderDragDrop;
             searchBox = new TextBox { Name = "SearchBox", Dock = DockStyle.Fill };
-            searchBox.KeyDown += OnInputKeyDown;
+            searchBox.KeyDown += OnSearchBoxKeyDown;
             browseButton = new Button { Name = "BrowseButton", Text = "参照...", AutoSize = true };
             browseButton.Click += OnBrowseClick;
             searchButton = new Button { Name = "SearchButton", Text = "検索", AutoSize = true };
@@ -95,7 +104,7 @@ namespace PathFinder
             inputPanel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
             inputPanel.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
             inputPanel.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-            inputPanel.Controls.Add(new Label { Text = "フォルダ", AutoSize = true, Anchor = AnchorStyles.Left }, 0, 0);
+            inputPanel.Controls.Add(new Label { Text = "フォルダ\n（1 行に 1 つ）", AutoSize = true, Anchor = AnchorStyles.Left }, 0, 0);
             inputPanel.Controls.Add(folderBox, 1, 0);
             inputPanel.Controls.Add(browseButton, 2, 0);
             inputPanel.Controls.Add(new Label { Text = "検索文字列", AutoSize = true, Anchor = AnchorStyles.Left }, 0, 1);
@@ -167,7 +176,7 @@ namespace PathFinder
             base.Dispose(disposing);
         }
 
-        private void OnInputKeyDown(object sender, KeyEventArgs e)
+        private void OnSearchBoxKeyDown(object sender, KeyEventArgs e)
         {
             if (e.KeyCode == Keys.Enter)
             {
@@ -184,22 +193,37 @@ namespace PathFinder
         private void OnFolderDragDrop(object sender, DragEventArgs e)
         {
             var paths = e.Data.GetData(DataFormats.FileDrop) as string[];
-            if (paths != null && paths.Length > 0)
+            if (paths != null)
             {
-                folderBox.Text = paths[0];
+                AddFolders(paths);
             }
+        }
+
+        private void AddFolders(params string[] paths)
+        {
+            var lines = new List<string>(folderBox.Lines);
+            lines.RemoveAll(string.IsNullOrWhiteSpace);
+            foreach (string path in paths)
+            {
+                if (!lines.Contains(path, StringComparer.OrdinalIgnoreCase))
+                {
+                    lines.Add(path);
+                }
+            }
+
+            folderBox.Lines = lines.ToArray();
         }
 
         private void OnBrowseClick(object sender, EventArgs e)
         {
             using (var dialog = new FolderBrowserDialog())
             {
-                dialog.Description = "検索するフォルダを選んでください。";
+                dialog.Description = "追加するフォルダを選んでください。";
                 dialog.ShowNewFolderButton = false;
-                dialog.SelectedPath = folderBox.Text;
+                dialog.SelectedPath = folderBox.Lines.LastOrDefault(line => !string.IsNullOrWhiteSpace(line)) ?? string.Empty;
                 if (dialog.ShowDialog(this) == DialogResult.OK)
                 {
-                    folderBox.Text = dialog.SelectedPath;
+                    AddFolders(dialog.SelectedPath);
                 }
             }
         }
@@ -214,7 +238,7 @@ namespace PathFinder
             PathSearch current;
             try
             {
-                current = new PathSearch(folderBox.Text, searchBox.Text);
+                current = new PathSearch(folderBox.Lines, searchBox.Text);
             }
             catch (Exception ex)
             {
@@ -233,17 +257,7 @@ namespace PathFinder
             watch.Restart();
             ShowProgress();
 
-            string error = null;
-            List<PathEntry> found = null;
-            try
-            {
-                found = await Task.Run(() => current.Run());
-            }
-            catch (Win32Exception ex)
-            {
-                error = ex.Message;
-            }
-
+            List<PathEntry> found = await Task.Run(() => current.Run());
             watch.Stop();
             search = null;
             if (IsDisposed)
@@ -252,15 +266,14 @@ namespace PathFinder
             }
 
             SetSearching(false);
-            if (error != null)
-            {
-                statusLabel.Text = "検索できませんでした。";
-                ShowWarning("フォルダを検索できません。\n" + StringUtility.Truncate(current.RootPath, MaxPathLengthInMessage) + "\n" + error);
-                return;
-            }
-
             ShowResults(found);
             statusLabel.Text = (current.IsCancelled ? "中止しました。 " : "完了しました。 ") + FormatCounts(current);
+
+            IList<string> errors = current.GetRootErrors();
+            if (errors.Count > 0)
+            {
+                ShowWarning("検索できないフォルダがあります。\n" + string.Join("\n", errors.Select(error => StringUtility.Truncate(error, MaxPathLengthInMessage))));
+            }
         }
 
         private void CancelSearch()
@@ -549,6 +562,10 @@ namespace PathFinder
         private const int MaxThreadCount = 16;
 
         private readonly NameMatcher matcher;
+
+        // 指定したフォルダの下に別の指定したフォルダがあっても、同じフォルダを 2 回調べないために使う
+        private readonly HashSet<string> roots = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        private readonly List<string> rootErrors = new List<string>();
         private readonly object queueLock = new object();
         private readonly object resultLock = new object();
 
@@ -567,19 +584,28 @@ namespace PathFinder
         /// <summary>
         /// 検索条件を指定して作成します。
         /// </summary>
-        /// <param name="folderPath">検索するフォルダの絶対パス。</param>
+        /// <param name="folderPaths">検索するフォルダの絶対パス（空の要素は無視する）。</param>
         /// <param name="searchText">検索文字列。</param>
-        public PathSearch(string folderPath, string searchText)
+        public PathSearch(string[] folderPaths, string searchText)
         {
-            RootPath = NormalizeRoot(folderPath);
+            foreach (string folderPath in folderPaths)
+            {
+                // エクスプローラーの「パスのコピー」で付く二重引用符を取り除く
+                string path = folderPath.Trim().Trim('"');
+                if (path.Length > 0)
+                {
+                    roots.Add(NormalizeRoot(path));
+                }
+            }
+
+            if (roots.Count == 0)
+            {
+                throw new ArgumentException("フォルダを指定してください。");
+            }
+
             matcher = new NameMatcher(searchText);
             ThreadCount = Math.Max(MinThreadCount, Math.Min(MaxThreadCount, Environment.ProcessorCount * 2));
         }
-
-        /// <summary>
-        /// 検索するフォルダの絶対パスを取得します。
-        /// </summary>
-        public string RootPath { get; private set; }
 
         /// <summary>
         /// 並行して読み取るスレッドの数を取得または設定します。
@@ -603,7 +629,7 @@ namespace PathFinder
         }
 
         /// <summary>
-        /// 読み取れなかったフォルダの数を取得します。
+        /// 読み取れなかったフォルダの数（指定したフォルダ自体は含まない）を取得します。
         /// </summary>
         public int FailedCount
         {
@@ -618,8 +644,12 @@ namespace PathFinder
         {
             lock (queueLock)
             {
-                waiting.Push(RootPath);
-                remaining = 1;
+                foreach (string root in roots)
+                {
+                    waiting.Push(root);
+                }
+
+                remaining = roots.Count;
             }
 
             // 処理の大半はディスクやネットワークの待ちなので、CPU の数より多いスレッドで並行して読み取る。
@@ -674,15 +704,21 @@ namespace PathFinder
             }
         }
 
+        /// <summary>
+        /// 指定したフォルダのうち、読み取れなかったもののパスと理由を取得します。
+        /// </summary>
+        /// <returns>「パス: 理由」の一覧。</returns>
+        public IList<string> GetRootErrors()
+        {
+            lock (resultLock)
+            {
+                return rootErrors.ToArray();
+            }
+        }
+
         private static string NormalizeRoot(string folderPath)
         {
-            // エクスプローラーの「パスのコピー」で付く二重引用符を取り除く
-            string path = (folderPath ?? string.Empty).Trim().Trim('"').Replace('/', '\\');
-            if (path.Length == 0)
-            {
-                throw new ArgumentException("フォルダを指定してください。");
-            }
-
+            string path = folderPath.Replace('/', '\\');
             if (path.Length == 2 && path[1] == ':')
             {
                 path += "\\";
@@ -692,7 +728,7 @@ namespace PathFinder
             bool isDrivePath = path.Length >= 3 && path[1] == ':' && path[2] == '\\';
             if (!isDrivePath && !path.StartsWith("\\\\", StringComparison.Ordinal))
             {
-                throw new ArgumentException("フォルダは絶対パスで指定してください。");
+                throw new ArgumentException("フォルダは絶対パスで指定してください。\n" + folderPath);
             }
 
             path = Path.GetFullPath(path).TrimEnd('\\');
@@ -817,7 +853,12 @@ namespace PathFinder
 
                         if (isDirectory && !IsLink(ref data))
                         {
-                            folders.Add(PathEntry.Combine(folder, name));
+                            // 指定したフォルダは最初に登録してあるので、ここでは追加しない
+                            string path = PathEntry.Combine(folder, name);
+                            if (!roots.Contains(path))
+                            {
+                                folders.Add(path);
+                            }
                         }
                     }
 
@@ -830,10 +871,15 @@ namespace PathFinder
                 Interlocked.Add(ref scannedCount, count);
                 if (code != 0 && code != NativeMethods.ErrorNoMoreFiles)
                 {
-                    // 指定したフォルダ自体を読み取れない場合だけエラーにし、途中のフォルダは飛ばして続ける
-                    if (folder == RootPath)
+                    // 読み取れないフォルダがあっても、ほかのフォルダの検索は続ける
+                    if (roots.Contains(folder))
                     {
-                        throw new Win32Exception(code);
+                        lock (resultLock)
+                        {
+                            rootErrors.Add(folder + ": " + new Win32Exception(code).Message);
+                        }
+
+                        return;
                     }
 
                     Interlocked.Increment(ref failedCount);
