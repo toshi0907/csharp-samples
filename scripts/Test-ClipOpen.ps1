@@ -182,7 +182,8 @@ try {
     Remove-Item -LiteralPath $marker -ErrorAction SilentlyContinue
     Test-Buttons '変更するコピー（表示）' { Set-FileDrop $edited } 'FILE FOLDER'
     Invoke-Button 'FILE'
-    Write-Result '変更するコピー' (Wait-Until { Test-Path -LiteralPath $marker })
+    # 直前の確認で開いたバッチ ファイルが遅れて記録することがあるので、記録されたパスまで確認する
+    Write-Result '変更するコピー' (Wait-Until { (Test-Path -LiteralPath $marker) -and "$(Get-Content -LiteralPath $marker -Raw)".Trim() -eq $editedCopy })
     Add-Content -LiteralPath $editedCopy -Value 'rem edited'
     $unrelated = Join-Path $copyDir 'unrelated.txt'
     Set-Content -LiteralPath $unrelated -Value 'unrelated'
@@ -254,6 +255,7 @@ try {
     }
     Write-Result 'ウィンドウを閉じると終了する' $closed
     Write-Result '終了するとコピーを削除する' ($closed -and -not (Test-Path -LiteralPath $copied))
+    Write-Host "知らせた: $notified、残っている: $(Test-Path -LiteralPath $editedCopy)"
     Write-Result '変更したコピーは残して知らせる' ($notified -and (Test-Path -LiteralPath $editedCopy))
     Write-Result '元のファイルとほかのファイルは削除しない' ((Test-Path -LiteralPath $source) -and (Test-Path -LiteralPath $unrelated))
 }
