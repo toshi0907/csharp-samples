@@ -1,4 +1,4 @@
-﻿// バージョン: 1.1.1（変更点は doc/src/ProcessUtility/index.html の「更新履歴」を参照）
+﻿// バージョン: 1.2.0（変更点は doc/src/ProcessUtility/index.html の「更新履歴」を参照）
 
 using System;
 using System.Collections.Generic;
@@ -39,12 +39,26 @@ namespace CommonUtil
             string directory = FindDirectory(path);
             if (directory != null)
             {
-                // カレント ディレクトリなどにある同名のファイルを起動しないよう、Windows フォルダのものを指定する
-                string explorerPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "EXPLORER.EXE");
-
                 // コンマや空白を含むパスも 1 つの引数として渡すため、二重引用符で囲む
-                StartProcess(new ProcessStartInfo(explorerPath, "\"" + directory + "\""));
+                StartProcess(new ProcessStartInfo(GetExplorerPath(), "\"" + directory + "\""));
             }
+        }
+
+        /// <summary>
+        /// ファイルのあるフォルダを、ファイルを選択した状態でエクスプローラーで開きます。
+        /// </summary>
+        /// <param name="path">選択するファイルのパス。</param>
+        /// <returns>開いた場合は true、ファイルが存在しない場合は false。</returns>
+        public static bool TrySelectFileByExplorer(string path)
+        {
+            ProcessStartInfo startInfo = CreateSelectFileStartInfo(path);
+            if (startInfo == null)
+            {
+                return false;
+            }
+
+            StartProcess(startInfo);
+            return true;
         }
 
         /// <summary>
@@ -134,6 +148,19 @@ namespace CommonUtil
 
             // ファイル名だけの相対パスでもフォルダを求められるよう、絶対パスにしてから取り出す
             return File.Exists(path) ? Path.GetDirectoryName(Path.GetFullPath(path)) : null;
+        }
+
+        /// <summary>
+        /// ファイルを選択した状態でエクスプローラーを開くための起動情報を作ります。
+        /// </summary>
+        /// <param name="path">選択するファイルのパス。</param>
+        /// <returns>エクスプローラーの起動情報。ファイルが存在しない場合は null。</returns>
+        protected static ProcessStartInfo CreateSelectFileStartInfo(string path)
+        {
+            // エクスプローラーは相対パスや / 区切りのパスを選択できないので、絶対パスにする
+            return File.Exists(path)
+                ? new ProcessStartInfo(GetExplorerPath(), "/select,\"" + Path.GetFullPath(path) + "\"")
+                : null;
         }
 
         /// <summary>
@@ -268,6 +295,15 @@ namespace CommonUtil
                 result.StandardError = error.GetText();
                 return result;
             }
+        }
+
+        /// <summary>
+        /// エクスプローラーの実行ファイルのパスを返します。
+        /// </summary>
+        private static string GetExplorerPath()
+        {
+            // カレント ディレクトリなどにある同名のファイルを起動しないよう、Windows フォルダのものを指定する
+            return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "EXPLORER.EXE");
         }
 
         /// <summary>

@@ -47,10 +47,11 @@ Excel・Outlook を操作するクラスは COM の遅延バインディング�
 | [`IniFile`](doc/src/IniFile/index.html) | INI 形式の設定ファイルの読み書き。セクションとキーを指定した値（文字列・整数・小数・真偽値）の取得と設定、一覧の取得、削除ができる。キーが無い場合や変換できない場合は既定値を返す。文字コードを指定でき、保存時に元のファイルのコメント行・空行・並び順を維持する |
 | [`JsonUtility`](doc/src/JsonUtility/index.html) | JSON とクラスの相互変換、型を決めない読み込みと `a.b[0]` のようなパスでの値の取り出し、インデントと改行付きの整形、UTF-8 のファイルの読み書き。不正な JSON のときに例外を投げずに false を返す `Try` 系のメソッドがある。標準の `JavaScriptSerializer` を使うため、`System.Web.Extensions` の参照が必要 |
 | [`PathTypeUtility`](doc/src/PathTypeUtility/index.html) | 文字列が URL（http・https・ftp）・ファイル・フォルダのどれに当たるかの判定。ファイルとフォルダは存在するかどうかで判定し、結果は同じファイルにある `PathType` 列挙型（`None`・`Url`・`File`・`Directory`）で返す |
+| [`PathSearch`](doc/src/PathSearch/index.html) | 指定したフォルダ（複数可）以下にあるフォルダとファイルの、名前（部分一致・ワイルドカード）での検索。複数のスレッドで読み取り、260 文字以上のパス、途中経過の取得、中止に対応する。見つかったものは同じファイルにある `PathEntry` クラスで返す。ほかに、名前を判定する `NameMatcher` クラスと、フォルダのパスが正しくないときの例外 `PathSearchFolderException` がある |
 | [`ShortcutUtility`](doc/src/ShortcutUtility/index.html) | ショートカット（.lnk）とインターネット ショートカット（.url）のリンク先（パス・URL）の取得と、ショートカットかどうかの拡張子による判定 |
 | [`FileIconUtility`](doc/src/FileIconUtility/index.html) | ファイル・フォルダ・拡張子に関連付けられた Windows のアイコンの取得。大きさは同じファイルにある `FileIconSize` 列挙型（`Small`・`Large`）で指定する |
 | [`AssemblyUtility`](doc/src/AssemblyUtility/index.html) | アセンブリのビルド日付・ビルド日時（ファイルの最終書き込み日時）の文字列 |
-| [`ProcessUtility`](doc/src/ProcessUtility/index.html) | フォルダをエクスプローラーで開く、ファイルをコピーしてから既定のアプリで開く、URL を開く、ワークスペース ファイルを VSCode で開く、コマンドを実行して標準出力・標準エラー・終了コードを取得する（タイムアウト・作業フォルダ・文字コードを指定可）。実行した結果は同じファイルにある `ProcessRunResult` クラスで返す |
+| [`ProcessUtility`](doc/src/ProcessUtility/index.html) | フォルダをエクスプローラーで開く、ファイルを選択した状態でエクスプローラーを開く、ファイルをコピーしてから既定のアプリで開く、URL を開く、ワークスペース ファイルを VSCode で開く、コマンドを実行して標準出力・標準エラー・終了コードを取得する（タイムアウト・作業フォルダ・文字コードを指定可）。実行した結果は同じファイルにある `ProcessRunResult` クラスで返す |
 | [`SingleInstance`](doc/src/SingleInstance/index.html) | 名前付きの `Mutex` を使ったアプリの二重起動の判定。破棄するか、プロセスが終了（異常終了を含む）すると、次のプロセスが起動できる。判定する範囲（ログオン中のセッション内・PC 全体）は同じファイルにある `SingleInstanceScope` 列挙型で指定する |
 | [`ConsoleUtility`](doc/src/ConsoleUtility/index.html) | コンソールの標準出力をファイルへの出力に切り替える |
 | [`Logger`](doc/src/Logger/index.html) | 日付別のログファイル（`<名前>_yyyyMMdd.log`）への出力。レベルによる絞り込み、例外の内容の出力、保存日数を過ぎたログファイルの削除ができる。スレッドセーフ。レベルは同じファイルにある `LogLevel` 列挙型（`Debug`・`Info`・`Warn`・`Error`）で指定し、書き込みの失敗は例外を投げずにイベント（`LogErrorEventArgs` クラス）で知らせる |
@@ -62,6 +63,7 @@ Excel・Outlook を操作するクラスは COM の遅延バインディング�
 | [`HotKey`](doc/src/HotKey/index.html) | グローバル ホットキー（Ctrl+Alt+V などの、修飾キーとキーの組み合わせ）の登録・解除と、押されたときのイベントでの通知。アプリケーションがアクティブでないときも通知し、押し続けたときの連続通知はしない。登録できないときに例外を投げる `Register` と、戻り値で知らせる `TryRegister` がある。修飾キーは同じファイルにある `HotKeyModifiers` 列挙型で指定し、押されたホットキーは `HotKeyEventArgs` クラスで受け取る |
 | [`NoWheelNumericUpDown`](doc/src/NoWheelNumericUpDown/index.html) | マウスホイールで値が変わらない数値入力（Windows フォームのコントロール）。ホイールは親に渡すので、スクロール中に誤って値を変えない |
 | [`NoWheelComboBox`](doc/src/NoWheelComboBox/index.html) | マウスホイールで選択項目が変わらないコンボボックス（Windows フォームのコントロール）。ホイールは親に渡すので、スクロール中に誤って選択を変えない |
+| [`BufferedListView`](doc/src/BufferedListView/index.html) | 項目の追加や更新のたびにちらつかない一覧（Windows フォームの `ListView`） |
 | [`ClipOpenPanel`](doc/src/ClipOpenPanel/index.html) | クリップボードを監視し、内容に合わせてファイル・フォルダ・URL を開くボタンと内容を表示するパネル（Windows フォームのコントロール）。ファイルは指定したフォルダへコピーして開く。継承すると、ボタンや判定の追加、内容の事前変換ができる。クリップボードの内容の判定は同じファイルにある `ClipOpenTarget` クラスで行う |
 | [`SingleSelectCheckBoxGroup`](doc/src/SingleSelectCheckBoxGroup/index.html) | 登録した複数のチェックボックス（Windows フォーム）のうち 1 つだけをチェックできるようにする。チェックを外して 1 つも選ばない状態を許容するかはフラグで切り替え |
 | [`ExcelFile`](doc/src/ExcelFile/index.html) | Excel のブックの操作（作成・開く、シートの追加・削除、セルや範囲の読み書き、最終行の取得、保存、PDF 出力）。列番号と列名の変換も提供。Excel が必要 |

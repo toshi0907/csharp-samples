@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>BufferedListView - CommonUtil</title>
+<link rel="stylesheet" href="../../style.css" />
+</head>
+<body>
+<header class="path"><a href="../../index.html">csharp-samples</a> / <a href="../index.html">CommonUtil</a> / BufferedListView</header>
+<div class="page">
+<nav class="toc">
+<h2>目次</h2>
+<ul>
+<li><a href="#動作">動作</a></li>
+<li><a href="#使用例">使用例</a></li>
+<li><a href="#継承して使う">継承して使う</a></li>
+<li><a href="#history">更新履歴</a></li>
+</ul>
+</nav>
+<main>
+<h1>BufferedListView</h1>
+
+<p class="lead">項目の追加や更新のたびにちらつかないようにした <code>ListView</code>（Windows フォームのコントロール）です。</p>
+
+<p>標準の <code>ListView</code> は、表示中に件数や内容を繰り返し変えると、背景を消してから描き直すためにちらつきます。このコントロールは、裏で描いてから一度に表示する（ダブル バッファリング）ようにしています。</p>
+
+<p class="source">ソース: <a href="../../../src/CommonUtil/BufferedListView.cs">BufferedListView.cs</a></p>
+
+<p class="version">バージョン: 1.0.0（変更点は末尾の「<a href="#history">更新履歴</a>」を参照）</p>
+
+<h2 id="動作">動作</h2>
+
+<ul>
+<li>コンストラクターで、<code>ListView</code> の <code>protected</code> プロパティ <code>DoubleBuffered</code> を true にするのと同じ設定（<code>OptimizedDoubleBuffer</code> と <code>AllPaintingInWmPaint</code>）を行います。</li>
+<li>独自のメンバーはありません。それ以外の動作とプロパティ・イベントは <code>ListView</code> と同じで、仮想モード（<code>VirtualMode</code>）でも使えます。</li>
+</ul>
+
+<h2 id="使用例">使用例</h2>
+
+<p>デザイナーのツールボックスから配置するか、コードで作成します。</p>
+
+<pre><code class="language-csharp">var list = new BufferedListView();
+list.Dock = DockStyle.Fill;
+list.View = View.Details;
+list.Columns.Add("名前", 280);
+Controls.Add(list);
+
+list.Items.Add("item1"); // 繰り返し追加してもちらつかない</code></pre>
+
+<p>既存の <code>ListView</code> を置き換える場合は、フォームの <code>Designer.cs</code> で型名を <code>System.Windows.Forms.ListView</code> から <code>CommonUtil.BufferedListView</code> に変更します。</p>
+
+<h2 id="継承して使う">継承して使う</h2>
+
+<p>行全体の選択を既定にした一覧の例です。</p>
+
+<pre><code class="language-csharp">public class MyListView : BufferedListView
+{
+    public MyListView()
+    {
+        FullRowSelect = true;
+    }
+}</code></pre>
+
+<h2 id="history">更新履歴</h2>
+
+<p>新しいバージョンを上に書きます。バージョンの付け方は <a href="../../../README.md">README</a> の「バージョン管理と更新履歴」を参照してください。</p>
+
+<div class="table"><table>
+<thead>
+<tr><th>バージョン</th><th>日付</th><th>変更点</th></tr>
+</thead>
+<tbody>
+<tr><td>1.0.0</td><td>2026-12-31</td><td>新規作成（アプリ <code>PathFinder</code> から移行）。</td></tr>
+</tbody>
+</table></div>
+</main>
+</div>
+</body>
+</html>

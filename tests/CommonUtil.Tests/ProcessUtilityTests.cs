@@ -65,6 +65,26 @@ namespace CommonUtil.Tests
         }
 
         [Test]
+        public void CreateSelectFileStartInfo_SelectsFileByAbsolutePath()
+        {
+            string file = CreateFile("a, b.txt", "a");
+            ProcessStartInfo startInfo = DerivedProcessUtility.CallCreateSelectFileStartInfo(file.Replace('\\', '/'));
+            Assert.AreEqual(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "EXPLORER.EXE"), startInfo.FileName);
+            Assert.AreEqual("/select,\"" + file + "\"", startInfo.Arguments);
+        }
+
+        [Test]
+        public void TrySelectFileByExplorer_FileNotFound_ReturnsFalse()
+        {
+            // フォルダはファイルではないので開かない
+            foreach (string path in new[] { null, string.Empty, Path.Combine(workDirectory, "missing.txt"), workDirectory })
+            {
+                Assert.AreEqual(null, DerivedProcessUtility.CallCreateSelectFileStartInfo(path));
+                Assert.IsFalse(ProcessUtility.TrySelectFileByExplorer(path));
+            }
+        }
+
+        [Test]
         public void CopyToDirectory_CopiesAndOverwrites()
         {
             string source = CreateFile("a.txt", "new");
@@ -365,6 +385,11 @@ namespace CommonUtil.Tests
             public static string CallFindDirectory(string path)
             {
                 return FindDirectory(path);
+            }
+
+            public static ProcessStartInfo CallCreateSelectFileStartInfo(string path)
+            {
+                return CreateSelectFileStartInfo(path);
             }
 
             public static string CallCopyToDirectory(string path, string copyDirPath)

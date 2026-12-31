@@ -34,7 +34,7 @@
 </thead>
 <tbody>
 <tr><td>種類</td><td>Windows フォーム（Windows 7 以降）</td></tr>
-<tr><td>使っているクラス</td><td><a href="../../src/ProcessUtility/index.html"><code>ProcessUtility</code></a>（継承）、<a href="../../src/StringUtility/index.html"><code>StringUtility</code></a></td></tr>
+<tr><td>使っているクラス</td><td><a href="../../src/PathSearch/index.html"><code>PathSearch</code></a>、<a href="../../src/BufferedListView/index.html"><code>BufferedListView</code></a>、<a href="../../src/ProcessUtility/index.html"><code>ProcessUtility</code></a>、<a href="../../src/StringUtility/index.html"><code>StringUtility</code></a></td></tr>
 </tbody>
 </table></div>
 
@@ -116,14 +116,11 @@
 </thead>
 <tbody>
 <tr><td><code>Program</code></td><td>アプリの入口。メイン ウィンドウを表示する</td></tr>
-<tr><td><code>MainForm</code></td><td>メイン ウィンドウ。条件の入力、途中経過と結果の表示を行う</td></tr>
-<tr><td><code>BufferedListView</code></td><td>件数が増えるときのちらつきを抑えた一覧</td></tr>
-<tr><td><code>PathEntry</code></td><td>見つかったフォルダまたはファイル</td></tr>
-<tr><td><code>NameMatcher</code></td><td>名前が検索文字列に一致するかどうかを判定する</td></tr>
-<tr><td><code>PathSearch</code></td><td>フォルダ以下を検索する。画面を使わないので、単独でも呼び出せる</td></tr>
-<tr><td><code>FolderOpener</code></td><td>結果をエクスプローラーで開く（<code>ProcessUtility</code> を継承）</td></tr>
+<tr><td><code>MainForm</code></td><td>メイン ウィンドウ。条件の入力、途中経過と結果の表示、結果をエクスプローラーで開く処理を行う</td></tr>
 </tbody>
 </table></div>
+
+<p>検索処理は <code>CommonUtil</code> の <a href="../../src/PathSearch/index.html"><code>PathSearch</code></a>、一覧は <a href="../../src/BufferedListView/index.html"><code>BufferedListView</code></a> を使います。</p>
 </main>
 </div>
 </body>
