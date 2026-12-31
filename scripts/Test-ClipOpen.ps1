@@ -45,7 +45,7 @@ function Get-Buttons {
         # 表示の切り替え中に要素が無くなった場合は、次の確認で取得し直す
         try {
             $name = $element.Current.Name
-            if (@('WEB', 'FOLDER', 'FILE') -ccontains $name -and -not $element.Current.IsOffscreen) { $buttons[$name] = $element }
+            if (@('WEB', 'FOLDER', 'FILE', 'ISSUE') -ccontains $name -and -not $element.Current.IsOffscreen) { $buttons[$name] = $element }
         }
         catch [System.Windows.Automation.ElementNotAvailableException] { }
     }
@@ -226,6 +226,94 @@ try {
         return $false
     }
     Write-Result 'ウィンドウを閉じると終了する' $closed
+
+    # MainForm と ClipTarget を継承したアプリを作り、追加したボタンと差し替えた処理、元のボタンの動作を確認する。
+    # Add-Type は C# 5.0 でコンパイルする。設定ファイルは置かず、コピー先は GetCopyDirectory で差し替える
+    $issueMarker = Join-Path $root 'issue.txt'
+    $extendedExe = Join-Path $appDir 'ClipOpenEx.exe'
+    $references = $exe, (Join-Path $appDir 'CommonUtil.dll'), 'System.Windows.Forms', 'System.Drawing'
+    Add-Type -OutputAssembly $extendedExe -OutputType WindowsApplication -ReferencedAssemblies $references -TypeDefinition @'
+using System;
+using System.IO;
+using System.Windows.Forms;
+using ClipOpen;
+
+namespace ClipOpenEx
+{
+    public class ExtendedProgram : Program
+    {
+        [STAThread]
+        public static new void Main()
+        {
+            Run(() => new ExtendedForm());
+        }
+    }
+
+    public class ExtendedForm : MainForm
+    {
+        private readonly Button issueButton;
+
+        public ExtendedForm()
+        {
+            issueButton = AddButton("ISSUE", (sender, e) => Open(OpenIssue));
+        }
+
+        protected override ClipTarget CreateTarget()
+        {
+            return new ExtendedTarget();
+        }
+
+        protected override void ShowTarget(ClipTarget value)
+        {
+            base.ShowTarget(value);
+            issueButton.Visible = ((ExtendedTarget)value).IssueNumber != null;
+        }
+
+        protected override string GetCopyDirectory()
+        {
+            return Path.Combine(Environment.GetEnvironmentVariable("CLIPOPEN_TEST_ROOT"), "copy");
+        }
+
+        private string OpenIssue()
+        {
+            string number = ((ExtendedTarget)Target).IssueNumber;
+            if (number == "0")
+            {
+                return "番号が正しくありません。";
+            }
+
+            File.WriteAllText(Path.Combine(Environment.GetEnvironmentVariable("CLIPOPEN_TEST_ROOT"), "issue.txt"), number);
+            return null;
+        }
+    }
+
+    public class ExtendedTarget : ClipTarget
+    {
+        public string IssueNumber { get; private set; }
+
+        public override void Load(string content, bool isFileDrop)
+        {
+            base.Load(content, isFileDrop);
+            if (!isFileDrop && content.StartsWith("#", StringComparison.Ordinal))
+            {
+                IssueNumber = content.Substring(1);
+            }
+        }
+    }
+}
+'@
+
+    Set-Text 'none'
+    $process = Start-Process -FilePath $extendedExe -WorkingDirectory $root -PassThru
+    Write-Result '継承したアプリの起動' (Wait-Until { $process.Refresh(); $process.MainWindowTitle -eq 'ClipOpen' })
+    $null = [ClipOpenTest.Native]::SetWindowPos($process.MainWindowHandle, [IntPtr](-1), 0, 0, 0, 0, 0x0003)
+    Test-Buttons '継承したアプリの追加したボタン（表示）' { Set-Text '#123' } 'ISSUE'
+    Invoke-Button 'ISSUE'
+    Write-Result '継承したアプリの追加したボタン' (Wait-Until { (Test-Path -LiteralPath $issueMarker) -and (Get-Content -LiteralPath $issueMarker -Raw) -eq '123' })
+    Test-File '継承したアプリの FILE ボタン' { Set-FileDrop $source }
+    Test-Buttons '継承したアプリのエラー（表示）' { Set-Text '#0' } 'ISSUE'
+    Invoke-Button 'ISSUE'
+    Write-Result '継承したアプリのエラー' (Close-Message)
 }
 finally {
     if ($process -ne $null -and -not $process.HasExited) { $process.Kill(); $process.WaitForExit() }
