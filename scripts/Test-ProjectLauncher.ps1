@@ -105,7 +105,7 @@ function Get-DrawnTextLeft($Button) {
     $Button.ForeColor = [System.Drawing.Color]::Black
     # フォーカスの枠を含めないように、端の点は除く
     $points = @(Get-DrawnPoints $Button { param($color, $x, $y) $x -ge 5 -and $y -ge 5 -and $y -lt 17 -and $color.GetBrightness() -lt 0.5 })
-    if ($points.Count -eq 0) { return '文字なし' }
+    if ($points.Count -eq 0) { throw 'ボタンの文字が描画されていません。' }
     return ($points | Measure-Object -Property X -Minimum).Minimum
 }
 
