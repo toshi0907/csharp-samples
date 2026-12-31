@@ -110,9 +110,14 @@ namespace WindowSwitcher
         private const int WsExTopMost = 0x00000008;
         private const int WsExToolWindow = 0x00000080;
 
+        // タイトルの & を、アクセス キーの指定として扱わない
+        private const TextFormatFlags TitleFormat = TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine
+            | TextFormatFlags.EndEllipsis | TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter;
+
         private readonly HashSet<string> processNames;
         private readonly FlowLayoutPanel buttonPanel;
         private readonly Font activeFont;
+        private readonly ToolTip titleToolTip;
         private readonly Timer timerActive;
         private readonly Timer timerButtons;
         private readonly ContextMenuStrip trayMenu;
@@ -144,6 +149,9 @@ namespace WindowSwitcher
                 Padding = new Padding(1)
             };
             Controls.Add(buttonPanel);
+
+            // このウィンドウは通常アクティブにならないので、アクティブでなくても表示する
+            titleToolTip = new ToolTip { ShowAlways = true };
 
             trayMenu = new ContextMenuStrip();
             trayMenu.Items.Add("終了", null, ExitItem_Click);
@@ -214,7 +222,7 @@ namespace WindowSwitcher
         }
 
         /// <summary>
-        /// タイマー、通知領域のアイコン、フォントを破棄します。
+        /// タイマー、通知領域のアイコン、ツール チップ、フォントを破棄します。
         /// </summary>
         /// <param name="disposing">マネージ リソースも破棄する場合は true。</param>
         protected override void Dispose(bool disposing)
@@ -225,6 +233,7 @@ namespace WindowSwitcher
                 timerButtons.Dispose();
                 trayIcon.Dispose();
                 trayMenu.Dispose();
+                titleToolTip.Dispose();
             }
 
             base.Dispose(disposing);
@@ -297,7 +306,7 @@ namespace WindowSwitcher
             foreach (Button button in buttonPanel.Controls)
             {
                 // 強調が切り替わっても並びが変わらないよう、常に太字の幅にする
-                int textWidth = TextRenderer.MeasureText(button.Text, activeFont, Size.Empty, TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine).Width;
+                int textWidth = TextRenderer.MeasureText(button.AccessibleName, activeFont, Size.Empty, TitleFormat).Width;
                 button.Width = Math.Min(textWidth + ButtonTextPadding, width - buttonPanel.Padding.Horizontal - button.Margin.Horizontal);
             }
 
@@ -315,6 +324,7 @@ namespace WindowSwitcher
             // 列挙中のコレクションから削除しないよう、先に一覧を作る
             foreach (Button button in buttonPanel.Controls.Cast<Button>().Where(button => !handles.Contains((IntPtr)button.Tag)).ToList())
             {
+                titleToolTip.SetToolTip(button, null);
                 button.Dispose();
             }
 
@@ -328,7 +338,13 @@ namespace WindowSwitcher
                     buttonPanel.Controls.Add(button);
                 }
 
-                button.Text = item.Title;
+                if (button.AccessibleName != item.Title)
+                {
+                    button.AccessibleName = item.Title;
+                    titleToolTip.SetToolTip(button, item.Title);
+                    button.Invalidate();
+                }
+
                 button.Font = item.Handle == activeHandle ? activeFont : Font;
                 button.Visible = string.Equals(item.ProcessName, activeProcessName, StringComparison.OrdinalIgnoreCase);
             }
@@ -343,14 +359,18 @@ namespace WindowSwitcher
                 Height = ButtonHeight,
                 FlatStyle = FlatStyle.Flat,
                 ForeColor = Color.White,
-                AutoEllipsis = true,
-                Tag = handle,
-
-                // タイトルの & を、アクセス キーの指定として扱わない
-                UseMnemonic = false
+                Tag = handle
             };
+            button.Paint += Button_Paint;
             button.Click += delegate { WindowHandleUtility.ActivateWindow(handle); };
             return button;
+        }
+
+        private static void Button_Paint(object sender, PaintEventArgs e)
+        {
+            // Text プロパティでは、幅に収まらないタイトルが複数行に折り返されて見えなくなるため、1 行で描画する
+            var button = (Button)sender;
+            TextRenderer.DrawText(e.Graphics, button.AccessibleName, button.Font, button.ClientRectangle, button.ForeColor, TitleFormat);
         }
 
         private void ExitItem_Click(object sender, EventArgs e)

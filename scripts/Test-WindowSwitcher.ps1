@@ -98,7 +98,7 @@ function Get-Buttons {
 # 表示しているボタンのタイトル（太字のボタンには * を付ける）。順番は問わない
 function Get-ButtonText {
     if (-not $script:form.Visible) { return '(非表示)' }
-    return @(Get-Buttons | ForEach-Object { $_.Text + $(if ($_.Font.Bold) { '*' }) } | Sort-Object) -join '|'
+    return @(Get-Buttons | ForEach-Object { $_.AccessibleName + $(if ($_.Font.Bold) { '*' }) } | Sort-Object) -join '|'
 }
 
 # 一覧の左端・下端・幅が、対象のウィンドウの上端に合っているか
@@ -186,13 +186,13 @@ public class TargetProgram
     Test-Equal '表示してもフォーカスを奪わない' $a1 ([CommonUtil.WindowHandleUtility]::GetActiveWindowHandle())
     Test-Equal '最前面に表示する' '8' ([WindowSwitcherTest.Native]::GetWindowLong($form.Handle, -20) -band 8)
     Send-DummyKey
-    (Get-Buttons | Where-Object { $_.Text -eq 'A2' }).PerformClick()
+    (Get-Buttons | Where-Object { $_.AccessibleName -eq 'A2' }).PerformClick()
     Test-Wait 'ボタンでウィンドウを切り替える' 'A1&x|A2*' { Get-ButtonText }
     Test-Wait '切り替えたウィンドウに合わせる' 'True' { Test-Position $a2 }
     $null = [WindowSwitcherTest.Native]::ShowWindow($a1, 6)
     Start-Pumping 300
     Send-DummyKey
-    (Get-Buttons | Where-Object { $_.Text -eq 'A1&x' }).PerformClick()
+    (Get-Buttons | Where-Object { $_.AccessibleName -eq 'A1&x' }).PerformClick()
     Test-Wait '最小化されたウィンドウを元に戻す' 'True' { Test-Position $a1 }
     Set-Active $b1
     Test-Wait 'ほかの対象アプリのウィンドウは混ぜない' 'B1*' { Get-ButtonText }
@@ -221,6 +221,12 @@ public class TargetProgram
     $bmp = New-Object System.Drawing.Bitmap 560, 190; $g = [System.Drawing.Graphics]::FromImage($bmp); $g.CopyFromScreen(80, 80, 0, 0, $bmp.Size); $ms = New-Object System.IO.MemoryStream; $bmp.Save($ms, [System.Drawing.Imaging.ImageFormat]::Png); Write-Host ('PNG:wrap:' + [Convert]::ToBase64String($ms.ToArray()))
     $area = $form.Controls.Find('ButtonPanel', $true)[0].ClientRectangle
     Write-Result 'すべてのボタンが一覧の中に収まる' (@(Get-Buttons | Where-Object { -not $area.Contains($_.Bounds) }).Count -eq 0)
+    $button = Get-Buttons | Where-Object { $_.AccessibleName -eq $long }
+    $bitmap = New-Object System.Drawing.Bitmap $button.Width, $button.Height
+    $button.DrawToBitmap($bitmap, (New-Object System.Drawing.Rectangle 0, 0, $button.Width, $button.Height))
+    $colors = @(for ($x = 5; $x -lt 100; $x++) { $bitmap.GetPixel($x, [int]($button.Height / 2)).ToArgb() }) | Select-Object -Unique
+    $bitmap.Dispose()
+    Write-Result '1 行の幅より長いタイトルも表示する' (@($colors).Count -gt 1)
     foreach ($window in $a3, $a4, $a5, $a6, $a1) { $null = [WindowSwitcherTest.Native]::SendMessage($window, 0x10, [IntPtr]::Zero, [IntPtr]::Zero) }
     $null = [WindowSwitcherTest.Native]::SetWindowText($a2, 'A2 変更')
     Test-Wait '閉じたウィンドウを削除し、タイトルの変化を反映する' 'A2 変更*' { Get-ButtonText }
