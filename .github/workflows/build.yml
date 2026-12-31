@@ -111,6 +111,12 @@ jobs:
         timeout-minutes: 5
         run: ./scripts/Test-QuickNoteApp.ps1
 
+      # サンプルアプリ（Windows フォーム）の通知の表示・削除と、閉じる操作・終了の動作を確認する
+      - name: Check SimpleNotify
+        shell: powershell
+        timeout-minutes: 5
+        run: ./scripts/Test-SimpleNotify.ps1
+
       - uses: actions/upload-artifact@v4
         if: always()
         with:

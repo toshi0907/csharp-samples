@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>SimpleNotify - アプリ</title>
+<link rel="stylesheet" href="../../style.css" />
+</head>
+<body>
+<header class="path"><a href="../../index.html">csharp-samples</a> / <a href="../index.html">アプリ</a> / SimpleNotify</header>
+<div class="page">
+<nav class="toc">
+<h2>目次</h2>
+<ul>
+<li><a href="#使い方">使い方</a></li>
+<li><a href="#設定">設定</a></li>
+<li><a href="#動作">動作</a></li>
+<li><a href="#注意">注意</a></li>
+<li><a href="#構成">構成</a></li>
+</ul>
+</nav>
+<main>
+<h1>SimpleNotify</h1>
+
+<p class="lead">監視フォルダーに置かれたファイルの名前と内容を、画面の左上に通知として表示する Windows フォーム アプリです。ほかのプログラムやバッチ ファイルから、ファイルを置くだけで通知を出せます。</p>
+
+<p class="source">ソース: <a href="../../../app/SimpleNotify/SimpleNotify.cs">SimpleNotify.cs</a></p>
+
+<div class="table"><table>
+<thead>
+<tr><th>項目</th><th>内容</th></tr>
+</thead>
+<tbody>
+<tr><td>種類</td><td>Windows フォーム</td></tr>
+<tr><td>使っているクラス</td><td><a href="../../src/FileUtility/index.html"><code>FileUtility</code></a></td></tr>
+</tbody>
+</table></div>
+
+<h2 id="使い方">使い方</h2>
+
+<p>起動すると、ウィンドウを隠したまま監視を始め、通知領域（トレイ）にアイコンを表示します。監視フォルダーに Shift_JIS のテキスト ファイルを置くと、通知を表示します。</p>
+
+<pre><code>echo 処理が終わりました&gt; C:\Sample\Notify\batch.txt</code></pre>
+
+<div class="table"><table>
+<thead>
+<tr><th>操作</th><th>動作</th></tr>
+</thead>
+<tbody>
+<tr><td><code>OK</code> ボタン</td><td>ウィンドウを隠し、表示したファイルを削除する</td></tr>
+<tr><td>閉じる操作（Alt + F4 など）</td><td>ウィンドウを隠して監視を続ける。ファイルは削除しないので、次の確認（2 秒以内）で再び表示する</td></tr>
+<tr><td>通知領域のアイコンの右クリック →「終了」</td><td>アプリを終了する。ファイルは削除しない</td></tr>
+</tbody>
+</table></div>
+
+<h2 id="設定">設定</h2>
+
+<p><code>SimpleNotify.exe</code> と同じフォルダの <code>SimpleNotify.exe.config</code> で指定します。変更は、アプリを起動し直すと反映されます。</p>
+
+<pre><code class="language-xml">&lt;appSettings&gt;
+  &lt;add key="StringCheckPath" value="" /&gt;
+&lt;/appSettings&gt;</code></pre>
+
+<div class="table"><table>
+<thead>
+<tr><th>キー</th><th>内容</th><th>空の場合</th></tr>
+</thead>
+<tbody>
+<tr><td><code>StringCheckPath</code></td><td>監視するフォルダ（監視フォルダー）</td><td>実行ファイルと同じフォルダの <code>Notify</code></td></tr>
+</tbody>
+</table></div>
+
+<ul>
+<li>絶対パスで指定します。<code>%USERPROFILE%</code> などの環境変数を使えます。フォルダが無ければ作成します。</li>
+<li>絶対パスでない場合、フォルダを作成できない場合、設定ファイルを読み込めない場合は、メッセージを表示して終了します（意図しない場所のファイルを削除しないよう、既定のフォルダは使いません）。</li>
+</ul>
+
+<h2 id="動作">動作</h2>
+
+<ul>
+<li>監視フォルダーの直下を 2 秒間隔で確認し、ファイルがあれば（拡張子は問わない）、すべてのファイルの名前と内容を表示します。ファイルが無くなれば隠します。サブフォルダーは対象にしません。</li>
+<li>内容は Shift_JIS として読み込みます（BOM がある場合は、その文字コードを使います）。</li>
+<li>ほかのプログラムが書き込んでいる途中のファイルも読み込みます。読み取れない場合は、内容の代わりにエラー内容を表示します。</li>
+<li><code>OK</code> ボタンで削除するのは、表示したファイルだけです。表示した後に追加されたファイルと、内容が変わったファイルは残し、次の確認で通知します。</li>
+<li>削除できないファイルがある場合は、残りのファイルを削除してから、最初のエラー内容をメッセージで表示します。残ったファイルは、次の確認で再び表示します。</li>
+<li>ウィンドウは枠なし・最前面で、位置（プライマリ モニターの左上）と大きさが変わった場合は元に戻します。</li>
+<li>監視フォルダーを一時的に開けない場合は、表示を変えずに次の確認を待ちます。</li>
+<li>Windows のシャットダウンやログオフは妨げません。</li>
+</ul>
+
+<h2 id="注意">注意</h2>
+
+<ul>
+<li><code>OK</code> ボタンで、ファイルを確認せずに完全に削除します（ごみ箱には入りません）。監視フォルダーには、通知専用のフォルダを指定してください。</li>
+<li>内容欄はスクロールできません。収まらないファイル名や内容は表示されず、その場合も <code>OK</code> ボタンでファイルを削除します。通知は短い内容にしてください。</li>
+<li>通知の内容は、操作しなくても最前面に表示されます。画面を共有するときなどは注意してください。</li>
+<li>ファイルは暗号化されません。機密情報を通知する場合は、ほかの利用者が読み書きできないフォルダを設定してください。</li>
+<li>通知の内容をログに記録したり、外部に送信したりすることはありません。</li>
+</ul>
+
+<h2 id="構成">構成</h2>
+
+<div class="table"><table>
+<thead>
+<tr><th>クラス</th><th>内容</th></tr>
+</thead>
+<tbody>
+<tr><td><code>Program</code></td><td>アプリの入口。設定を読み込んで監視を始める</td></tr>
+<tr><td><code>NotifyStore</code></td><td>設定の読み込みと、通知ファイルの読み込み・削除。画面を使わないので、単独でも呼び出せる</td></tr>
+<tr><td><code>NotifyFile</code></td><td>通知ファイル 1 つ分のパスと、表示した内容</td></tr>
+<tr><td><code>FormSimpleNotify</code></td><td>通知のウィンドウと、通知領域のアイコン。監視フォルダーの確認も行う</td></tr>
+</tbody>
+</table></div>
+</main>
+</div>
+</body>
+</html>
