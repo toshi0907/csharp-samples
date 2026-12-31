@@ -58,9 +58,12 @@ function Test-Equal([string]$Name, $Expected, $Actual) {
 }
 
 function New-Shortcut([string]$Path, [string]$Target) {
-    $shortcut = (New-Object -ComObject WScript.Shell).CreateShortcut($Path)
+    # WScript.Shell は日本語のパスに保存できないことがあるので、作成してから移動する
+    $temp = Join-Path $script:root 'new.lnk'
+    $shortcut = (New-Object -ComObject WScript.Shell).CreateShortcut($temp)
     $shortcut.TargetPath = $Target
     $shortcut.Save()
+    Move-Item -LiteralPath $temp -Destination $Path
 }
 
 function New-File([string]$Path, [string]$Value = 'test') {

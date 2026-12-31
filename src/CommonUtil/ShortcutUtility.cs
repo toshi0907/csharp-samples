@@ -1,10 +1,10 @@
 ﻿// バージョン: 1.0.0（変更点は doc/src/ShortcutUtility/index.html の「更新履歴」を参照）
 
 using System;
-using System.Globalization;
 using System.IO;
-using System.Reflection;
 using System.Runtime.InteropServices;
+using System.Runtime.InteropServices.ComTypes;
+using System.Text;
 
 namespace CommonUtil
 {
@@ -13,10 +13,7 @@ namespace CommonUtil
     /// </summary>
     public class ShortcutUtility
     {
-        /// <summary>
-        /// ショートカットの読み取りに使う COM オブジェクトの ProgID です。
-        /// </summary>
-        protected const string ShellProgId = "WScript.Shell";
+        private const int MaxTargetLength = 32768;
 
         /// <summary>
         /// 派生クラスから呼び出される初期化処理です。
@@ -49,16 +46,16 @@ namespace CommonUtil
                 return null;
             }
 
+            string fullPath = Path.GetFullPath(shortcutPath);
             try
             {
-                return ReadTargetPath(Path.GetFullPath(shortcutPath));
-            }
-            catch (TargetInvocationException)
-            {
-                // COM のメソッドの中で失敗した場合（ショートカットを読み取れないなど）
-                return null;
+                return fullPath.EndsWith(".url", StringComparison.OrdinalIgnoreCase) ? ReadUrlTarget(fullPath) : ReadLinkTarget(fullPath);
             }
             catch (COMException)
+            {
+                return null;
+            }
+            catch (IOException)
             {
                 return null;
             }
@@ -66,50 +63,67 @@ namespace CommonUtil
             {
                 return null;
             }
+            catch (ArgumentException)
+            {
+                // 内容が正しくない場合のエラー（E_INVALIDARG）
+                return null;
+            }
         }
 
         /// <summary>
-        /// COM オブジェクトを使って、ショートカットのリンク先を読み取ります。
+        /// ショートカット（.lnk）のリンク先のパスを読み取ります。
         /// </summary>
         /// <param name="fullPath">ショートカットの絶対パス。</param>
-        /// <returns>リンク先。COM オブジェクトを使えない場合は null。</returns>
-        protected static string ReadTargetPath(string fullPath)
+        /// <returns>リンク先のパス。パスで表せない場合は空文字列。</returns>
+        protected static string ReadLinkTarget(string fullPath)
         {
-            Type type = Type.GetTypeFromProgID(ShellProgId);
-            if (type == null)
-            {
-                return null;
-            }
-
-            object shell = null;
-            object shortcut = null;
+            object link = LoadShortcut(NativeMethods.ShellLinkClsid, fullPath);
             try
             {
-                shell = Activator.CreateInstance(type);
-
-                // CreateShortcut は、既にあるショートカットの場合はその内容を読み込む（保存しない限りファイルは変わらない）
-                shortcut = InvokeMember(shell, "CreateShortcut", BindingFlags.InvokeMethod, fullPath);
-                return (string)InvokeMember(shortcut, "TargetPath", BindingFlags.GetProperty);
+                var path = new StringBuilder(MaxTargetLength);
+                ((NativeMethods.IShellLinkW)link).GetPath(path, path.Capacity, IntPtr.Zero, 0);
+                return path.ToString();
             }
             finally
             {
-                ReleaseComObject(shortcut);
-                ReleaseComObject(shell);
+                ReleaseComObject(link);
             }
         }
 
         /// <summary>
-        /// COM オブジェクトのメソッドまたはプロパティを、名前を指定して呼び出します。
+        /// インターネット ショートカット（.url）の URL を読み取ります。
         /// </summary>
-        /// <param name="target">COM オブジェクト。</param>
-        /// <param name="name">メソッドまたはプロパティの名前。</param>
-        /// <param name="flags">呼び出しの種類。</param>
-        /// <param name="args">引数。</param>
-        /// <returns>戻り値。</returns>
-        protected static object InvokeMember(object target, string name, BindingFlags flags, params object[] args)
+        /// <param name="fullPath">ショートカットの絶対パス。</param>
+        /// <returns>URL。含まれていない場合は空文字列。</returns>
+        protected static string ReadUrlTarget(string fullPath)
         {
-            ThrowIfNull(target, "target");
-            return target.GetType().InvokeMember(name, flags, null, target, args, CultureInfo.InvariantCulture);
+            object link = LoadShortcut(NativeMethods.InternetShortcutClsid, fullPath);
+            try
+            {
+                string url;
+                ((NativeMethods.IUniformResourceLocatorW)link).GetURL(out url);
+                return url ?? string.Empty;
+            }
+            finally
+            {
+                ReleaseComObject(link);
+            }
+        }
+
+        private static object LoadShortcut(Guid clsid, string fullPath)
+        {
+            object link = Activator.CreateInstance(Type.GetTypeFromCLSID(clsid));
+            try
+            {
+                // 0 は STGM_READ（読み取り専用）
+                ((IPersistFile)link).Load(fullPath, 0);
+                return link;
+            }
+            catch
+            {
+                ReleaseComObject(link);
+                throw;
+            }
         }
 
         /// <summary>
@@ -138,6 +152,33 @@ namespace CommonUtil
             if (value.Length == 0)
             {
                 throw new ArgumentException("空文字列は指定できません。", paramName);
+            }
+        }
+
+        /// <summary>
+        /// Windows のシェルの COM インターフェイスの宣言です（使うメソッドまでを、定義の順に並べる）。
+        /// </summary>
+        private class NativeMethods
+        {
+            public static readonly Guid ShellLinkClsid = new Guid("00021401-0000-0000-C000-000000000046");
+            public static readonly Guid InternetShortcutClsid = new Guid("FBF23B40-E3F0-101B-8488-00AA003E56F8");
+
+            [ComImport]
+            [Guid("000214F9-0000-0000-C000-000000000046")]
+            [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+            public interface IShellLinkW
+            {
+                void GetPath([Out, MarshalAs(UnmanagedType.LPWStr)] StringBuilder pszFile, int cch, IntPtr pfd, uint fFlags);
+            }
+
+            [ComImport]
+            [Guid("CABB0DA0-DA57-11CF-9974-0020AFD79762")]
+            [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+            public interface IUniformResourceLocatorW
+            {
+                void SetURL([MarshalAs(UnmanagedType.LPWStr)] string pcszURL, uint dwInFlags);
+
+                void GetURL([MarshalAs(UnmanagedType.LPWStr)] out string ppszURL);
             }
         }
     }

@@ -1,6 +1,7 @@
 ﻿using System;
 using System.IO;
-using System.Reflection;
+using System.Runtime.InteropServices;
+using System.Runtime.InteropServices.ComTypes;
 
 namespace CommonUtil.Tests
 {
@@ -46,6 +47,19 @@ namespace CommonUtil.Tests
             File.WriteAllText(target, "test");
             string shortcut = CreateShortcut("file.lnk", target);
             Assert.AreEqual(target, ShortcutUtility.GetTargetPath(shortcut), "リンク先が異なります。");
+        }
+
+        [Test]
+        public void GetTargetPath_NonAsciiNames_ReturnsTarget()
+        {
+            // システムの文字コードで表せない文字があっても読み取れることを確認する
+            string target = Path.Combine(workDirectory, "資料★é한\U0001F600.txt");
+            File.WriteAllText(target, "test");
+            Assert.AreEqual(target, ShortcutUtility.GetTargetPath(CreateShortcut("資料★é한 - ショートカット.lnk", target)));
+
+            string url = Path.Combine(workDirectory, "サイト★é한.url");
+            File.WriteAllText(url, "[InternetShortcut]\r\nURL=https://example.com/\r\n");
+            Assert.AreEqual("https://example.com/", ShortcutUtility.GetTargetPath(url));
         }
 
         [Test]
@@ -134,7 +148,11 @@ namespace CommonUtil.Tests
         public void DerivedClass_CanCallProtectedMethods()
         {
             string target = Path.Combine(workDirectory, "target.txt");
-            Assert.AreEqual(target, DerivedShortcutUtility.CallReadTargetPath(CreateShortcut("derived.lnk", target)));
+            Assert.AreEqual(target, DerivedShortcutUtility.CallReadLinkTarget(CreateShortcut("derived.lnk", target)));
+
+            string url = Path.Combine(workDirectory, "derived.url");
+            File.WriteAllText(url, "[InternetShortcut]\r\nURL=https://example.com/\r\n");
+            Assert.AreEqual("https://example.com/", DerivedShortcutUtility.CallReadUrlTarget(url));
         }
 
         private string CreateShortcut(string name, string target)
@@ -147,28 +165,72 @@ namespace CommonUtil.Tests
         /// <summary>継承できることを確認するための派生クラス（テスト用のショートカットの作成にも使う）。</summary>
         private sealed class DerivedShortcutUtility : ShortcutUtility
         {
-            public static string CallReadTargetPath(string path)
+            public static string CallReadLinkTarget(string path)
             {
-                return ReadTargetPath(path);
+                return ReadLinkTarget(path);
+            }
+
+            public static string CallReadUrlTarget(string path)
+            {
+                return ReadUrlTarget(path);
             }
 
             public static void Create(string path, string target)
             {
-                object shell = null;
-                object shortcut = null;
+                object link = Activator.CreateInstance(Type.GetTypeFromCLSID(new Guid("00021401-0000-0000-C000-000000000046")));
                 try
                 {
-                    shell = Activator.CreateInstance(Type.GetTypeFromProgID(ShellProgId));
-                    shortcut = InvokeMember(shell, "CreateShortcut", BindingFlags.InvokeMethod, path);
-                    InvokeMember(shortcut, "TargetPath", BindingFlags.SetProperty, target);
-                    InvokeMember(shortcut, "Save", BindingFlags.InvokeMethod);
+                    ((IShellLinkW)link).SetPath(target);
+                    ((IPersistFile)link).Save(path, true);
                 }
                 finally
                 {
-                    ReleaseComObject(shortcut);
-                    ReleaseComObject(shell);
+                    ReleaseComObject(link);
                 }
             }
+        }
+
+        /// <summary>ショートカットを作るための COM インターフェイス（SetPath より前のメソッドは、順番を合わせるための宣言）。</summary>
+        [ComImport]
+        [Guid("000214F9-0000-0000-C000-000000000046")]
+        [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+        private interface IShellLinkW
+        {
+            void GetPath();
+
+            void GetIDList();
+
+            void SetIDList();
+
+            void GetDescription();
+
+            void SetDescription();
+
+            void GetWorkingDirectory();
+
+            void SetWorkingDirectory();
+
+            void GetArguments();
+
+            void SetArguments();
+
+            void GetHotkey();
+
+            void SetHotkey();
+
+            void GetShowCmd();
+
+            void SetShowCmd();
+
+            void GetIconLocation();
+
+            void SetIconLocation();
+
+            void SetRelativePath();
+
+            void Resolve();
+
+            void SetPath([MarshalAs(UnmanagedType.LPWStr)] string pszFile);
         }
     }
 }

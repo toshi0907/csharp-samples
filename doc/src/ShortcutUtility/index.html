@@ -37,10 +37,10 @@
 <h2 id="動作">動作</h2>
 
 <ul>
-<li>Windows Script Host の COM オブジェクト（<code>WScript.Shell</code>）を遅延バインディングで使います。COM の参照の追加は不要です。Windows Script Host が無い環境では、リンク先を取得できません（null を返します）。</li>
+<li>Windows のシェルの COM オブジェクト（<code>IShellLinkW</code>・<code>IUniformResourceLocatorW</code>）を使います。COM の参照の追加は不要です。日本語などの Unicode のパスも扱えます。</li>
+<li>Windows フォームの UI スレッドなど、STA スレッドから呼び出してください。</li>
 <li>ショートカットは読み取るだけで、変更しません。リンク先を開いたり、リンク先が存在するかを調べたりもしません。</li>
 <li>COM オブジェクトは呼び出しのたびに作成し、解放します。</li>
-<li>システムの文字コード（日本語の Windows では Shift_JIS）で表せない文字を含むパスは、<code>WScript.Shell</code> の制限で正しく扱えないことがあります。</li>
 </ul>
 
 <h2 id="メソッド">メソッド</h2>
@@ -78,9 +78,8 @@
 <tr><th>メンバー</th><th>説明</th></tr>
 </thead>
 <tbody>
-<tr><td><code>protected const string ShellProgId</code></td><td>使用する COM オブジェクトの ProgID（<code>WScript.Shell</code>）</td></tr>
-<tr><td><code>protected static string ReadTargetPath(string fullPath)</code></td><td>ショートカットの絶対パスを指定して、リンク先を読み取ります。COM オブジェクトを使えない場合は null を返し、読み取りに失敗した場合は例外（<code>TargetInvocationException</code>・<code>COMException</code> など）をそのまま投げます</td></tr>
-<tr><td><code>protected static object InvokeMember(object target, string name, BindingFlags flags, params object[] args)</code></td><td>COM オブジェクトのメソッドやプロパティを、名前を指定して呼び出します。<code>target</code> が null の場合は <code>ArgumentNullException</code></td></tr>
+<tr><td><code>protected static string ReadLinkTarget(string fullPath)</code></td><td><code>.lnk</code> の絶対パスを指定して、リンク先のパスを読み取ります。パスで表せない場合は空文字列を返し、読み取りに失敗した場合は例外（<code>COMException</code> など）をそのまま投げます</td></tr>
+<tr><td><code>protected static string ReadUrlTarget(string fullPath)</code></td><td><code>.url</code> の絶対パスを指定して、URL を読み取ります。URL が含まれていない場合は空文字列を返し、読み取りに失敗した場合は例外（<code>COMException</code> など）をそのまま投げます</td></tr>
 <tr><td><code>protected static void ReleaseComObject(object comObject)</code></td><td>COM オブジェクトを解放します。null や COM オブジェクト以外の場合は何もしません</td></tr>
 </tbody>
 </table></div>
