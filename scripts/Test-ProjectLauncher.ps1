@@ -165,7 +165,7 @@ function Invoke-AppButton([string]$Name) {
     $null = [ProjectLauncherTest.Native]::PostMessage([IntPtr]$script:button.Current.NativeWindowHandle, 0x00F5, [IntPtr]::Zero, [IntPtr]::Zero) # BM_CLICK
 }
 
-function Save-Shot([string]$n) { $b = $script:form.Bounds; $i = New-Object System.Drawing.Bitmap $b.Width, $b.Height; $g = [System.Drawing.Graphics]::FromImage($i); $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size); $i.Save((Join-Path $PSScriptRoot "..\TestResults\$n.png")) }
+function Save-Shot([string]$n) { $b = $script:form.Bounds; $i = New-Object System.Drawing.Bitmap $b.Width, $b.Height; $g = [System.Drawing.Graphics]::FromImage($i); $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size); $m = New-Object System.IO.MemoryStream; $i.Save($m, [System.Drawing.Imaging.ImageFormat]::Png); Write-Host "SHOT $n $([Convert]::ToBase64String($m.ToArray()))" }
 $root = Join-Path ([System.IO.Path]::GetTempPath()) ('ProjectLauncherTest_' + [Guid]::NewGuid().ToString('N'))
 $root = (New-Item -ItemType Directory -Path $root).FullName
 $process = $null
