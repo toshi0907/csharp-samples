@@ -99,6 +99,12 @@ jobs:
         timeout-minutes: 5
         run: ./scripts/Test-PathFinder.ps1
 
+      # サンプルアプリ（Windows フォーム）の一覧の表示と、ボタンを押してファイルやフォルダを開く動作を確認する
+      - name: Check ProjectLauncher
+        shell: powershell
+        timeout-minutes: 5
+        run: ./scripts/Test-ProjectLauncher.ps1
+
       - uses: actions/upload-artifact@v4
         if: always()
         with:

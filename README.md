@@ -24,6 +24,7 @@
 | `scripts/Test-Docs.ps1` | ファイル・アプリごとのドキュメントがあり、一覧と README からリンクされているか、リンク先があるか、バージョンと更新履歴が揃っているかの確認 |
 | `scripts/Test-Standalone.ps1` | 各 `.cs` ファイルが他のファイルに依存せず、単独でコンパイルできるかの確認 |
 | `scripts/Test-ClipOpen.ps1` | アプリ `ClipOpen` を実行した動作の確認（クリップボードの内容を上書きする） |
+| `scripts/Test-ProjectLauncher.ps1` | アプリ `ProjectLauncher` を実行した動作の確認（マウスを操作する） |
 | `.github/workflows/build.yml` | ビルドとテスト |
 
 ## 収録クラス
@@ -46,6 +47,8 @@ Excel・Outlook を操作するクラスは COM の遅延バインディング�
 | [`IniFile`](doc/src/IniFile/index.html) | INI 形式の設定ファイルの読み書き。セクションとキーを指定した値（文字列・整数・小数・真偽値）の取得と設定、一覧の取得、削除ができる。キーが無い場合や変換できない場合は既定値を返す。文字コードを指定でき、保存時に元のファイルのコメント行・空行・並び順を維持する |
 | [`JsonUtility`](doc/src/JsonUtility/index.html) | JSON とクラスの相互変換、型を決めない読み込みと `a.b[0]` のようなパスでの値の取り出し、インデントと改行付きの整形、UTF-8 のファイルの読み書き。不正な JSON のときに例外を投げずに false を返す `Try` 系のメソッドがある。標準の `JavaScriptSerializer` を使うため、`System.Web.Extensions` の参照が必要 |
 | [`PathTypeUtility`](doc/src/PathTypeUtility/index.html) | 文字列が URL（http・https・ftp）・ファイル・フォルダのどれに当たるかの判定。ファイルとフォルダは存在するかどうかで判定し、結果は同じファイルにある `PathType` 列挙型（`None`・`Url`・`File`・`Directory`）で返す |
+| [`ShortcutUtility`](doc/src/ShortcutUtility/index.html) | ショートカット（.lnk）とインターネット ショートカット（.url）のリンク先（パス・URL）の取得と、ショートカットかどうかの拡張子による判定 |
+| [`FileIconUtility`](doc/src/FileIconUtility/index.html) | ファイル・フォルダ・拡張子に関連付けられた Windows のアイコンの取得。大きさは同じファイルにある `FileIconSize` 列挙型（`Small`・`Large`）で指定する |
 | [`AssemblyUtility`](doc/src/AssemblyUtility/index.html) | アセンブリのビルド日付・ビルド日時（ファイルの最終書き込み日時）の文字列 |
 | [`ProcessUtility`](doc/src/ProcessUtility/index.html) | フォルダをエクスプローラーで開く、ファイルをコピーしてから既定のアプリで開く、URL を開く、ワークスペース ファイルを VSCode で開く、コマンドを実行して標準出力・標準エラー・終了コードを取得する（タイムアウト・作業フォルダ・文字コードを指定可）。実行した結果は同じファイルにある `ProcessRunResult` クラスで返す |
 | [`SingleInstance`](doc/src/SingleInstance/index.html) | 名前付きの `Mutex` を使ったアプリの二重起動の判定。破棄するか、プロセスが終了（異常終了を含む）すると、次のプロセスが起動できる。判定する範囲（ログオン中のセッション内・PC 全体）は同じファイルにある `SingleInstanceScope` 列挙型で指定する |
@@ -267,4 +270,4 @@ NUnit に似た書き方の簡易テストランナーを `tests/CommonUtil.Test
 
 ## GitHub Actions
 
-プルリクエストと `main` への push で、ビルド（C# 5.0、警告はエラー扱い。`app` のアプリも含む）とテスト、`CsvToMarkdown`・`CsvToPlantUml`・`ClipOpen`・`PathFinder` の動作確認を実行します。ランナーに .NET Framework 4.5 の Targeting Pack が無いため、CI でだけ NuGet から参照アセンブリを取得しています。実行結果の Artifacts から、ビルドしたライブラリ（`CommonUtil`）、アプリ（`Apps`）、テスト結果（`TestResults`）をダウンロードできます。
+プルリクエストと `main` への push で、ビルド（C# 5.0、警告はエラー扱い。`app` のアプリも含む）とテスト、`CsvToMarkdown`・`CsvToPlantUml`・`ClipOpen`・`PathFinder`・`ProjectLauncher` の動作確認を実行します。ランナーに .NET Framework 4.5 の Targeting Pack が無いため、CI でだけ NuGet から参照アセンブリを取得しています。実行結果の Artifacts から、ビルドしたライブラリ（`CommonUtil`）、アプリ（`Apps`）、テスト結果（`TestResults`）をダウンロードできます。

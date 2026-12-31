@@ -48,6 +48,7 @@
     <Compile Include="CsvUtilityTests.cs" />
     <Compile Include="DateTimeUtilityTests.cs" />
     <Compile Include="ExcelFileTests.cs" />
+    <Compile Include="FileIconUtilityTests.cs" />
     <Compile Include="FileUtilityTests.cs" />
     <Compile Include="GlobalStopWatchTests.cs" />
     <Compile Include="GuardTests.cs" />
@@ -67,6 +68,7 @@
     <Compile Include="ScreenCaptureTests.cs" />
     <Compile Include="ScreenUtilityTests.cs" />
     <Compile Include="SetUpAttribute.cs" />
+    <Compile Include="ShortcutUtilityTests.cs" />
     <Compile Include="SingleInstanceTests.cs" />
     <Compile Include="SingleSelectCheckBoxGroupTests.cs" />
     <Compile Include="StringUtilityTests.cs" />

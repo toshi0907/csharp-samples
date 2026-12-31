@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>ProjectLauncher - アプリ</title>
+<link rel="stylesheet" href="../../style.css" />
+</head>
+<body>
+<header class="path"><a href="../../index.html">csharp-samples</a> / <a href="../index.html">アプリ</a> / ProjectLauncher</header>
+<div class="page">
+<nav class="toc">
+<h2>目次</h2>
+<ul>
+<li><a href="#使い方">使い方</a></li>
+<li><a href="#設定">設定</a></li>
+<li><a href="#画面">画面</a></li>
+<li><a href="#ファイルの表示">ファイルの表示</a></li>
+<li><a href="#ウィンドウの位置と大きさ">ウィンドウの位置と大きさ</a></li>
+<li><a href="#メッセージ">メッセージ</a></li>
+<li><a href="#注意">注意</a></li>
+<li><a href="#構成">構成</a></li>
+</ul>
+</nav>
+<main>
+<h1>ProjectLauncher</h1>
+
+<p class="lead">プロジェクトごとのフォルダに置いたファイルやショートカットを、ボタンの一覧から開く Windows フォームのアプリです。</p>
+
+<p class="source">ソース: <a href="../../../app/ProjectLauncher/ProjectLauncher.cs">ProjectLauncher.cs</a></p>
+
+<div class="table"><table>
+<thead>
+<tr><th>項目</th><th>内容</th></tr>
+</thead>
+<tbody>
+<tr><td>種類</td><td>Windows フォーム</td></tr>
+<tr><td>使っているクラス</td><td><a href="../../src/ShortcutUtility/index.html"><code>ShortcutUtility</code></a>、<a href="../../src/FileIconUtility/index.html"><code>FileIconUtility</code></a>、<a href="../../src/ProcessUtility/index.html"><code>ProcessUtility</code></a>（継承）、<a href="../../src/ScreenUtility/index.html"><code>ScreenUtility</code></a></td></tr>
+</tbody>
+</table></div>
+
+<h2 id="使い方">使い方</h2>
+
+<ol>
+<li>設定ファイルの <code>BaseDirectory</code> に、プロジェクトのフォルダを置くフォルダ（ベースフォルダ）を設定します。</li>
+<li>ベースフォルダの直下にプロジェクトごとのフォルダを作り、その中に、開きたいファイルやショートカットを置きます。</li>
+<li><code>ProjectLauncher.exe</code> を起動し、プロジェクトのボタンを押すと、そのフォルダのファイルがボタンで表示されます。ファイルのボタンを押すと開きます。</li>
+</ol>
+
+<pre><code>ベースフォルダ
+  プロジェクトA
+    1 ★資料.txt            （見出し「1 資料.txt」になる）
+    2 見積.xlsx
+    3 共有フォルダ - ショートカット.lnk
+    4 サイト.url
+  プロジェクトB
+    ...</code></pre>
+
+<h2 id="設定">設定</h2>
+
+<p>実行ファイルと同じフォルダにある <code>ProjectLauncher.exe.config</code>（ソースでは <code>App.config</code>）の <code>appSettings</code> で設定します。変更は、次に起動したときに反映されます。</p>
+
+<div class="table"><table>
+<thead>
+<tr><th>キー</th><th>既定値</th><th>内容</th></tr>
+</thead>
+<tbody>
+<tr><td><code>BaseDirectory</code></td><td>（空）</td><td>ベースフォルダの絶対パス。環境変数（<code>%USERPROFILE%</code> など）を使える。フォルダが無ければ作成する</td></tr>
+<tr><td><code>ProjPath</code></td><td>（空）</td><td>「Proj」ボタンで開くファイルまたはフォルダの絶対パス。環境変数を使える。未設定の場合はボタンを押せない</td></tr>
+<tr><td><code>WindowLeft</code></td><td>0</td><td>ウィンドウの左端の位置</td></tr>
+<tr><td><code>WindowTop</code></td><td>900</td><td>ウィンドウの上端の位置</td></tr>
+<tr><td><code>WindowWidth</code></td><td>300</td><td>ウィンドウの幅（220 以上）</td></tr>
+</tbody>
+</table></div>
+
+<ul>
+<li>パスが絶対パスではない場合は、未設定として扱います。</li>
+<li>位置と幅が整数ではない場合や、範囲外（100000 を超える値など）の場合は、既定値を使います。</li>
+</ul>
+
+<h2 id="画面">画面</h2>
+
+<p>上部のボタンは、どの画面でも表示します（一覧をスクロールしても動きません）。</p>
+
+<div class="table"><table>
+<thead>
+<tr><th>項目</th><th>動作</th></tr>
+</thead>
+<tbody>
+<tr><td>Setting</td><td>ベースフォルダをエクスプローラーで開く</td></tr>
+<tr><td>Proj</td><td><code>ProjPath</code> に設定したファイルまたはフォルダを開く</td></tr>
+<tr><td>HOME</td><td>初期画面（プロジェクトの一覧）に戻る。フォルダは読み取り直す</td></tr>
+<tr><td>初期画面</td><td>ベースフォルダの直下のフォルダごとに、ボタンを表示する</td></tr>
+<tr><td>プロジェクトの画面</td><td>プロジェクト名（フォルダ名）を太字で表示し、フォルダの直下のファイルごとにボタンを表示する。フォルダの中のフォルダは表示しない（フォルダを開きたい場合はショートカットを置く）</td></tr>
+</tbody>
+</table></div>
+
+<h2 id="ファイルの表示">ファイルの表示</h2>
+
+<p>ボタンの文字は、拡張子を除いたファイル名です。「 - ショートカット」は取り除きます。種類に応じて背景色を変え、ファイルやリンク先に関連付けられた Windows のアイコンを表示します。ショートカット（<code>.lnk</code>・<code>.url</code>）は、リンク先で種類を判定します。</p>
+
+<p>次の表の上から順に判定します。拡張子の大文字・小文字は区別しません。</p>
+
+<div class="table"><table>
+<thead>
+<tr><th>種類</th><th>判定</th><th>背景色</th><th>アイコン</th></tr>
+</thead>
+<tbody>
+<tr><td>Excel</td><td><code>.xls</code>・<code>.xlsm</code>・<code>.xlsx</code></td><td>LightGreen</td><td>あり</td></tr>
+<tr><td>実行ファイル・バッチ</td><td><code>.exe</code>・<code>.bat</code></td><td>LightPink</td><td>あり</td></tr>
+<tr><td>フォルダ</td><td>フォルダが存在する</td><td>PapayaWhip</td><td>あり</td></tr>
+<tr><td>WEB ページ</td><td><code>http://</code>・<code>https://</code> で始まる</td><td>LightCyan</td><td>あり（<code>.url</code> に関連付けられたアイコン）</td></tr>
+<tr><td>メール</td><td><code>.oft</code>・<code>.msg</code></td><td>LightBlue</td><td>あり</td></tr>
+<tr><td>その他</td><td>上記以外</td><td>変更なし</td><td>なし（ボタンの文字に、ファイルまたはリンク先の拡張子を付ける）</td></tr>
+</tbody>
+</table></div>
+
+<ul>
+<li>ファイル名に「★」を含むファイルは、ボタンではなく区切りの見出し（太字・中央寄せ）として表示します。「★」と「 - コピー」は取り除き、拡張子は残します。フォルダ名の「★」は関係ありません。</li>
+<li>リンク先やファイルが存在しない場合は、ボタンを押せません（URL を除く）。コントロール パネルの項目やストア アプリなど、リンク先をパスで表せないショートカットも押せません。</li>
+</ul>
+
+<h2 id="ウィンドウの位置と大きさ">ウィンドウの位置と大きさ</h2>
+
+<ul>
+<li>高さは、ボタンの数に合わせて変わります。</li>
+<li>設定した位置では画面（タスク バーを除く範囲）の外になる場合は、画面内に収まるように動かします。ボタンが減って元の位置に収まるようになると、元の位置に戻ります。ウィンドウをドラッグして動かした場合は、その位置を基準にします（次に起動したときは設定した位置に戻ります）。</li>
+<li>ボタンが多くて画面に収まらない場合は、一覧をスクロールできます。</li>
+</ul>
+
+<h2 id="メッセージ">メッセージ</h2>
+
+<p>次の場合にメッセージを表示します。パスやファイル名などの詳細は、メッセージに含めません。</p>
+
+<ul>
+<li>ベースフォルダが未設定の場合（起動したとき、「Setting」または「HOME」を押したとき）</li>
+<li>ベースフォルダを作成できない、または読み取れない場合</li>
+<li>プロジェクトのフォルダを読み取れない場合（表示は変わらない）</li>
+<li>ファイルやフォルダを開けない場合（管理者としての実行の確認などを取り消した場合は表示しない）</li>
+</ul>
+
+<h2 id="注意">注意</h2>
+
+<ul>
+<li>ファイルのボタンを押すと、エクスプローラーでダブルクリックしたときと同じように、実行ファイルやバッチもそのまま実行します。ベースフォルダには、信頼できるファイルだけを置いてください。</li>
+<li>ファイルやリンク先のパスを、ログなどに記録したり外部に送信したりすることはありません。WEB ページのボタンを押すと、既定のブラウザーで URL を開きます。</li>
+</ul>
+
+<h2 id="構成">構成</h2>
+
+<div class="table"><table>
+<thead>
+<tr><th>クラス</th><th>内容</th></tr>
+</thead>
+<tbody>
+<tr><td><code>Program</code></td><td>アプリの入口。メイン ウィンドウを表示する</td></tr>
+<tr><td><code>LauncherSettings</code></td><td>設定。設定ファイルから読み込む</td></tr>
+<tr><td><code>LauncherItem</code></td><td>ファイル 1 つ分の表示内容（見出しかどうか、文字、背景色、アイコン、開けるかどうか）を決める。画面を使わないので、単独でも呼び出せる</td></tr>
+<tr><td><code>FileOpener</code></td><td>ファイルやフォルダを開く（<code>ProcessUtility</code> を継承）</td></tr>
+<tr><td><code>MainForm</code></td><td>メイン ウィンドウ。一覧の表示と切り替え、位置と大きさの調整を行う</td></tr>
+</tbody>
+</table></div>
+</main>
+</div>
+</body>
+</html>
