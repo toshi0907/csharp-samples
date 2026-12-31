@@ -430,7 +430,7 @@ namespace ProjectLauncher
             }
 
             var controls = new List<Control>();
-            var title = new Label { Name = "TitleLabel", Text = Path.GetFileName(directory), Font = boldFont };
+            var title = new Label { Name = "TitleLabel", Text = Path.GetFileName(directory), Font = boldFont, UseMnemonic = false };
             controls.Add(title);
             foreach (string file in files)
             {
@@ -449,7 +449,8 @@ namespace ProjectLauncher
                 Text = item.Text,
                 Height = SeparatorHeight,
                 Font = boldFont,
-                TextAlign = ContentAlignment.MiddleCenter
+                TextAlign = ContentAlignment.MiddleCenter,
+                UseMnemonic = false
             };
         }
 
@@ -483,7 +484,10 @@ namespace ProjectLauncher
                 Height = ButtonHeight,
                 FlatStyle = FlatStyle.Flat,
                 TextAlign = ContentAlignment.MiddleLeft,
-                Font = buttonFont
+                Font = buttonFont,
+
+                // 名前に含まれる & をそのまま表示する
+                UseMnemonic = false
             };
             button.Click += delegate { click(); };
             return button;

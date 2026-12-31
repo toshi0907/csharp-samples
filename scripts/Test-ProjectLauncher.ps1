@@ -183,7 +183,7 @@ try {
     foreach ($name in 'a.xls', 'b.XLSM', 'c.xlsx') { Test-Item (New-File (Join-Path $kinds $name)) "$([System.IO.Path]::GetFileNameWithoutExtension($name))|LightGreen|True|True" }
     foreach ($name in 'd.exe', 'e.Bat') { Test-Item (New-File (Join-Path $kinds $name)) "$([System.IO.Path]::GetFileNameWithoutExtension($name))|LightPink|True|True" }
     foreach ($name in 'f.oft', 'g.MSG') { Test-Item (New-File (Join-Path $kinds $name)) "$([System.IO.Path]::GetFileNameWithoutExtension($name))|LightBlue|True|True" }
-    Test-Item (New-File (Join-Path $kinds 'h.txt')) 'h.txt|-|False|True'
+    Test-Item (New-File (Join-Path $kinds 'h&h.txt')) 'h&h.txt|-|False|True'
     New-Shortcut (Join-Path $kinds 'i - ショートカット.lnk') $targets
     Test-Item (Join-Path $kinds 'i - ショートカット.lnk') 'i|PapayaWhip|True|True'
     New-Shortcut (Join-Path $kinds 'j.lnk') (New-File (Join-Path $targets 'book.XLSX'))
@@ -212,10 +212,12 @@ try {
     Test-InScreen '初期画面が画面内に収まる'
 
     Invoke-Click (Find-BodyControl '★kinds')
-    Test-Equal 'ファイルの一覧' '★kinds|a|b|c|d|e|f|g|h.txt|i|j|k|l.pdf|m|n見出し.txt' (Get-BodyText)
+    Test-Equal 'ファイルの一覧' '★kinds|a|b|c|d|e|f|g|h&h.txt|i|j|k|l.pdf|m|n見出し.txt' (Get-BodyText)
     Save-Shot 'kinds'
     $title = (Get-BodyControls)[0]
     Write-Result 'プロジェクト名を太字で表示' ($title -is [System.Windows.Forms.Label] -and $title.Font.Bold)
+    $mnemonics = @(Get-BodyControls | ForEach-Object { $_ } | Where-Object { $_.UseMnemonic })
+    Write-Result '名前の & をそのまま表示' ($mnemonics.Count -eq 0)
     $separator = Find-BodyControl 'n見出し.txt'
     Write-Result '見出しを太字・中央寄せで表示' ($separator -is [System.Windows.Forms.Label] -and $separator.Font.Bold -and $separator.TextAlign -eq 'MiddleCenter')
     $icons = @(Get-BodyControls | ForEach-Object { $_ } | Where-Object { $_.Image -ne $null } | ForEach-Object { $_.Text.Trim() }) -join '|'
