@@ -66,11 +66,18 @@ function Get-ContentText {
     $script:process.Refresh()
     if ($script:process.HasExited -or $script:process.MainWindowHandle -eq [IntPtr]::Zero) { return $null }
     $window = [System.Windows.Automation.AutomationElement]::FromHandle($script:process.MainWindowHandle)
-    $condition = New-Object System.Windows.Automation.PropertyCondition ([System.Windows.Automation.AutomationElement]::ControlTypeProperty, [System.Windows.Automation.ControlType]::Text)
-    $label = $window.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $condition)
-    if ($label -eq $null) { return $null }
-    try { return $label.Current.Name }
-    catch [System.Windows.Automation.ElementNotAvailableException] { return $null }
+    # ラベルはコントロールの種類（Text）では見つからないことがあるので、ウィンドウ クラスの名前で探す
+    $script:elements = @()
+    $all = $window.FindAll([System.Windows.Automation.TreeScope]::Descendants, [System.Windows.Automation.Condition]::TrueCondition)
+    foreach ($element in $all) {
+        try {
+            $current = $element.Current
+            if ($current.ClassName -like '*.STATIC.*') { return $current.Name }
+            $script:elements += "$($current.ControlType.ProgrammaticName) $($current.ClassName)"
+        }
+        catch [System.Windows.Automation.ElementNotAvailableException] { }
+    }
+    return $null
 }
 
 # 表示されているボタンに合わせて、下部の内容が $Expected になることを確認する
@@ -78,8 +85,11 @@ function Test-Content([string]$Name, [string]$Expected) {
     $passed = Wait-Until {
         $script:contentText = Get-ContentText
         $script:contentText -ne $null -and $script:contentText -ceq $Expected
+    } 5
+    if (-not $passed) {
+        if ($script:contentText -eq $null) { Write-Host "ラベルが見つかりません: $($script:elements -join ', ')" }
+        else { Write-Host "表示された内容: $script:contentText" }
     }
-    if (-not $passed) { Write-Host "表示された内容: $script:contentText" }
     Write-Result "$Name（内容の表示）" $passed
 }
 
