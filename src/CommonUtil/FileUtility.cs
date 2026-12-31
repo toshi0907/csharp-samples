@@ -1,7 +1,8 @@
-﻿// バージョン: 2.2.0（変更点は doc/src/FileUtility/index.html の「更新履歴」を参照）
+﻿// バージョン: 2.3.0（変更点は doc/src/FileUtility/index.html の「更新履歴」を参照）
 
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Text;
 
@@ -127,6 +128,45 @@ namespace CommonUtil
                     File.Delete(tempPath);
                 }
             }
+        }
+
+        /// <summary>
+        /// ファイルをフォルダへ移動し、同じ名前のファイルがある場合は上書きせずに、名前に日時を付けて移動します。
+        /// </summary>
+        /// <param name="path">移動するファイルのパス。</param>
+        /// <param name="directory">移動先のフォルダのパス。</param>
+        /// <returns>移動した後のファイルのフル パス。</returns>
+        public static string MoveToDirectory(string path, string directory)
+        {
+            ThrowIfNullOrEmpty(path, "path");
+            ThrowIfNullOrEmpty(directory, "directory");
+
+            string source = Path.GetFullPath(path);
+            string destination = Path.Combine(Path.GetFullPath(directory), Path.GetFileName(source));
+            EnsureDirectory(destination);
+            destination = GetUnusedPath(destination);
+            File.Move(source, destination);
+            return destination;
+        }
+
+        /// <summary>
+        /// 同じ名前のファイルやフォルダがある場合に、名前に日時（それも使われている場合は番号も）を付けたパスを返します。
+        /// </summary>
+        /// <param name="path">使いたいパス。</param>
+        /// <returns>まだ使われていないパス。</returns>
+        protected static string GetUnusedPath(string path)
+        {
+            ThrowIfNullOrEmpty(path, "path");
+            string extension = Path.GetExtension(path);
+            string baseName = Path.GetFileNameWithoutExtension(path) + "_" + DateTime.Now.ToString("yyyyMMdd_HHmmssfff", CultureInfo.InvariantCulture);
+            string directory = Path.GetDirectoryName(path);
+            string candidate = path;
+            for (int number = 1; File.Exists(candidate) || Directory.Exists(candidate); number++)
+            {
+                candidate = Path.Combine(directory, baseName + (number == 1 ? "" : "_" + number) + extension);
+            }
+
+            return candidate;
         }
 
         /// <summary>

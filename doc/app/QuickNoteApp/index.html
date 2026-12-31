@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>QuickNoteApp - アプリ</title>
+<link rel="stylesheet" href="../../style.css" />
+</head>
+<body>
+<header class="path"><a href="../../index.html">csharp-samples</a> / <a href="../index.html">アプリ</a> / QuickNoteApp</header>
+<div class="page">
+<nav class="toc">
+<h2>目次</h2>
+<ul>
+<li><a href="#使い方">使い方</a></li>
+<li><a href="#設定">設定</a></li>
+<li><a href="#動作">動作</a></li>
+<li><a href="#注意">注意</a></li>
+<li><a href="#構成">構成</a></li>
+</ul>
+</nav>
+<main>
+<h1>QuickNoteApp</h1>
+
+<p class="lead">テキストや、クリップボードの画像を、すばやくメモとして保存する Windows フォーム アプリです。保存したメモは新しい順に一覧で表示し、読み込み・コピー・削除ができます。</p>
+
+<p class="source">ソース: <a href="../../../app/QuickNoteApp/QuickNoteApp.cs">QuickNoteApp.cs</a></p>
+
+<div class="table"><table>
+<thead>
+<tr><th>項目</th><th>内容</th></tr>
+</thead>
+<tbody>
+<tr><td>種類</td><td>Windows フォーム</td></tr>
+<tr><td>使っているクラス</td><td><a href="../../src/FileUtility/index.html"><code>FileUtility</code></a>、<a href="../../src/ClipboardUtility/index.html"><code>ClipboardUtility</code></a>、<a href="../../src/ImageUtility/index.html"><code>ImageUtility</code></a>、<a href="../../src/ScreenCapture/index.html"><code>ScreenCapture</code></a>、<a href="../../src/ProcessUtility/index.html"><code>ProcessUtility</code></a>、<a href="../../src/StringUtility/index.html"><code>StringUtility</code></a></td></tr>
+</tbody>
+</table></div>
+
+<h2 id="使い方">使い方</h2>
+
+<p>ウィンドウの上側に入力欄とボタン、下側に「テキスト」「画像」のタブがあります。境目をドラッグすると、入力欄の高さを変えられます。</p>
+
+<div class="table"><table>
+<thead>
+<tr><th>操作</th><th>動作</th></tr>
+</thead>
+<tbody>
+<tr><td><code>保存</code> ボタン、Ctrl + Enter、Shift + Enter</td><td>入力欄の内容を、入力欄の下に表示しているファイル名で保存する。空の場合は保存しない</td></tr>
+<tr><td><code>新規</code> ボタン</td><td>ファイル名を現在の日時に変え、次の保存を新しいメモにする。入力欄の内容は消さない。一覧も表示し直す</td></tr>
+<tr><td><code>画像保存</code> ボタン</td><td>クリップボードの画像を PNG で保存する。画像が無い場合は保存しない。<code>新規</code> と同じようにファイル名も変わるので、読み込んだメモを編集している途中なら、先に保存する</td></tr>
+<tr><td><code>フォルダを開く</code> ボタン</td><td>保存フォルダーをエクスプローラーで開く</td></tr>
+<tr><td>「テキスト」タブのファイル名</td><td>メモを入力欄に読み込む。続けて保存すると、そのメモを上書きする。入力欄にある保存していない内容は失われる</td></tr>
+<tr><td>「画像」タブの画像</td><td>元の大きさのままクリップボードにコピーする</td></tr>
+<tr><td><code>x</code> ボタン</td><td>確認せずに、メモをごみ箱フォルダーへ移動する</td></tr>
+</tbody>
+</table></div>
+
+<h2 id="設定">設定</h2>
+
+<p><code>QuickNoteApp.exe</code> と同じフォルダの <code>QuickNoteApp.exe.config</code> で指定します。変更は、アプリを起動し直すと反映されます。</p>
+
+<pre><code class="language-xml">&lt;appSettings&gt;
+  &lt;add key="SaveFolderPath" value="" /&gt;
+  &lt;add key="TrashFolderPath" value="" /&gt;
+&lt;/appSettings&gt;</code></pre>
+
+<div class="table"><table>
+<thead>
+<tr><th>キー</th><th>内容</th><th>空の場合</th></tr>
+</thead>
+<tbody>
+<tr><td><code>SaveFolderPath</code></td><td>メモを保存するフォルダ（保存フォルダー）</td><td>実行ファイルと同じフォルダの <code>Notes</code></td></tr>
+<tr><td><code>TrashFolderPath</code></td><td>削除したメモを移動するフォルダ（ごみ箱フォルダー）</td><td>実行ファイルと同じフォルダの <code>Trash</code></td></tr>
+</tbody>
+</table></div>
+
+<ul>
+<li>絶対パスで指定します。<code>%USERPROFILE%</code> などの環境変数を使えます。フォルダが無ければ作成します。</li>
+<li>絶対パスでない場合、2 つが同じフォルダの場合、フォルダを作成できない場合、設定ファイルを読み込めない場合は、メッセージを表示して終了します（意図しない場所に保存しないよう、既定のフォルダは使いません）。</li>
+</ul>
+
+<h2 id="動作">動作</h2>
+
+<ul>
+<li>ファイル名は <code>QuickNote_yyyyMMdd_HHmm_ss_fff.txt</code>（画像は <code>.png</code>）です。テキストは起動したときか <code>新規</code> を押したとき、画像は保存したときの日時を使います。</li>
+<li>テキストは UTF-8（BOM なし）で保存します。読み込みは UTF-8 と Shift_JIS に対応し、改行は CRLF に揃えます。</li>
+<li>一覧は、保存フォルダーの直下にある <code>.txt</code> と <code>.png</code> を、それぞれファイル名の降順（新しい順）に最大 50 件表示します。アプリの外でファイルを追加・削除した場合は、<code>新規</code> を押すと反映されます。</li>
+<li>長いテキストメモは、一覧での高さを 600 ピクセルまでにして、スクロール バーを表示します。マウス ホイールは一覧のスクロールに使います。</li>
+<li>一覧の画像は縮小したものです。ファイルはロックしないので、表示したまま移動や削除ができます。</li>
+<li>読み込めないファイルは、一覧に「読み込めませんでした。」と表示します。</li>
+<li>ごみ箱フォルダーに同じ名前のファイルがある場合は、名前の後ろに日時を付けて移動します。元に戻す場合は、ごみ箱フォルダーから保存フォルダーへファイルを移動します。</li>
+<li>操作の結果は、ボタンの下に表示します。失敗した場合は失敗したことだけを表示し、メモの内容・パス・例外の詳細は出しません。</li>
+</ul>
+
+<h2 id="注意">注意</h2>
+
+<ul>
+<li>メモは暗号化せずに保存します。機密情報を保存する場合は、ほかの利用者が読めないフォルダを設定してください。</li>
+<li>削除したメモはごみ箱フォルダーに残ります（Windows のごみ箱とは別のフォルダです）。不要になったら手動で削除してください。</li>
+<li>一覧にはメモの内容と画像が表示されるので、画面を共有するときなどは注意してください。</li>
+<li>コピーした画像は、Windows の「クリップボードの履歴」が有効な場合は履歴に残ります。ほかのデバイスには同期しません。</li>
+<li>メモの内容をログに記録したり、外部に送信したりすることはありません。</li>
+</ul>
+
+<h2 id="構成">構成</h2>
+
+<div class="table"><table>
+<thead>
+<tr><th>クラス</th><th>内容</th></tr>
+</thead>
+<tbody>
+<tr><td><code>Program</code></td><td>アプリの入口。設定を読み込んでウィンドウを表示する</td></tr>
+<tr><td><code>NoteStore</code></td><td>設定の読み込みと、メモのファイルの保存・取得・削除。画面を使わないので、単独でも呼び出せる</td></tr>
+<tr><td><code>NoteListPage</code></td><td>メモを上から順に並べるタブ</td></tr>
+<tr><td><code>NoteRow</code></td><td>一覧に表示するメモ 1 件分のコントロール</td></tr>
+<tr><td><code>QuickNoteForm</code></td><td>メイン ウィンドウ。入力欄・ボタン・一覧の表示と操作を行う</td></tr>
+</tbody>
+</table></div>
+</main>
+</div>
+</body>
+</html>
