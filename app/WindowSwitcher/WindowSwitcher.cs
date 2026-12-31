@@ -305,8 +305,8 @@ namespace WindowSwitcher
         {
             foreach (Button button in buttonPanel.Controls)
             {
-                // 強調が切り替わっても並びが変わらないよう、常に太字の幅にする
-                int textWidth = TextRenderer.MeasureText(button.AccessibleName, activeFont, Size.Empty, TitleFormat).Width;
+                // 強調が切り替わっても並びが変わらないよう、常に太字の幅にする（省略を指定すると、省略した後の幅になるので外す）
+                int textWidth = TextRenderer.MeasureText(button.AccessibleName, activeFont, Size.Empty, TitleFormat & ~TextFormatFlags.EndEllipsis).Width;
                 button.Width = Math.Min(textWidth + ButtonTextPadding, width - buttonPanel.Padding.Horizontal - button.Margin.Horizontal);
             }
 

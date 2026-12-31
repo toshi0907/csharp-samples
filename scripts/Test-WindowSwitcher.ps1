@@ -217,12 +217,13 @@ public class TargetProgram
     Test-Wait '新しいウィンドウを追加する' '6' { @(Get-Buttons).Count }
     $null = Wait-Until { $form.Height -gt 28 -and (Test-Position $a2) }
     Write-Result '収まらないボタンを折り返して上に広げる' ($form.Height -gt 28 -and (Test-Position $a2))
+    $bmp = New-Object System.Drawing.Bitmap 560, 190; $g = [System.Drawing.Graphics]::FromImage($bmp); $g.CopyFromScreen(80, 80, 0, 0, $bmp.Size); $ms = New-Object System.IO.MemoryStream; $bmp.Save($ms, [System.Drawing.Imaging.ImageFormat]::Png); Write-Host ('PNG:wrap:' + [Convert]::ToBase64String($ms.ToArray()))
     $area = $form.Controls.Find('ButtonPanel', $true)[0].ClientRectangle
     Write-Result 'すべてのボタンが一覧の中に収まる' (@(Get-Buttons | Where-Object { -not $area.Contains($_.Bounds) }).Count -eq 0)
     $button = Get-Buttons | Where-Object { $_.AccessibleName -eq $long }
     $bitmap = New-Object System.Drawing.Bitmap $button.Width, $button.Height
     $button.DrawToBitmap($bitmap, (New-Object System.Drawing.Rectangle 0, 0, $button.Width, $button.Height))
-    $colors = @(for ($x = 5; $x -lt 100; $x++) { $bitmap.GetPixel($x, [int]($button.Height / 2)).ToArgb() }) | Select-Object -Unique
+    $colors = @(for ($x = 5; $x -lt $button.Width - 5; $x++) { $bitmap.GetPixel($x, [int]($button.Height / 2)).ToArgb() }) | Select-Object -Unique
     $bitmap.Dispose()
     Write-Result '1 行の幅より長いタイトルも表示する' (@($colors).Count -gt 1)
     foreach ($window in $a3, $a4, $a5, $a6, $a1) { $null = [WindowSwitcherTest.Native]::SendMessage($window, 0x10, [IntPtr]::Zero, [IntPtr]::Zero) }
