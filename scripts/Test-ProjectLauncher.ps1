@@ -244,6 +244,9 @@ try {
     Test-Item (Join-Path $targets 'page4.lnk') 'page4|LightCyan|True|False'
     $null = New-Item -ItemType Directory -Path (Join-Path $targets 'folder.html')
     Test-Item (Join-Path $targets 'folder.html') 'folder|PapayaWhip|True|True'
+    foreach ($name in 'solution1.sln', 'solution2.SLN') { Test-Item (New-File (Join-Path $targets $name)) "$([System.IO.Path]::GetFileNameWithoutExtension($name))|Lavender|True|True" }
+    New-Shortcut (Join-Path $targets 'solution3.lnk') (Join-Path $targets 'solution1.sln')
+    Test-Item (Join-Path $targets 'solution3.lnk') 'solution3|Lavender|True|True'
     Test-Separator (New-File (Join-Path $kinds 'n★見出し★ - コピー.txt')) 'n見出し.txt'
 
     # コントロールの位置や内容を直接調べられるよう、ウィンドウをこのスレッドで表示して操作する

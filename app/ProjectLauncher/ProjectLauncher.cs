@@ -198,6 +198,10 @@ namespace ProjectLauncher
             {
                 SetKind(Color.LightBlue, target);
             }
+            else if (IsAny(extension, ".sln"))
+            {
+                SetKind(Color.Lavender, target);
+            }
             else
             {
                 Text += extension;
