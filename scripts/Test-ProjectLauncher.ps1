@@ -146,6 +146,8 @@ function Test-Message([string]$Name, [string]$Expected) {
         $null = [ProjectLauncherTest.Native]::PostMessage($dialog, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero) # WM_CLOSE
         return $true
     }
+    # メッセージが閉じるまでは、メイン ウィンドウを操作できない
+    $null = Wait-Until { [ProjectLauncherTest.Native]::FindWindow('#32770', 'ProjectLauncher') -eq [IntPtr]::Zero }
     Write-Host "メッセージ: $script:message"
     Write-Result $Name ($script:message -like $Expected -and -not $script:message.Contains((Split-Path -Leaf $script:root)))
 }
@@ -165,7 +167,6 @@ function Invoke-AppButton([string]$Name) {
     $null = [ProjectLauncherTest.Native]::PostMessage([IntPtr]$script:button.Current.NativeWindowHandle, 0x00F5, [IntPtr]::Zero, [IntPtr]::Zero) # BM_CLICK
 }
 
-function Save-Shot([string]$n) { $b = $script:form.Bounds; $i = New-Object System.Drawing.Bitmap $b.Width, $b.Height; $g = [System.Drawing.Graphics]::FromImage($i); $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size); $m = New-Object System.IO.MemoryStream; $i.Save($m, [System.Drawing.Imaging.ImageFormat]::Png); Write-Host "SHOT $n $([Convert]::ToBase64String($m.ToArray()))" }
 $root = Join-Path ([System.IO.Path]::GetTempPath()) ('ProjectLauncherTest_' + [Guid]::NewGuid().ToString('N'))
 $root = (New-Item -ItemType Directory -Path $root).FullName
 $process = $null
@@ -211,12 +212,10 @@ try {
     $homeBounds = $form.Bounds
     Test-Equal 'タイトルと幅' 'ProjectLauncher,300' "$($form.Text),$($form.Width)"
     Test-Equal 'プロジェクトの一覧' 'many|run|★kinds' (Get-BodyText)
-    Save-Shot 'home'
     Test-InScreen '初期画面が画面内に収まる'
 
     Invoke-Click (Find-BodyControl '★kinds')
     Test-Equal 'ファイルの一覧' '★kinds|a|b|c|d|e|f|g|h&h.txt|i|j|k|l.pdf|m|n見出し.txt' (Get-BodyText)
-    Save-Shot 'kinds'
     $title = (Get-BodyControls)[0]
     Write-Result 'プロジェクト名を太字で表示' ($title -is [System.Windows.Forms.Label] -and $title.Font.Bold)
     $mnemonics = @(Get-BodyControls | Where-Object { $_.UseMnemonic })
@@ -236,7 +235,6 @@ try {
 
     Invoke-Click (Find-BodyControl 'many')
     Test-Equal '多くのファイル' 101 (Get-BodyControls).Count
-    Save-Shot 'many'
     Test-InScreen '多くのファイルでも画面内に収まる'
     Write-Result '収まらない場合は縦だけスクロールする' ($body.VerticalScroll.Visible -and -not $body.HorizontalScroll.Visible)
     $body.ScrollControlIntoView((Get-BodyControls)[100])
@@ -279,6 +277,7 @@ try {
     Write-Result 'ベースフォルダが無ければ作成する' (Wait-Until { Test-Path -LiteralPath (Join-Path $root 'new\base') -PathType Container })
     Invoke-AppButton 'Proj'
     Test-Message '開けない場合はメッセージを表示する' '開けませんでした。*'
+    $process.Refresh()
     $null = $process.CloseMainWindow()
     Write-Result 'ウィンドウを閉じると終了する' ($process.WaitForExit(10000))
     Start-App (New-File (Join-Path $root 'file')) ''
