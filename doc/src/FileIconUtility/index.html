@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>FileIconUtility - CommonUtil</title>
+<link rel="stylesheet" href="../../style.css" />
+</head>
+<body>
+<header class="path"><a href="../../index.html">csharp-samples</a> / <a href="../index.html">CommonUtil</a> / FileIconUtility</header>
+<div class="page">
+<nav class="toc">
+<h2>目次</h2>
+<ul>
+<li><a href="#動作">動作</a></li>
+<li><a href="#メソッド">メソッド</a>
+<ul>
+<li><a href="#GetIcon"><code>GetIcon(string path, FileIconSize size)</code></a></li>
+<li><a href="#GetIconByExtension"><code>GetIconByExtension(string extension, FileIconSize size)</code></a></li>
+</ul>
+</li>
+<li><a href="#派生クラス向けのメンバー">派生クラス向けのメンバー</a></li>
+<li><a href="#使用例">使用例</a></li>
+<li><a href="#継承して使う">継承して使う</a></li>
+<li><a href="#FileIconSize"><code>FileIconSize</code></a></li>
+<li><a href="#history">更新履歴</a></li>
+</ul>
+</nav>
+<main>
+<h1>FileIconUtility</h1>
+
+<p class="lead">ファイルやフォルダに関連付けられた Windows のアイコン（エクスプローラーに表示されるもの）を取得するメソッドを提供します。</p>
+
+<p class="source">ソース: <a href="../../../src/CommonUtil/FileIconUtility.cs">FileIconUtility.cs</a>（<code>FileIconSize</code> 列挙型も同じファイルに含みます）</p>
+
+<p class="version">バージョン: 1.0.0（変更点は末尾の「<a href="#history">更新履歴</a>」を参照）</p>
+
+<h2 id="動作">動作</h2>
+
+<ul>
+<li>Windows のシェルの API（<code>SHGetFileInfo</code>）を使います。アイコンは、実行するコンピューターの関連付けによって変わります。</li>
+<li>Windows フォームの UI スレッドなど、STA スレッドから呼び出してください。</li>
+<li>戻り値の <code>Icon</code> は、使い終わったら呼び出し側で破棄（<code>Dispose</code>）してください。</li>
+<li>ネットワーク上のファイルを指定すると、応答を待つことがあります。ファイルを調べる必要がない場合は <code>GetIconByExtension</code> を使ってください。</li>
+</ul>
+
+<h2 id="メソッド">メソッド</h2>
+
+<p>すべて <code>public static</code> です。</p>
+
+<h3 id="GetIcon"><code>GetIcon(string path, FileIconSize size)</code></h3>
+
+<p>ファイルまたはフォルダのアイコンを返します。実行ファイル（<code>.exe</code>）のように、ファイルごとに異なるアイコンも取得できます。</p>
+
+<ul>
+<li>ファイルもフォルダも存在しない場合は、拡張子に関連付けられたアイコンを返します。</li>
+<li>取得できない場合は null を返します。</li>
+<li><code>path</code> が null の場合は <code>ArgumentNullException</code>、空文字列の場合は <code>ArgumentException</code>。</li>
+</ul>
+
+<h3 id="GetIconByExtension"><code>GetIconByExtension(string extension, FileIconSize size)</code></h3>
+
+<p>拡張子に関連付けられたアイコンを、ファイルを使わずに返します。拡張子は <code>".xlsx"</code> と <code>"xlsx"</code> のどちらでも指定できます。</p>
+
+<ul>
+<li>関連付けが無い拡張子の場合は、Windows の標準のファイルのアイコンを返します。</li>
+<li>取得できない場合は null を返します。</li>
+<li><code>extension</code> が null の場合は <code>ArgumentNullException</code>、空文字列の場合は <code>ArgumentException</code>。</li>
+</ul>
+
+<h2 id="派生クラス向けのメンバー">派生クラス向けのメンバー</h2>
+
+<div class="table"><table>
+<thead>
+<tr><th>メンバー</th><th>説明</th></tr>
+</thead>
+<tbody>
+<tr><td><code>protected static Icon LoadIcon(string path, FileIconSize size, bool byNameOnly)</code></td><td>シェルからアイコンを取得します。<code>byNameOnly</code> が true の場合はファイルを調べず、名前の拡張子だけで取得します。取得できない場合は null を返します。<code>path</code> が null の場合は <code>ArgumentNullException</code>、空文字列の場合は <code>ArgumentException</code></td></tr>
+</tbody>
+</table></div>
+
+<h2 id="使用例">使用例</h2>
+
+<pre><code class="language-csharp">using (Icon icon = FileIconUtility.GetIcon(@"C:\Windows\notepad.exe", FileIconSize.Large))
+{
+    if (icon != null)
+    {
+        pictureBox.Image = icon.ToBitmap();
+    }
+}
+
+using (Icon icon = FileIconUtility.GetIconByExtension(".txt", FileIconSize.Small))
+{
+    if (icon != null)
+    {
+        imageList.Images.Add(icon);
+    }
+}</code></pre>
+
+<h2 id="継承して使う">継承して使う</h2>
+
+<p>インスタンスは作れませんが、継承してメソッドを追加できます。</p>
+
+<pre><code class="language-csharp">public class MyFileIconUtility : FileIconUtility
+{
+    protected MyFileIconUtility()
+    {
+    }
+
+    public static Bitmap GetImage(string path)
+    {
+        using (Icon icon = GetIcon(path, FileIconSize.Large))
+        {
+            return icon == null ? null : icon.ToBitmap();
+        }
+    }
+}</code></pre>
+
+<h2 id="FileIconSize"><code>FileIconSize</code></h2>
+
+<p>取得するアイコンの大きさを表す列挙型です。実際の大きさは、Windows の表示の設定によって変わります。</p>
+
+<div class="table"><table>
+<thead>
+<tr><th>値</th><th>数値</th><th>説明</th></tr>
+</thead>
+<tbody>
+<tr><td><code>Small</code></td><td>0</td><td>小さいアイコン（標準は 16 × 16）</td></tr>
+<tr><td><code>Large</code></td><td>1</td><td>大きいアイコン（標準は 32 × 32）</td></tr>
+</tbody>
+</table></div>
+
+<h2 id="history">更新履歴</h2>
+
+<p>新しいバージョンを上に書きます。バージョンの付け方は <a href="../../../README.md">README</a> の「バージョン管理と更新履歴」を参照してください。</p>
+
+<div class="table"><table>
+<thead>
+<tr><th>バージョン</th><th>日付</th><th>変更点</th></tr>
+</thead>
+<tbody>
+<tr><td>1.0.0</td><td>2026-12-31</td><td>新規作成。</td></tr>
+</tbody>
+</table></div>
+</main>
+</div>
+</body>
+</html>

@@ -12,6 +12,7 @@
 | [`CsvToMarkdown`](../doc/app/CsvToMarkdown/index.html) | コンソール | CSV ファイルを Markdown の表に変換する | `CsvUtility`、`FileUtility`、`StringUtility` |
 | [`CsvToPlantUml`](../doc/app/CsvToPlantUml/index.html) | Windows フォーム | CSV ファイルから PlantUML のタイミングチャートを作成する | `CsvUtility`、`FileUtility`、`StringUtility`、`ClipboardUtility` |
 | [`PathFinder`](../doc/app/PathFinder/index.html) | Windows フォーム | 指定したフォルダ（複数可）以下のフォルダとファイルを名前で検索し、クリックでエクスプローラーに表示する | `ProcessUtility`（継承）、`StringUtility` |
+| [`ProjectLauncher`](../doc/app/ProjectLauncher/index.html) | Windows フォーム | プロジェクトごとのフォルダに置いたファイルやショートカットを、ボタンの一覧から開く | `ShortcutUtility`、`FileIconUtility`、`ProcessUtility`（継承）、`ScreenUtility` |
 | [`ScreenViewer`](../doc/app/ScreenViewer/index.html) | Windows フォーム | 接続されているモニターの情報を一覧表示し、CSV としてクリップボードにコピーする | `ScreenUtility`、`ClipboardUtility`、`CsvUtility` |
 
 ## フォルダの構成
