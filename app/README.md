@@ -16,6 +16,7 @@
 | [`QuickNoteApp`](../doc/app/QuickNoteApp/index.html) | Windows フォーム | テキストとクリップボードの画像をメモとしてファイルに保存し、新しい順の一覧から読み込み・コピー・削除（ごみ箱フォルダーへの移動）をする | `FileUtility`、`ClipboardUtility`、`ImageUtility`、`ScreenCapture`、`ProcessUtility`、`StringUtility` |
 | [`ScreenViewer`](../doc/app/ScreenViewer/index.html) | Windows フォーム | 接続されているモニターの情報を一覧表示し、CSV としてクリップボードにコピーする | `ScreenUtility`、`ClipboardUtility`、`CsvUtility` |
 | [`SimpleNotify`](../doc/app/SimpleNotify/index.html) | Windows フォーム | 監視フォルダーに置かれたファイルの名前と内容を、最前面のウィンドウに通知として表示する（OK ボタンで、表示したファイルを削除する） | `FileUtility` |
+| [`WindowSwitcher`](../doc/app/WindowSwitcher/index.html) | Windows フォーム | 設定したアプリ（既定は VS Code）のウィンドウの上に、同じアプリのウィンドウの一覧をボタンで表示し、クリックで切り替える | `WindowHandleUtility` |
 
 ## フォルダの構成
 

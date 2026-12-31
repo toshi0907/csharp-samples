@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>WindowSwitcher - アプリ</title>
+<link rel="stylesheet" href="../../style.css" />
+</head>
+<body>
+<header class="path"><a href="../../index.html">csharp-samples</a> / <a href="../index.html">アプリ</a> / WindowSwitcher</header>
+<div class="page">
+<nav class="toc">
+<h2>目次</h2>
+<ul>
+<li><a href="#使い方">使い方</a></li>
+<li><a href="#設定">設定</a></li>
+<li><a href="#動作">動作</a></li>
+<li><a href="#注意">注意</a></li>
+<li><a href="#構成">構成</a></li>
+</ul>
+</nav>
+<main>
+<h1>WindowSwitcher</h1>
+
+<p class="lead">設定したアプリ（既定は VS Code）のウィンドウがアクティブなとき、その上端のすぐ上に、同じアプリのウィンドウの一覧をボタンで表示する Windows フォーム アプリです。ボタンをクリックすると、そのウィンドウに切り替わります。</p>
+
+<p class="source">ソース: <a href="../../../app/WindowSwitcher/WindowSwitcher.cs">WindowSwitcher.cs</a></p>
+
+<div class="table"><table>
+<thead>
+<tr><th>項目</th><th>内容</th></tr>
+</thead>
+<tbody>
+<tr><td>種類</td><td>Windows フォーム</td></tr>
+<tr><td>使っているクラス</td><td><a href="../../src/WindowHandleUtility/index.html"><code>WindowHandleUtility</code></a></td></tr>
+</tbody>
+</table></div>
+
+<h2 id="使い方">使い方</h2>
+
+<p>起動すると、ウィンドウを隠したまま監視を始め、通知領域（トレイ）にアイコンを表示します。対象アプリのウィンドウをアクティブにすると、一覧を表示します。</p>
+
+<div class="table"><table>
+<thead>
+<tr><th>操作</th><th>動作</th></tr>
+</thead>
+<tbody>
+<tr><td>ボタンのクリック</td><td>そのウィンドウをアクティブにする（最小化されている場合は元に戻す）</td></tr>
+<tr><td>閉じる操作（Alt + F4 など）</td><td>一覧を隠して監視を続ける。対象アプリのウィンドウがアクティブになると、再び表示する</td></tr>
+<tr><td>通知領域のアイコンの右クリック →「終了」</td><td>アプリを終了する</td></tr>
+</tbody>
+</table></div>
+
+<h2 id="設定">設定</h2>
+
+<p><code>WindowSwitcher.exe</code> と同じフォルダの <code>WindowSwitcher.exe.config</code> で指定します。変更は、アプリを起動し直すと反映されます。</p>
+
+<pre><code class="language-xml">&lt;appSettings&gt;
+  &lt;add key="TargetProcessNames" value="Code;notepad" /&gt;
+&lt;/appSettings&gt;</code></pre>
+
+<div class="table"><table>
+<thead>
+<tr><th>キー</th><th>内容</th><th>空の場合</th></tr>
+</thead>
+<tbody>
+<tr><td><code>TargetProcessNames</code></td><td>対象アプリのプロセス名。複数の場合は <code>;</code> で区切る</td><td><code>Code</code>（VS Code）</td></tr>
+</tbody>
+</table></div>
+
+<ul>
+<li>プロセス名は、実行ファイルの名前から拡張子を除いたものです（例: <code>notepad.exe</code> は <code>notepad</code>）。<code>.exe</code> を付けて指定しても使えます。大文字と小文字は区別しません。</li>
+<li>設定ファイルを読み込めない場合は、メッセージを表示して終了します。</li>
+</ul>
+
+<h2 id="動作">動作</h2>
+
+<ul>
+<li>アクティブなウィンドウを確認し（対象アプリがアクティブな間は 0.2 秒、それ以外は 1 秒間隔）、対象アプリであれば、そのウィンドウの左端と幅に合わせて、上端のすぐ上に最前面で表示します。幅が 300 ピクセルより狭いウィンドウでは、300 ピクセルの幅で表示します。</li>
+<li>対象アプリ以外のウィンドウがアクティブになると隠します。一覧自体を操作している間は、表示したままにします。</li>
+<li>一覧に出すのは、アクティブなウィンドウと同じプロセス名のウィンドウだけです。対象アプリを複数設定しても、ほかのアプリのウィンドウは混ざりません。</li>
+<li>一覧は 1 秒間隔と、アクティブなウィンドウが変わったときに更新します。新しいウィンドウは末尾に追加し、閉じられたウィンドウは削除し、タイトルの変化は反映します。</li>
+<li>アクティブなウィンドウのボタンは太字にします。</li>
+<li>1 行に収まらないボタンは折り返し、行数に合わせて上に広げます。1 行の幅より長いタイトルは末尾を省略し、マウスを重ねると全文を表示します。</li>
+<li>表示しても、対象のウィンドウのフォーカスは変わりません。</li>
+<li>Windows のシャットダウンやログオフは妨げません。</li>
+</ul>
+
+<h2 id="注意">注意</h2>
+
+<ul>
+<li>対象のウィンドウが最大化されている場合や、上端が画面（対象のあるモニターの作業領域）の上端に近く、一覧の高さ（1 行で 28 ピクセル）が収まらない場合は表示しません。</li>
+<li>タイトルが無いウィンドウは一覧に出ず、アクティブになった場合は対象アプリのものでも一覧を隠します。</li>
+<li>ストア アプリは、プロセス名が <code>ApplicationFrameHost</code> になり、アプリごとに区別できないことがあります。</li>
+<li>ウィンドウのタイトルには、ファイル名などの機密情報が含まれることがあります。一覧は最前面に表示されるので、画面を共有するときなどは注意してください。</li>
+<li>ウィンドウのタイトルをファイルやログに記録したり、外部に送信したりすることはありません。</li>
+</ul>
+
+<h2 id="構成">構成</h2>
+
+<div class="table"><table>
+<thead>
+<tr><th>クラス</th><th>内容</th></tr>
+</thead>
+<tbody>
+<tr><td><code>Program</code></td><td>アプリの入口。設定を読み込んで監視を始める</td></tr>
+<tr><td><code>SwitcherSettings</code></td><td>設定の読み込み。画面を使わないので、単独でも呼び出せる</td></tr>
+<tr><td><code>FormWindowSwitcher</code></td><td>一覧のウィンドウと、通知領域のアイコン。アクティブなウィンドウの確認も行う</td></tr>
+</tbody>
+</table></div>
+</main>
+</div>
+</body>
+</html>

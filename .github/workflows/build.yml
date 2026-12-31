@@ -117,6 +117,12 @@ jobs:
         timeout-minutes: 5
         run: ./scripts/Test-SimpleNotify.ps1
 
+      # サンプルアプリ（Windows フォーム）のウィンドウの一覧の表示・切り替えと、設定・終了の動作を確認する
+      - name: Check WindowSwitcher
+        shell: powershell
+        timeout-minutes: 5
+        run: ./scripts/Test-WindowSwitcher.ps1
+
       - uses: actions/upload-artifact@v4
         if: always()
         with:
