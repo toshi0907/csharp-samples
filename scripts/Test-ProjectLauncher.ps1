@@ -235,7 +235,7 @@ try {
     Test-Equal 'ホームで元の位置と高さに戻る' $homeBounds $form.Bounds
 
     Invoke-Click (Find-BodyControl 'many')
-    Test-Equal '多くのファイル' 101 @(Get-BodyControls).Count
+    Test-Equal '多くのファイル' 101 (Get-BodyControls).Count
     Save-Shot 'many'
     Test-InScreen '多くのファイルでも画面内に収まる'
     Write-Result '収まらない場合は縦だけスクロールする' ($body.VerticalScroll.Visible -and -not $body.HorizontalScroll.Visible)
