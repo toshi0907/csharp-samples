@@ -217,7 +217,6 @@ public class TargetProgram
     Test-Wait '新しいウィンドウを追加する' '6' { @(Get-Buttons).Count }
     $null = Wait-Until { $form.Height -gt 28 -and (Test-Position $a2) }
     Write-Result '収まらないボタンを折り返して上に広げる' ($form.Height -gt 28 -and (Test-Position $a2))
-    $bmp = New-Object System.Drawing.Bitmap 560, 190; $g = [System.Drawing.Graphics]::FromImage($bmp); $g.CopyFromScreen(80, 80, 0, 0, $bmp.Size); $ms = New-Object System.IO.MemoryStream; $bmp.Save($ms, [System.Drawing.Imaging.ImageFormat]::Png); Write-Host ('PNG:wrap:' + [Convert]::ToBase64String($ms.ToArray()))
     $area = $form.Controls.Find('ButtonPanel', $true)[0].ClientRectangle
     Write-Result 'すべてのボタンが一覧の中に収まる' (@(Get-Buttons | Where-Object { -not $area.Contains($_.Bounds) }).Count -eq 0)
     $button = Get-Buttons | Where-Object { $_.AccessibleName -eq $long }
