@@ -107,7 +107,7 @@
 <tr><td>Excel</td><td><code>.xls</code>・<code>.xlsm</code>・<code>.xlsx</code></td><td>LightGreen</td><td>あり</td></tr>
 <tr><td>実行ファイル・バッチ</td><td><code>.exe</code>・<code>.bat</code></td><td>LightPink</td><td>あり</td></tr>
 <tr><td>フォルダ</td><td>フォルダが存在する</td><td>PapayaWhip</td><td>あり</td></tr>
-<tr><td>WEB ページ</td><td><code>http://</code>・<code>https://</code> で始まる</td><td>LightCyan</td><td>あり（<code>.url</code> に関連付けられたアイコン）</td></tr>
+<tr><td>WEB ページ</td><td><code>http://</code>・<code>https://</code> で始まる、または <code>.html</code>・<code>.htm</code></td><td>LightCyan</td><td>あり（<code>.url</code> に関連付けられたアイコン）</td></tr>
 <tr><td>メール</td><td><code>.oft</code>・<code>.msg</code></td><td>LightBlue</td><td>あり</td></tr>
 <tr><td>その他</td><td>上記以外</td><td>変更なし</td><td>なし（ボタンの文字に、ファイルまたはリンク先の拡張子を付ける）</td></tr>
 </tbody>
@@ -115,7 +115,7 @@
 
 <ul>
 <li>ファイル名に「★」を含むファイルは、ボタンではなく区切りの見出し（太字・中央寄せ）として表示します。「★」と「 - コピー」は取り除き、拡張子は残します。フォルダ名の「★」は関係ありません。</li>
-<li>リンク先やファイルが存在しない場合は、ボタンを押せません（URL を除く）。コントロール パネルの項目やストア アプリなど、リンク先をパスで表せないショートカットも押せません。</li>
+<li>リンク先やファイルが存在しない場合は、ボタンを押せません（<code>http://</code>・<code>https://</code> の URL を除く）。コントロール パネルの項目やストア アプリなど、リンク先をパスで表せないショートカットも押せません。</li>
 </ul>
 
 <h2 id="ウィンドウの位置と大きさ">ウィンドウの位置と大きさ</h2>
@@ -141,7 +141,7 @@
 
 <ul>
 <li>ファイルのボタンを押すと、エクスプローラーでダブルクリックしたときと同じように、実行ファイルやバッチもそのまま実行します。ベースフォルダには、信頼できるファイルだけを置いてください。</li>
-<li>ファイルやリンク先のパスを、ログなどに記録したり外部に送信したりすることはありません。WEB ページのボタンを押すと、既定のブラウザーで URL を開きます。</li>
+<li>ファイルやリンク先のパスを、ログなどに記録したり外部に送信したりすることはありません。URL のボタンを押すと、既定のブラウザーで開きます。ローカルの HTML ファイルは、拡張子に関連付けられたアプリ（通常はブラウザー）で開きます。</li>
 </ul>
 
 <h2 id="構成">構成</h2>

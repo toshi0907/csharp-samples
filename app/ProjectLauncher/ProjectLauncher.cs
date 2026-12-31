@@ -189,7 +189,7 @@ namespace ProjectLauncher
             {
                 SetKind(Color.PapayaWhip, target);
             }
-            else if (isWebPage)
+            else if (isWebPage || IsAny(extension, ".html", ".htm"))
             {
                 // 個別のアイコンを外部から取得しないよう、拡張子 .url に関連付けられたアイコンにする
                 SetKind(Color.LightCyan, "web.url");

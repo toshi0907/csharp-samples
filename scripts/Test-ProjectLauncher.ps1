@@ -232,6 +232,18 @@ try {
     New-Shortcut (Join-Path $kinds 'l.lnk') (Join-Path $targets 'missing.pdf')
     Test-Item (Join-Path $kinds 'l.lnk') 'l.pdf|-|False|False'
     Test-Item (New-File (Join-Path $kinds 'm.url') "[InternetShortcut]`r`nURL=HTTPS://example.com/`r`n") 'm|LightCyan|True|True'
+    # ローカルの HTML ファイルも WEB ページと同じ表示にする（ファイルの一覧の確認に影響しないよう、別のフォルダに置く）
+    foreach ($name in 'page1.html', 'page2.HTM') {
+        $page = New-File (Join-Path $targets $name)
+        Test-Item $page "$([System.IO.Path]::GetFileNameWithoutExtension($name))|LightCyan|True|True"
+        Test-Equal "アイコンの取得元: $name" 'web.url' (New-Object ProjectLauncher.LauncherItem $page).IconPath
+    }
+    New-Shortcut (Join-Path $targets 'page3.lnk') (Join-Path $targets 'page1.html')
+    Test-Item (Join-Path $targets 'page3.lnk') 'page3|LightCyan|True|True'
+    New-Shortcut (Join-Path $targets 'page4.lnk') (Join-Path $targets 'missing.html')
+    Test-Item (Join-Path $targets 'page4.lnk') 'page4|LightCyan|True|False'
+    $null = New-Item -ItemType Directory -Path (Join-Path $targets 'folder.html')
+    Test-Item (Join-Path $targets 'folder.html') 'folder|PapayaWhip|True|True'
     Test-Separator (New-File (Join-Path $kinds 'n★見出し★ - コピー.txt')) 'n見出し.txt'
 
     # コントロールの位置や内容を直接調べられるよう、ウィンドウをこのスレッドで表示して操作する
