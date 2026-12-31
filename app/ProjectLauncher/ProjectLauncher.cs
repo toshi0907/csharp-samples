@@ -280,7 +280,7 @@ namespace ProjectLauncher
 
         // ウィンドウの幅から、枠と左右の余白を除いてボタンの幅にするための値
         private const int HorizontalMargin = 35;
-        private const int IconSize = ButtonHeight - 4;
+        private const int IconSize = ButtonHeight - 8;
         private const int ErrorCancelled = 1223;
 
         private readonly LauncherSettings settings;
