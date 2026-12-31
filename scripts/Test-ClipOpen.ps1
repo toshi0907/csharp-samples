@@ -228,11 +228,16 @@ try {
     Write-Result 'ウィンドウを閉じると終了する' $closed
 
     # MainForm と ClipTarget を継承したアプリを作り、追加したボタンと差し替えた処理、元のボタンの動作を確認する。
-    # Add-Type は C# 5.0 でコンパイルする。設定ファイルは置かず、コピー先は GetCopyDirectory で差し替える
+    # Add-Type は .exe を参照できないので、.NET Framework 付属の C# 5.0 のコンパイラーを使う。設定ファイルは置かず、コピー先は GetCopyDirectory で差し替える
     $issueMarker = Join-Path $root 'issue.txt'
     $extendedExe = Join-Path $appDir 'ClipOpenEx.exe'
-    $references = $exe, (Join-Path $appDir 'CommonUtil.dll'), 'System.Windows.Forms', 'System.Drawing'
-    Add-Type -OutputAssembly $extendedExe -OutputType WindowsApplication -ReferencedAssemblies $references -TypeDefinition @'
+    $references = [string[]]@($exe, (Join-Path $appDir 'CommonUtil.dll'), 'System.dll', 'System.Drawing.dll', 'System.Windows.Forms.dll')
+    $parameters = New-Object System.CodeDom.Compiler.CompilerParameters -ArgumentList $references, $extendedExe
+    $parameters.GenerateExecutable = $true
+    $parameters.CompilerOptions = '/target:winexe'
+    $parameters.TreatWarningsAsErrors = $true
+    $provider = New-Object Microsoft.CSharp.CSharpCodeProvider
+    $compiled = $provider.CompileAssemblyFromSource($parameters, @'
 using System;
 using System.IO;
 using System.Windows.Forms;
@@ -301,7 +306,9 @@ namespace ClipOpenEx
         }
     }
 }
-'@
+'@)
+    $compiled.Errors | ForEach-Object { Write-Host $_ }
+    Write-Result '継承したアプリのコンパイル' (-not $compiled.Errors.HasErrors)
 
     Set-Text 'none'
     $process = Start-Process -FilePath $extendedExe -WorkingDirectory $root -PassThru
