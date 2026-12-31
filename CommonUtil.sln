@@ -23,6 +23,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "QuickNoteApp", "app\QuickNo
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ScreenViewer", "app\ScreenViewer\ScreenViewer.csproj", "{294EBF47-076E-46E3-BCBA-44010F480FA5}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SimpleNotify", "app\SimpleNotify\SimpleNotify.csproj", "{94352416-8670-42E6-A773-7BE0AFE57EB9}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -65,6 +67,10 @@ Global
 		{294EBF47-076E-46E3-BCBA-44010F480FA5}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{294EBF47-076E-46E3-BCBA-44010F480FA5}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{294EBF47-076E-46E3-BCBA-44010F480FA5}.Release|Any CPU.Build.0 = Release|Any CPU
+		{94352416-8670-42E6-A773-7BE0AFE57EB9}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{94352416-8670-42E6-A773-7BE0AFE57EB9}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{94352416-8670-42E6-A773-7BE0AFE57EB9}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{94352416-8670-42E6-A773-7BE0AFE57EB9}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -77,5 +83,6 @@ Global
 		{3675605C-64A7-457A-BD1D-C911331CA0E5} = {E56C65B9-344B-45EE-903D-40F7A7F957FF}
 		{5D0A7C1E-8B3F-4E62-9A47-C6F2D1B8E093} = {E56C65B9-344B-45EE-903D-40F7A7F957FF}
 		{294EBF47-076E-46E3-BCBA-44010F480FA5} = {E56C65B9-344B-45EE-903D-40F7A7F957FF}
+		{94352416-8670-42E6-A773-7BE0AFE57EB9} = {E56C65B9-344B-45EE-903D-40F7A7F957FF}
 	EndGlobalSection
 EndGlobal
