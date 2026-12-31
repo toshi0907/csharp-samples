@@ -46,9 +46,6 @@ namespace ProjectLauncher
         /// <summary>ベースフォルダのキーです。</summary>
         public const string BaseDirectoryKey = "BaseDirectory";
 
-        /// <summary>「Proj」ボタンで開くパスのキーです。</summary>
-        public const string ProjPathKey = "ProjPath";
-
         private const string WindowLeftKey = "WindowLeft";
         private const string WindowTopKey = "WindowTop";
         private const string WindowWidthKey = "WindowWidth";
@@ -68,9 +65,6 @@ namespace ProjectLauncher
         /// <summary>プロジェクトのフォルダを置くフォルダの絶対パス（未設定の場合は null）を取得または設定します。</summary>
         public string BaseDirectory { get; set; }
 
-        /// <summary>「Proj」ボタンで開くファイルまたはフォルダの絶対パス（未設定の場合は null）を取得または設定します。</summary>
-        public string ProjPath { get; set; }
-
         /// <summary>ウィンドウの左端の位置を取得または設定します。</summary>
         public int WindowLeft { get; set; }
 
@@ -88,7 +82,6 @@ namespace ProjectLauncher
         {
             var settings = new LauncherSettings();
             settings.BaseDirectory = ToAbsolutePath(GetValue(BaseDirectoryKey));
-            settings.ProjPath = ToAbsolutePath(GetValue(ProjPathKey));
             settings.WindowLeft = ToInt32(GetValue(WindowLeftKey), -MaxCoordinate, settings.WindowLeft);
             settings.WindowTop = ToInt32(GetValue(WindowTopKey), -MaxCoordinate, settings.WindowTop);
             settings.WindowWidth = ToInt32(GetValue(WindowWidthKey), MinWindowWidth, settings.WindowWidth);
@@ -289,7 +282,6 @@ namespace ProjectLauncher
         private readonly Panel header = new Panel();
         private readonly Panel body = new Panel();
         private readonly Button settingButton;
-        private readonly Button projButton;
         private readonly Button homeButton;
 
         // 画面内に収めるために動かす前の位置。ボタンが減ったときに元の位置へ戻すために使う
@@ -312,8 +304,6 @@ namespace ProjectLauncher
             Width = settings.WindowWidth;
 
             settingButton = CreateButton("SettingButton", "Setting", OpenBaseDirectory);
-            projButton = CreateButton("ProjButton", "Proj", () => Open(settings.ProjPath));
-            projButton.Enabled = settings.ProjPath != null;
             homeButton = CreateButton("HomeButton", "HOME", ShowProjects);
             homeButton.BackColor = Color.LightYellow;
             homeButton.TextAlign = ContentAlignment.MiddleCenter;
@@ -321,7 +311,7 @@ namespace ProjectLauncher
             header.Dock = DockStyle.Top;
             header.Height = HeaderHeight;
             header.TabIndex = 0;
-            header.Controls.AddRange(new Control[] { settingButton, projButton, homeButton });
+            header.Controls.AddRange(new Control[] { settingButton, homeButton });
 
             body.Name = "Body";
             body.Dock = DockStyle.Fill;
@@ -564,8 +554,7 @@ namespace ProjectLauncher
         private void LayoutHeader(int buttonWidth)
         {
             settingButton.SetBounds(ButtonLeft, HeaderTop, buttonWidth / 3, ButtonHeight);
-            projButton.SetBounds(settingButton.Right + HeaderGap, HeaderTop, buttonWidth / 3, ButtonHeight);
-            homeButton.SetBounds(projButton.Right + HeaderGap, HeaderTop, HomeButtonWidth, ButtonHeight);
+            homeButton.SetBounds(settingButton.Right + HeaderGap, HeaderTop, HomeButtonWidth, ButtonHeight);
         }
 
         private int GetWindowHeight(int contentHeight)

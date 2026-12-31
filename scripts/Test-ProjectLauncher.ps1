@@ -155,11 +155,10 @@ function Test-InScreen([string]$Name) {
 }
 
 # 設定を書き換えたアプリを起動する
-function Start-App([string]$BaseDirectory, [string]$ProjPath) {
+function Start-App([string]$BaseDirectory) {
     [xml]$config = Get-Content -LiteralPath "$script:exe.config" -Encoding UTF8
     foreach ($add in $config.configuration.appSettings.SelectNodes('add')) {
         if ($add.key -eq 'BaseDirectory') { $add.value = $BaseDirectory }
-        if ($add.key -eq 'ProjPath') { $add.value = $ProjPath }
     }
     $config.Save("$script:exe.config")
     $script:process = Start-Process -FilePath $script:exe -PassThru
@@ -218,9 +217,7 @@ try {
     $targets = (New-Item -ItemType Directory -Path (Join-Path $root 'targets')).FullName
     foreach ($i in 1..100) { $null = New-File (Join-Path $many "item$i.txt") }
     $env:PROJECTLAUNCHER_TEST_ROOT = $root
-    foreach ($name in 'item', 'proj') {
-        $null = New-File (Join-Path $run "$name.bat") "@echo off`r`n>`"%PROJECTLAUNCHER_TEST_ROOT%\$name.txt`" echo opened`r`n"
-    }
+    $null = New-File (Join-Path $run 'item.bat') "@echo off`r`n>`"%PROJECTLAUNCHER_TEST_ROOT%\item.txt`" echo opened`r`n"
 
     foreach ($name in 'a.xls', 'b.XLSM', 'c.xlsx') { Test-Item (New-File (Join-Path $kinds $name)) "$([System.IO.Path]::GetFileNameWithoutExtension($name))|LightGreen|True|True" }
     foreach ($name in 'd.exe', 'e.Bat') { Test-Item (New-File (Join-Path $kinds $name)) "$([System.IO.Path]::GetFileNameWithoutExtension($name))|LightPink|True|True" }
@@ -241,7 +238,6 @@ try {
     $settings = New-Object ProjectLauncher.LauncherSettings
     Test-Equal '表示位置と幅の既定値' '0,900,300' "$($settings.WindowLeft),$($settings.WindowTop),$($settings.WindowWidth)"
     $settings.BaseDirectory = $base
-    $settings.ProjPath = Join-Path $run 'proj.bat'
     $form = New-Object ProjectLauncher.MainForm $settings
     # 他のウィンドウに隠れているとクリックできないので、最前面にする
     $form.TopMost = $true
@@ -251,6 +247,9 @@ try {
     Test-Equal 'タイトルと幅' 'ProjectLauncher,300' "$($form.Text),$($form.Width)"
     Test-Equal 'プロジェクトの一覧' 'many|run|★kinds' (Get-BodyText)
     Test-InScreen '初期画面が画面内に収まる'
+    $headerButtons = @((Get-Control 'Header').Controls | Sort-Object Left)
+    Test-Equal '上部のボタン' 'Setting|HOME' (@($headerButtons | ForEach-Object { $_.Text }) -join '|')
+    Test-Equal '上部のボタンの間隔' 10 ($headerButtons[1].Left - $headerButtons[0].Right)
 
     Invoke-Click (Find-BodyControl '★kinds')
     Test-Equal 'ファイルの一覧' '★kinds|a|b|c|d|e|f|g|h&h.txt|i|j|k|l.pdf|m|n見出し.txt' (Get-BodyText)
@@ -288,8 +287,6 @@ try {
     Invoke-Click (Find-BodyControl 'run')
     Invoke-Click (Find-BodyControl 'item') 8 10
     Write-Result 'ボタンを押すとファイルを開く' (Wait-Until { Test-Path -LiteralPath (Join-Path $root 'item.txt') })
-    Invoke-Click (Get-Control 'ProjButton')
-    Write-Result 'Proj ボタンで設定したファイルを開く' (Wait-Until { Test-Path -LiteralPath (Join-Path $root 'proj.txt') })
     $form.TopMost = $false
     Invoke-Click (Get-Control 'SettingButton')
     $shell = New-Object -ComObject Shell.Application
@@ -298,31 +295,32 @@ try {
     @($shell.Windows() | Where-Object { $_.LocationURL -eq $url }) | ForEach-Object { $_.Quit() }
     $form.Close()
 
-    $settings.ProjPath = [NullString]::Value # $null は空文字列として渡される
     $settings.WindowLeft = 30
     $settings.WindowTop = 40
     $settings.WindowWidth = 400
     $form = New-Object ProjectLauncher.MainForm $settings
     $form.Show()
     Test-Equal '表示位置と幅の設定' '30,40,400' "$($form.Left),$($form.Top),$($form.Width)"
-    Write-Result 'Proj のパスが未設定ならボタンは無効' (-not (Get-Control 'ProjButton').Enabled)
     $form.Close()
 
     # 設定ファイルの読み込みとメッセージは、設定を書き換えたコピーを実行して確認する
     $appDir = Join-Path $root 'app'
     Copy-Item -LiteralPath (Split-Path -Parent $ExePath) -Destination $appDir -Recurse
     $exe = Join-Path $appDir 'ProjectLauncher.exe'
-    Start-App '' ''
+    Start-App ''
     Test-Message '未設定の場合は設定方法を案内する' '*ProjectLauncher.exe.config の BaseDirectory*'
     Stop-App
-    Start-App '%PROJECTLAUNCHER_TEST_ROOT%\new\base' '%PROJECTLAUNCHER_TEST_ROOT%\missing.sln'
+    Start-App '%PROJECTLAUNCHER_TEST_ROOT%\new\base'
     Write-Result 'ベースフォルダが無ければ作成する' (Wait-Until { Test-Path -LiteralPath (Join-Path $root 'new\base') -PathType Container })
-    Invoke-AppButton 'Proj'
+    # 一覧を読み取っている途中で削除しないよう、ウィンドウが表示されるまで待つ
+    $null = Wait-Until { $process.Refresh(); $process.MainWindowHandle -ne [IntPtr]::Zero }
+    Remove-Item -LiteralPath (Join-Path $root 'new\base')
+    Invoke-AppButton 'Setting'
     Test-Message '開けない場合はメッセージを表示する' '開けませんでした。*'
     $process.Refresh()
     $null = $process.CloseMainWindow()
     Write-Result 'ウィンドウを閉じると終了する' ($process.WaitForExit(10000))
-    Start-App (New-File (Join-Path $root 'file')) ''
+    Start-App (New-File (Join-Path $root 'file'))
     Test-Message 'ベースフォルダを作成できない場合はメッセージを表示する' 'ベースフォルダを作成できない*'
 }
 finally {
