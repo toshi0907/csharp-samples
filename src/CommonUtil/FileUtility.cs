@@ -1,4 +1,4 @@
-﻿// バージョン: 2.1.0（変更点は doc/src/FileUtility/index.html の「更新履歴」を参照）
+﻿// バージョン: 2.2.0（変更点は doc/src/FileUtility/index.html の「更新履歴」を参照）
 
 using System;
 using System.Collections.Generic;
@@ -12,6 +12,8 @@ namespace CommonUtil
     /// </summary>
     public class FileUtility
     {
+        private const int ShiftJisCodePage = 932;
+
         /// <summary>
         /// 派生クラスから呼び出される初期化処理です。
         /// </summary>
@@ -70,6 +72,24 @@ namespace CommonUtil
             using (var reader = new StreamReader(stream, encoding, true))
             {
                 return reader.ReadToEnd();
+            }
+        }
+
+        /// <summary>
+        /// 共有モードで全文を UTF-8 として読み込み、UTF-8 として正しくない場合は Shift_JIS として読み込みます。
+        /// </summary>
+        /// <param name="path">ファイルのパス。</param>
+        /// <returns>ファイルの内容。</returns>
+        public static string ReadAllTextSharedUtf8OrShiftJis(string path)
+        {
+            try
+            {
+                return ReadAllTextShared(path, new UTF8Encoding(false, true));
+            }
+            catch (DecoderFallbackException)
+            {
+                // UTF-8 として読めないファイルは、日本語版の Excel などが保存した Shift_JIS とみなす
+                return ReadAllTextShared(path, Encoding.GetEncoding(ShiftJisCodePage));
             }
         }
 

@@ -42,8 +42,8 @@ Excel・Outlook を操作するクラスは COM の遅延バインディング�
 | [`DateTimeUtility`](doc/src/DateTimeUtility/index.html) | 月初・月末、Unix 時間との変換、満年齢、現在時刻の文字列 |
 | [`GlobalStopWatch`](doc/src/GlobalStopWatch/index.html) | ID（文字列）ごとのストップウォッチの管理（開始・停止・リセット・再開始、経過時間の取得、経過ミリ秒のコンソール出力）。未登録の ID は最初に使った時点で作成して計測を開始する。スレッドセーフ |
 | [`RetryUtility`](doc/src/RetryUtility/index.html) | 失敗した処理（`Action`・`Func<T>`）の、回数と間隔を指定した再試行。再試行の対象にする例外を型または条件で指定できる |
-| [`FileUtility`](doc/src/FileUtility/index.html) | フォルダ作成、共有モードでの読み込み、一時ファイル経由の安全な保存 |
-| [`CsvUtility`](doc/src/CsvUtility/index.html) | CSV の 1 行の分割と組み立て |
+| [`FileUtility`](doc/src/FileUtility/index.html) | フォルダ作成、共有モードでの読み込み（UTF-8 と Shift_JIS の自動切り替えも可）、一時ファイル経由の安全な保存 |
+| [`CsvUtility`](doc/src/CsvUtility/index.html) | CSV の 1 行の分割と組み立て、テキスト全体の分割。行番号と項目は同じファイルにある `CsvLine` クラスで返す |
 | [`IniFile`](doc/src/IniFile/index.html) | INI 形式の設定ファイルの読み書き。セクションとキーを指定した値（文字列・整数・小数・真偽値）の取得と設定、一覧の取得、削除ができる。キーが無い場合や変換できない場合は既定値を返す。文字コードを指定でき、保存時に元のファイルのコメント行・空行・並び順を維持する |
 | [`JsonUtility`](doc/src/JsonUtility/index.html) | JSON とクラスの相互変換、型を決めない読み込みと `a.b[0]` のようなパスでの値の取り出し、インデントと改行付きの整形、UTF-8 のファイルの読み書き。不正な JSON のときに例外を投げずに false を返す `Try` 系のメソッドがある。標準の `JavaScriptSerializer` を使うため、`System.Web.Extensions` の参照が必要 |
 | [`PathTypeUtility`](doc/src/PathTypeUtility/index.html) | 文字列が URL（http・https・ftp）・ファイル・フォルダのどれに当たるかの判定。ファイルとフォルダは存在するかどうかで判定し、結果は同じファイルにある `PathType` 列挙型（`None`・`Url`・`File`・`Directory`）で返す |

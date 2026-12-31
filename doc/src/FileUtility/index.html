@@ -17,6 +17,7 @@
 <li><a href="#EnsureDirectory"><code>EnsureDirectory(string filePath)</code></a></li>
 <li><a href="#ReadAllLinesShared"><code>ReadAllLinesShared(string path, Encoding encoding)</code></a></li>
 <li><a href="#ReadAllTextShared"><code>ReadAllTextShared(string path, Encoding encoding)</code></a></li>
+<li><a href="#ReadAllTextSharedUtf8OrShiftJis"><code>ReadAllTextSharedUtf8OrShiftJis(string path)</code></a></li>
 <li><a href="#WriteAllTextAtomic"><code>WriteAllTextAtomic(string path, string contents, Encoding encoding)</code></a></li>
 </ul>
 </li>
@@ -32,7 +33,7 @@
 
 <p class="source">ソース: <a href="../../../src/CommonUtil/FileUtility.cs">FileUtility.cs</a></p>
 
-<p class="version">バージョン: 2.1.0（変更点は末尾の「<a href="#history">更新履歴</a>」を参照）</p>
+<p class="version">バージョン: 2.2.0（変更点は末尾の「<a href="#history">更新履歴</a>」を参照）</p>
 
 <h2 id="メソッド">メソッド</h2>
 
@@ -67,6 +68,16 @@
 <li>引数が null の場合は <code>ArgumentNullException</code>、<code>path</code> が空文字列の場合は <code>ArgumentException</code>。</li>
 </ul>
 
+<h3 id="ReadAllTextSharedUtf8OrShiftJis"><code>ReadAllTextSharedUtf8OrShiftJis(string path)</code></h3>
+
+<p>ファイルの全文を共有モードで UTF-8（BOM の有無は問わない）として読み込み、UTF-8 として正しくないバイトがある場合は Shift_JIS（コード ページ 932）として読み込み直します。UTF-8 のファイルと、日本語版の Excel などが保存した Shift_JIS のファイルが混在する場合に使います。</p>
+
+<ul>
+<li>ファイルに BOM がある場合は、BOM の文字コード（UTF-8・UTF-16・UTF-32）で読み込みます。</li>
+<li>文字コードを推定するのではなく、UTF-8 として正しいかどうかだけで決めます。Shift_JIS のファイルでも、偶然 UTF-8 として正しい場合は文字化けします。Shift_JIS としても正しくないバイトは、例外にせず別の文字に置き換えます。</li>
+<li><code>path</code> が null の場合は <code>ArgumentNullException</code>、空文字列の場合は <code>ArgumentException</code>。ファイルが無い場合などは <code>FileStream</code> の例外をそのまま投げます。</li>
+</ul>
+
 <h3 id="WriteAllTextAtomic"><code>WriteAllTextAtomic(string path, string contents, Encoding encoding)</code></h3>
 
 <p>一時ファイル（<code>保存先.ランダムな文字列.tmp</code>）に書き込んでから置き換えることで、書き込み途中の状態が残らないようにファイルを保存します。</p>
@@ -84,6 +95,9 @@ FileUtility.WriteAllTextAtomic(@"C:\data\settings\app.json", json, Encoding.UTF8
 
 // 他のアプリが書き込み中のログを読む
 string log = FileUtility.ReadAllTextShared(@"C:\logs\app.log", Encoding.UTF8);
+
+// UTF-8 と Shift_JIS のどちらかで保存された CSV を読む
+string csv = FileUtility.ReadAllTextSharedUtf8OrShiftJis(@"C:\data\list.csv");
 
 // 他のアプリが書き込み中のログを 1 行ずつ処理する
 foreach (string line in FileUtility.ReadAllLinesShared(@"C:\logs\app.log", Encoding.UTF8))
@@ -119,6 +133,7 @@ FileUtility.EnsureDirectory(@"C:\output\report.csv");</code></pre>
 <tr><th>バージョン</th><th>日付</th><th>変更点</th></tr>
 </thead>
 <tbody>
+<tr><td>2.2.0</td><td>2026-12-31</td><td>UTF-8 として読み込み、UTF-8 として正しくない場合は Shift_JIS として読み込む <code>ReadAllTextSharedUtf8OrShiftJis</code> を追加。既存のメソッドの動作は変更なし。</td></tr>
 <tr><td>2.1.0</td><td>2026-12-29</td><td>機能追加: ファイルの全行を共有モードで読み込み、<code>string[]</code> で返す <code>ReadAllLinesShared</code> を追加。</td></tr>
 <tr><td>2.0.1</td><td>2026-12-26</td><td>ドキュメントを <code>FileUtility.md</code> から HTML（<code>doc/src/FileUtility/index.html</code>）に移し、1 行目のコメントの参照先を変更（動作の変更なし）。</td></tr>
 <tr><td>2.0.0</td><td>2026-12-18</td><td>仕様変更: 名前空間を <code>CSharpSamples</code> から <code>CommonUtil</code> に変更（型名・メンバーは変更なし）。<code>using CSharpSamples;</code> や <code>CSharpSamples.FileUtility</code> のような完全修飾名で参照している箇所は、そのままではビルドエラーになるため <code>CommonUtil</code> に書き換える。</td></tr>
