@@ -71,6 +71,44 @@ function New-File([string]$Path, [string]$Value = 'test') {
     return $Path
 }
 
+# ボタンを描画し、枠を除いた範囲で条件に合う点を返す
+function Get-DrawnPoints($Button, [scriptblock]$Condition) {
+    $bitmap = New-Object System.Drawing.Bitmap $Button.Width, $Button.Height
+    try {
+        $Button.DrawToBitmap($bitmap, (New-Object System.Drawing.Rectangle 0, 0, $Button.Width, $Button.Height))
+        foreach ($x in 1..([Math]::Min(60, $Button.Width) - 2)) {
+            foreach ($y in 1..($Button.Height - 2)) {
+                $color = $bitmap.GetPixel($x, $y)
+                if (& $Condition $color $x $y) { New-Object System.Drawing.Point $x, $y }
+            }
+        }
+    }
+    finally { $bitmap.Dispose() }
+}
+
+# アイコンを同じ大きさの単色の画像に替えて描画し、表示された点の数を返す
+function Get-DrawnIconArea($Button) {
+    $image = New-Object System.Drawing.Bitmap $Button.Image.Width, $Button.Image.Height
+    $graphics = [System.Drawing.Graphics]::FromImage($image)
+    $graphics.Clear([System.Drawing.Color]::Magenta)
+    $graphics.Dispose()
+    $Button.Image = $image
+    $magenta = [System.Drawing.Color]::Magenta.ToArgb()
+    return @(Get-DrawnPoints $Button { param($color) $color.ToArgb() -eq $magenta }).Count
+}
+
+# アイコンを透明にし、同じ文字にして描画したときの、文字の左端の位置を返す
+function Get-DrawnTextLeft($Button) {
+    if ($Button.Image -ne $null) { $Button.Image = New-Object System.Drawing.Bitmap $Button.Image.Width, $Button.Image.Height }
+    $Button.Text = 'H'
+    $Button.BackColor = [System.Drawing.Color]::White
+    $Button.ForeColor = [System.Drawing.Color]::Black
+    # フォーカスの枠を含めないように、端の点は除く
+    $points = @(Get-DrawnPoints $Button { param($color, $x, $y) $x -ge 5 -and $y -ge 5 -and $y -lt 17 -and $color.GetBrightness() -lt 0.5 })
+    if ($points.Count -eq 0) { throw 'ボタンの文字が描画されていません。' }
+    return ($points | Measure-Object -Property X -Minimum).Minimum
+}
+
 # 表示内容を「文字列|背景色|アイコンの有無|開けるか」の形で確認する
 function Test-Item([string]$Path, [string]$Expected) {
     $item = New-Object ProjectLauncher.LauncherItem $Path
@@ -226,6 +264,10 @@ try {
     Test-Equal 'アイコンの表示' 'a|b|c|d|e|f|g|i|j|k|m' $icons
     $disabled = @(Get-BodyControls | Where-Object { -not $_.Enabled } | ForEach-Object { $_.Text.Trim() }) -join '|'
     Test-Equal 'リンク先が無いボタンは無効' 'k|l.pdf' $disabled
+    $iconButton = Find-BodyControl 'b'
+    $iconSize = $iconButton.Image.Size
+    Test-Equal 'アイコンが見切れない' ($iconSize.Width * $iconSize.Height) (Get-DrawnIconArea $iconButton)
+    Test-Equal 'アイコンの有無で文字の位置が変わらない' (Get-DrawnTextLeft $iconButton) (Get-DrawnTextLeft (Find-BodyControl 'h&h.txt'))
     $body = Get-Control 'Body'
     Write-Result '画面に収まる場合はスクロールしない' (-not $body.VerticalScroll.Visible -and -not $body.HorizontalScroll.Visible)
 
