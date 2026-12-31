@@ -162,6 +162,7 @@ function Invoke-AppButton([string]$Name) {
     $null = [ProjectLauncherTest.Native]::PostMessage([IntPtr]$script:button.Current.NativeWindowHandle, 0x00F5, [IntPtr]::Zero, [IntPtr]::Zero) # BM_CLICK
 }
 
+function Save-Shot([string]$n) { $b = $script:form.Bounds; $i = New-Object System.Drawing.Bitmap $b.Width, $b.Height; $g = [System.Drawing.Graphics]::FromImage($i); $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size); $i.Save((Join-Path $PSScriptRoot "..\TestResults\$n.png")) }
 $root = Join-Path ([System.IO.Path]::GetTempPath()) ('ProjectLauncherTest_' + [Guid]::NewGuid().ToString('N'))
 $root = (New-Item -ItemType Directory -Path $root).FullName
 $process = $null
@@ -207,10 +208,12 @@ try {
     $homeBounds = $form.Bounds
     Test-Equal 'タイトルと幅' 'ProjectLauncher,300' "$($form.Text),$($form.Width)"
     Test-Equal 'プロジェクトの一覧' '★kinds|many|run' (Get-BodyText)
+    Save-Shot 'home'
     Test-InScreen '初期画面が画面内に収まる'
 
     Invoke-Click (Find-BodyControl '★kinds')
     Test-Equal 'ファイルの一覧' '★kinds|a|b|c|d|e|f|g|h.txt|i|j|k|l.pdf|m|n見出し.txt' (Get-BodyText)
+    Save-Shot 'kinds'
     $title = (Get-BodyControls)[0]
     Write-Result 'プロジェクト名を太字で表示' ($title -is [System.Windows.Forms.Label] -and $title.Font.Bold)
     $separator = Find-BodyControl 'n見出し.txt'
@@ -228,6 +231,7 @@ try {
 
     Invoke-Click (Find-BodyControl 'many')
     Test-Equal '多くのファイル' 101 (Get-BodyControls).Count
+    Save-Shot 'many'
     Test-InScreen '多くのファイルでも画面内に収まる'
     Write-Result '収まらない場合は縦だけスクロールする' ($body.VerticalScroll.Visible -and -not $body.HorizontalScroll.Visible)
     $body.ScrollControlIntoView((Get-BodyControls)[100])
