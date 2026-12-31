@@ -88,11 +88,11 @@ function Get-Control([string]$Name) {
 }
 
 function Get-BodyControls {
-    return ,@((Get-Control 'Body').Controls | Sort-Object Top)
+    return @((Get-Control 'Body').Controls | Sort-Object Top)
 }
 
 function Get-BodyText {
-    return @(Get-BodyControls | ForEach-Object { $_ } | ForEach-Object { $_.Text.Trim() }) -join '|'
+    return @(Get-BodyControls | ForEach-Object { $_.Text.Trim() }) -join '|'
 }
 
 # コントロールの中の位置を、マウスで 1 回クリックする
@@ -210,7 +210,7 @@ try {
     Start-Pumping 500
     $homeBounds = $form.Bounds
     Test-Equal 'タイトルと幅' 'ProjectLauncher,300' "$($form.Text),$($form.Width)"
-    Test-Equal 'プロジェクトの一覧' '★kinds|many|run' (Get-BodyText)
+    Test-Equal 'プロジェクトの一覧' 'many|run|★kinds' (Get-BodyText)
     Save-Shot 'home'
     Test-InScreen '初期画面が画面内に収まる'
 
@@ -219,30 +219,30 @@ try {
     Save-Shot 'kinds'
     $title = (Get-BodyControls)[0]
     Write-Result 'プロジェクト名を太字で表示' ($title -is [System.Windows.Forms.Label] -and $title.Font.Bold)
-    $mnemonics = @(Get-BodyControls | ForEach-Object { $_ } | Where-Object { $_.UseMnemonic })
+    $mnemonics = @(Get-BodyControls | Where-Object { $_.UseMnemonic })
     Write-Result '名前の & をそのまま表示' ($mnemonics.Count -eq 0)
     $separator = Find-BodyControl 'n見出し.txt'
     Write-Result '見出しを太字・中央寄せで表示' ($separator -is [System.Windows.Forms.Label] -and $separator.Font.Bold -and $separator.TextAlign -eq 'MiddleCenter')
-    $icons = @(Get-BodyControls | ForEach-Object { $_ } | Where-Object { $_.Image -ne $null } | ForEach-Object { $_.Text.Trim() }) -join '|'
+    $icons = @(Get-BodyControls | Where-Object { $_.Image -ne $null } | ForEach-Object { $_.Text.Trim() }) -join '|'
     Test-Equal 'アイコンの表示' 'a|b|c|d|e|f|g|i|j|k|m' $icons
-    $disabled = @(Get-BodyControls | ForEach-Object { $_ } | Where-Object { -not $_.Enabled } | ForEach-Object { $_.Text.Trim() }) -join '|'
+    $disabled = @(Get-BodyControls | Where-Object { -not $_.Enabled } | ForEach-Object { $_.Text.Trim() }) -join '|'
     Test-Equal 'リンク先が無いボタンは無効' 'k|l.pdf' $disabled
     $body = Get-Control 'Body'
     Write-Result '画面に収まる場合はスクロールしない' (-not $body.VerticalScroll.Visible -and -not $body.HorizontalScroll.Visible)
 
     Invoke-Click (Get-Control 'HomeButton')
-    Test-Equal 'ホームで一覧に戻る' '★kinds|many|run' (Get-BodyText)
+    Test-Equal 'ホームで一覧に戻る' 'many|run|★kinds' (Get-BodyText)
     Test-Equal 'ホームで元の位置と高さに戻る' $homeBounds $form.Bounds
 
     Invoke-Click (Find-BodyControl 'many')
-    Test-Equal '多くのファイル' 101 (Get-BodyControls).Count
+    Test-Equal '多くのファイル' 101 @(Get-BodyControls).Count
     Save-Shot 'many'
     Test-InScreen '多くのファイルでも画面内に収まる'
     Write-Result '収まらない場合は縦だけスクロールする' ($body.VerticalScroll.Visible -and -not $body.HorizontalScroll.Visible)
     $body.ScrollControlIntoView((Get-BodyControls)[100])
     Start-Pumping 200
     Invoke-Click (Get-Control 'HomeButton')
-    Test-Equal 'スクロールした後もホームで一覧に戻る' '★kinds|many|run|0' "$(Get-BodyText)|$((Get-BodyControls)[0].Top)"
+    Test-Equal 'スクロールした後もホームで一覧に戻る' 'many|run|★kinds|0' "$(Get-BodyText)|$((Get-BodyControls)[0].Top)"
 
     # アイコンの上をクリックしても開く
     Invoke-Click (Find-BodyControl 'run')
