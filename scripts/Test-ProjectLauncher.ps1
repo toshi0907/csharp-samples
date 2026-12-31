@@ -258,7 +258,7 @@ try {
     @($shell.Windows() | Where-Object { $_.LocationURL -eq $url }) | ForEach-Object { $_.Quit() }
     $form.Close()
 
-    $settings.ProjPath = $null
+    $settings.ProjPath = [NullString]::Value # $null は空文字列として渡される
     $settings.WindowLeft = 30
     $settings.WindowTop = 40
     $settings.WindowWidth = 400

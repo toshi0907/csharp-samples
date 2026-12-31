@@ -52,7 +52,7 @@ namespace ProjectLauncher
         private const string WindowLeftKey = "WindowLeft";
         private const string WindowTopKey = "WindowTop";
         private const string WindowWidthKey = "WindowWidth";
-        private const int MinWindowWidth = 200;
+        private const int MinWindowWidth = 220;
         private const int MaxCoordinate = 100000;
 
         /// <summary>
@@ -275,7 +275,7 @@ namespace ProjectLauncher
         private const int HeaderTop = 10;
         private const int HeaderHeight = 52;
         private const int HeaderGap = 10;
-        private const int HomeButtonWidth = 40;
+        private const int HomeButtonWidth = 50;
         private const int BottomMargin = 11;
 
         // ウィンドウの幅から、枠と左右の余白を除いてボタンの幅にするための値
@@ -316,6 +316,7 @@ namespace ProjectLauncher
             projButton.Enabled = settings.ProjPath != null;
             homeButton = CreateButton("HomeButton", "HOME", ShowProjects);
             homeButton.BackColor = Color.LightYellow;
+            homeButton.TextAlign = ContentAlignment.MiddleCenter;
             header.Name = "Header";
             header.Dock = DockStyle.Top;
             header.Height = HeaderHeight;
@@ -456,8 +457,7 @@ namespace ProjectLauncher
 
         private Button CreateItemButton(LauncherItem item)
         {
-            // 先頭の空白は、アイコンを表示する場所
-            Button button = CreateButton("ItemButton", "    " + item.Text, () => Open(item.FilePath));
+            Button button = CreateButton("ItemButton", item.Text, () => Open(item.FilePath));
             button.Enabled = item.Exists;
             if (item.BackColor != Color.Empty)
             {
@@ -469,7 +469,13 @@ namespace ProjectLauncher
             {
                 button.Image = image;
                 button.ImageAlign = ContentAlignment.MiddleLeft;
+                button.TextImageRelation = TextImageRelation.ImageBeforeText;
                 button.Disposed += delegate { image.Dispose(); };
+            }
+            else
+            {
+                // アイコンがあるボタンと文字の位置を揃える
+                button.Padding = new Padding(IconSize, 0, 0, 0);
             }
 
             return button;
