@@ -140,41 +140,32 @@ namespace CsvToPlantUml
         {
             var rows = new List<DataRow>();
             bool isFirst = true;
-            string[] lines = StringUtility.SplitLines(dataCsv);
-            for (int i = 0; i < lines.Length; i++)
+            try
             {
-                if (string.IsNullOrWhiteSpace(lines[i]))
+                foreach (CsvLine line in CsvUtility.ParseLines(dataCsv, true))
                 {
-                    continue;
-                }
+                    if (line.Fields.Length < 2)
+                    {
+                        continue;
+                    }
 
-                string[] fields;
-                try
-                {
-                    fields = CsvUtility.ParseLine(lines[i]);
-                }
-                catch (FormatException ex)
-                {
-                    throw new FormatException("データの CSV ファイルの " + (i + 1) + " 行目: " + ex.Message, ex);
-                }
+                    long time;
+                    if (long.TryParse(line.Fields[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out time))
+                    {
+                        rows.Add(new DataRow(time, line.Fields));
+                    }
+                    else if (!isFirst)
+                    {
+                        throw new FormatException(line.LineNumber + " 行目: 時刻（1 列目）が整数ではありません。");
+                    }
 
-                if (fields.Length < 2)
-                {
-                    continue;
+                    // 時刻が整数でなくてもよいのは、ヘッダーとして読み飛ばす先頭の行だけ
+                    isFirst = false;
                 }
-
-                long time;
-                if (long.TryParse(fields[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out time))
-                {
-                    rows.Add(new DataRow(time, fields));
-                }
-                else if (!isFirst)
-                {
-                    throw new FormatException("データの CSV ファイルの " + (i + 1) + " 行目: 時刻（1 列目）が整数ではありません。");
-                }
-
-                // 時刻が整数でなくてもよいのは、ヘッダーとして読み飛ばす先頭の行だけ
-                isFirst = false;
+            }
+            catch (FormatException ex)
+            {
+                throw new FormatException("データの CSV ファイルの " + ex.Message, ex);
             }
 
             return rows;
@@ -273,8 +264,6 @@ namespace CsvToPlantUml
     [System.ComponentModel.DesignerCategory("Code")]
     public class MainForm : Form
     {
-        private const int ShiftJisCodePage = 932;
-
         private readonly TextBox dataPathBox;
         private readonly TextBox namesPathBox;
         private readonly TextBox outputBox;
@@ -396,19 +385,6 @@ namespace CsvToPlantUml
             }
         }
 
-        private static string ReadFile(string path)
-        {
-            try
-            {
-                return FileUtility.ReadAllTextShared(path, new UTF8Encoding(false, true));
-            }
-            catch (DecoderFallbackException)
-            {
-                // UTF-8 として読めないファイルは、日本語版の Excel などが保存した Shift_JIS とみなす
-                return FileUtility.ReadAllTextShared(path, Encoding.GetEncoding(ShiftJisCodePage));
-            }
-        }
-
         private static string GetPath(TextBox pathBox)
         {
             // エクスプローラーの「パスのコピー」で付く二重引用符を取り除く
@@ -443,8 +419,8 @@ namespace CsvToPlantUml
 
             try
             {
-                string names = namesPath.Length == 0 ? string.Empty : ReadFile(namesPath);
-                string data = ReadFile(dataPath);
+                string names = namesPath.Length == 0 ? string.Empty : FileUtility.ReadAllTextSharedUtf8OrShiftJis(namesPath);
+                string data = FileUtility.ReadAllTextSharedUtf8OrShiftJis(dataPath);
                 SetSeries(TimingChartConverter.GetSeriesNames(data, names));
                 loadedData = data;
                 loadedNames = names;

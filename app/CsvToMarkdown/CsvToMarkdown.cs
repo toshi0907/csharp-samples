@@ -86,22 +86,9 @@ namespace CsvToMarkdown
         private static List<string[]> ReadRows(string csv)
         {
             var rows = new List<string[]>();
-            string[] lines = StringUtility.SplitLines(csv);
-            for (int i = 0; i < lines.Length; i++)
+            foreach (CsvLine line in CsvUtility.ParseLines(csv))
             {
-                if (lines[i].Length == 0)
-                {
-                    continue;
-                }
-
-                try
-                {
-                    rows.Add(CsvUtility.ParseLine(lines[i]));
-                }
-                catch (FormatException ex)
-                {
-                    throw new FormatException((i + 1) + " 行目: " + ex.Message, ex);
-                }
+                rows.Add(line.Fields);
             }
 
             if (rows.Count == 0)

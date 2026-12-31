@@ -125,6 +125,26 @@ namespace CommonUtil.Tests
         }
 
         [Test]
+        public void ReadAllTextSharedUtf8OrShiftJis_ReadsBothEncodings()
+        {
+            const string Contents = "日本語\r\n表示,a";
+            foreach (Encoding encoding in new[] { new UTF8Encoding(false), new UTF8Encoding(true), Encoding.GetEncoding(932) })
+            {
+                Assert.AreEqual(Contents, FileUtility.ReadAllTextSharedUtf8OrShiftJis(WriteFile("text.txt", Contents, encoding)));
+            }
+
+            Assert.AreEqual(string.Empty, FileUtility.ReadAllTextSharedUtf8OrShiftJis(WriteFile("empty.txt", string.Empty, new UTF8Encoding(false))));
+        }
+
+        [Test]
+        public void ReadAllTextSharedUtf8OrShiftJis_InvalidPath_Throws()
+        {
+            Assert.Throws<ArgumentNullException>(() => FileUtility.ReadAllTextSharedUtf8OrShiftJis(null));
+            Assert.Throws<ArgumentException>(() => FileUtility.ReadAllTextSharedUtf8OrShiftJis(string.Empty));
+            Assert.Throws<DirectoryNotFoundException>(() => FileUtility.ReadAllTextSharedUtf8OrShiftJis(Path.Combine(workDirectory, "missing.txt")));
+        }
+
+        [Test]
         public void CanBeInheritedButNotInstantiated()
         {
             // static class は継承できないため、protected コンストラクターを持つ通常のクラスにしている
