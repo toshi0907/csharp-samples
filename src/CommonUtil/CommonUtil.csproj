@@ -40,6 +40,7 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="AssemblyUtility.cs" />
+    <Compile Include="BufferedListView.cs" />
     <Compile Include="ClipboardUtility.cs" />
     <Compile Include="ClipOpenPanel.cs" />
     <Compile Include="ConsoleUtility.cs" />
@@ -58,6 +59,7 @@
     <Compile Include="NoWheelComboBox.cs" />
     <Compile Include="NoWheelNumericUpDown.cs" />
     <Compile Include="OutlookClient.cs" />
+    <Compile Include="PathSearch.cs" />
     <Compile Include="PathTypeUtility.cs" />
     <Compile Include="ProcessUtility.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />

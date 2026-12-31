@@ -16,6 +16,7 @@ public static extern void mouse_event(uint flags, uint x, uint y, uint data, UIn
 '@
 $null = [PathFinderTest.Native]::SetProcessDPIAware()
 $ExePath = (Resolve-Path -LiteralPath $ExePath).ProviderPath
+$null = [System.Reflection.Assembly]::LoadFrom((Join-Path (Split-Path -Parent $ExePath) 'CommonUtil.dll'))
 $null = [System.Reflection.Assembly]::LoadFrom($ExePath)
 $failed = $false
 
@@ -45,7 +46,7 @@ function Write-Result([string]$Name, [bool]$Passed) {
 
 # 検索処理を画面なしで呼び出し、結果（$root からの相対パス。フォルダは末尾に \ を付ける）を確認する
 function Test-Search([string]$Name, [string[]]$Folders, [string]$Text, [string[]]$Expected, [int]$FailedCount = 0) {
-    $search = New-Object PathFinder.PathSearch $Folders, $Text
+    $search = New-Object CommonUtil.PathSearch $Folders, $Text
     $actual = @($search.Run() | ForEach-Object { $_.FullPath.Substring($root.Length + 1) + $(if ($_.IsDirectory) { '\' }) })
     $passed = ($actual -join '|') -ceq ($Expected -join '|') -and $search.FailedCount -eq $FailedCount
     if (-not $passed) { Write-Host "結果: $($actual -join '|')（読み取れなかったフォルダ: $($search.FailedCount)）" }
@@ -138,18 +139,18 @@ try {
     # 重なりや重複があっても、同じものを 2 回表示しない。リンクの先を指定した場合は、その中も調べる
     Test-Search '重なるフォルダ' @("$root\Report2024\sub", $root, "$root\OTHER", "$root\other") 'report' @('Report2024\', 'OTHER\REPORT.txt', 'OTHER\report_link\', $file) 1
     Test-Search 'リンクの先のフォルダ' @("$root\other", "$root\other\report_link\empty\..\Report2024") 'xlsx' @("other\report_link\$file")
-    $search = New-Object PathFinder.PathSearch @("$root\missing", "$root\other"), 'a.xls'
+    $search = New-Object CommonUtil.PathSearch @("$root\missing", "$root\other"), 'a.xls'
     $count = $search.Run().Count
     Write-Host ($search.GetRootErrors() -join '|')
     Write-Result '存在しないフォルダがあっても続ける' ($count -eq 1 -and $search.GetRootErrors().Count -eq 1)
-    $search = New-Object PathFinder.PathSearch $root, 'item*.dat'
+    $search = New-Object CommonUtil.PathSearch $root, 'item*.dat'
     Write-Result '多くのファイル' ($search.Run().Count -eq 3000)
-    $search = New-Object PathFinder.PathSearch 'C:\', '*'
+    $search = New-Object CommonUtil.PathSearch 'C:\', '*'
     $search.Cancel()
     Write-Result '中止' ($search.Run().Count -eq 0 -and $search.IsCancelled)
-    Test-Error 'フォルダの指定なし' { New-Object PathFinder.PathSearch @('', ' '), 'a' }
-    Test-Error '相対パス' { New-Object PathFinder.PathSearch 'other', 'a' }
-    Test-Error '空の検索文字列' { New-Object PathFinder.PathSearch $root, ' ' }
+    Test-Error 'フォルダの指定なし' { New-Object CommonUtil.PathSearch @('', ' '), 'a' }
+    Test-Error '相対パス' { New-Object CommonUtil.PathSearch 'other', 'a' }
+    Test-Error '空の検索文字列' { New-Object CommonUtil.PathSearch $root, ' ' }
 
     $process = Start-Process -FilePath $ExePath -PassThru
     Write-Result '起動' (Wait-Until { $process.Refresh(); $process.MainWindowTitle -eq 'PathFinder' })

@@ -16,6 +16,7 @@
 <li><a href="#メソッド">メソッド</a>
 <ul>
 <li><a href="#OpenDirByExplorer"><code>OpenDirByExplorer(string path)</code></a></li>
+<li><a href="#TrySelectFileByExplorer"><code>TrySelectFileByExplorer(string path)</code></a></li>
 <li><a href="#OpenFileWithCopy"><code>OpenFileWithCopy(string path, string copyDirPath)</code></a></li>
 <li><a href="#OpenWebUrl"><code>OpenWebUrl(string url)</code></a></li>
 <li><a href="#OpenInVsCode"><code>OpenInVsCode(string workspaceFile, string vsCodeExePath)</code></a></li>
@@ -38,12 +39,12 @@
 
 <p class="source">ソース: <a href="../../../src/CommonUtil/ProcessUtility.cs">ProcessUtility.cs</a></p>
 
-<p class="version">バージョン: 1.1.1（変更点は末尾の「<a href="#history">更新履歴</a>」を参照）</p>
+<p class="version">バージョン: 1.2.0（変更点は末尾の「<a href="#history">更新履歴</a>」を参照）</p>
 
 <h2 id="共通の動作">共通の動作</h2>
 
 <ul>
-<li><code>Open～</code> のメソッドは、起動したプロセスの終了を待たずに戻ります。<code>Run</code> は終了を待ちます。</li>
+<li><code>Open～</code> のメソッドと <code>TrySelectFileByExplorer</code> は、起動したプロセスの終了を待たずに戻ります。<code>Run</code> は終了を待ちます。</li>
 <li>起動に失敗した場合は、<code>Process.Start</code> の例外（実行ファイルが無い、関連付けられたアプリが無い場合の <code>Win32Exception</code> など）をそのまま投げます。メッセージ ボックスは表示しないので、必要なら呼び出し側で表示します（使用例を参照）。</li>
 </ul>
 
@@ -57,6 +58,14 @@
 
 <ul>
 <li><code>path</code> が null・空文字列の場合や、フォルダもファイルも存在しない場合は何もしません。</li>
+</ul>
+
+<h3 id="TrySelectFileByExplorer"><code>TrySelectFileByExplorer(string path)</code></h3>
+
+<p>ファイルのあるフォルダを、そのファイルを選択した状態でエクスプローラー（Windows フォルダの <code>EXPLORER.EXE</code>）で開き、true を返します。相対パスはカレント ディレクトリを基準にします。</p>
+
+<ul>
+<li><code>path</code> が null・空文字列の場合、ファイルが存在しない場合、フォルダの場合、パスが長すぎる（260 文字以上の）場合は、何もせずに false を返します。</li>
 </ul>
 
 <h3 id="OpenFileWithCopy"><code>OpenFileWithCopy(string path, string copyDirPath)</code></h3>
@@ -150,6 +159,7 @@
 </thead>
 <tbody>
 <tr><td><code>FindDirectory(string path)</code></td><td><code>path</code> がフォルダならそのフォルダ、ファイルならファイルのあるフォルダの絶対パスを返します。null・空文字列の場合や、どちらも存在しない場合は null</td></tr>
+<tr><td><code>CreateSelectFileStartInfo(string path)</code></td><td><code>TrySelectFileByExplorer</code> で使う起動情報を作ります。ファイルが存在しない場合は null</td></tr>
 <tr><td><code>CopyToDirectory(string path, string copyDirPath)</code></td><td>ファイルを <code>copyDirPath</code> へ同じ名前で上書きコピーし、読み取り専用・隠しファイル・システムの属性を外して、コピー先の絶対パスを返します。<code>path</code> が null・空文字列の場合や、ファイルが存在しない場合は null。例外は <code>OpenFileWithCopy</code> と同じです</td></tr>
 <tr><td><code>CreateVsCodeStartInfo(string workspaceFile, string vsCodeExePath)</code></td><td><code>OpenInVsCode</code> で使う起動情報を作ります。<code>workspaceFile</code> の末尾の <code>\</code> は、閉じの二重引用符のエスケープにならないように 2 重にします</td></tr>
 <tr><td><code>StartProcess(ProcessStartInfo startInfo)</code></td><td>プロセスを起動し、終了を待たずに戻ります。<code>startInfo</code> が null の場合は <code>ArgumentNullException</code></td></tr>
@@ -179,6 +189,12 @@
 <pre><code class="language-csharp">// フォルダを開く。ファイルを渡すと、そのファイルのあるフォルダを開く
 ProcessUtility.OpenDirByExplorer(@"C:\Work");
 ProcessUtility.OpenDirByExplorer(@"C:\Work\report.xlsx");
+
+// ファイルを選択した状態でフォルダを開く
+if (!ProcessUtility.TrySelectFileByExplorer(@"C:\Work\report.xlsx"))
+{
+    MessageBox.Show("ファイルが見つかりません。");
+}
 
 // 一時フォルダにコピーして開く
 string copyDir = Path.Combine(Path.GetTempPath(), "MyApp");
@@ -244,6 +260,7 @@ else
 <tr><th>バージョン</th><th>日付</th><th>変更点</th></tr>
 </thead>
 <tbody>
+<tr><td>1.2.0</td><td>2026-12-31</td><td>ファイルを選択した状態でエクスプローラーを開く <code>TrySelectFileByExplorer</code> と、派生クラス向けの <code>CreateSelectFileStartInfo</code> を追加。既存のメソッドの動作は変更なし。</td></tr>
 <tr><td>1.1.1</td><td>2026-12-26</td><td>ドキュメントを <code>ProcessUtility.md</code> から HTML（<code>doc/src/ProcessUtility/index.html</code>）に移し、1 行目のコメントの参照先を変更（動作の変更なし）。</td></tr>
 <tr><td>1.1.0</td><td>2026-12-25</td><td>コマンドを実行して標準出力・標準エラー・終了コードを取得する <code>Run</code>（3 つのオーバーロード）と、結果を表す <code>ProcessRunResult</code> クラスを追加。派生クラス向けに <code>CreateRunStartInfo</code> と <code>RunProcess</code> を追加。既存のメソッドの動作は変更なし。</td></tr>
 <tr><td>1.0.0</td><td>2026-12-23</td><td>新規作成。</td></tr>

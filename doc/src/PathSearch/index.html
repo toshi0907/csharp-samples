@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>PathSearch - CommonUtil</title>
+<link rel="stylesheet" href="../../style.css" />
+</head>
+<body>
+<header class="path"><a href="../../index.html">csharp-samples</a> / <a href="../index.html">CommonUtil</a> / PathSearch</header>
+<div class="page">
+<nav class="toc">
+<h2>目次</h2>
+<ul>
+<li><a href="#検索の範囲">検索の範囲</a></li>
+<li><a href="#検索文字列">検索文字列</a></li>
+<li><a href="#PathSearch"><code>PathSearch</code></a></li>
+<li><a href="#PathEntry"><code>PathEntry</code></a></li>
+<li><a href="#NameMatcher"><code>NameMatcher</code></a></li>
+<li><a href="#PathSearchFolderException"><code>PathSearchFolderException</code></a></li>
+<li><a href="#使用例">使用例</a></li>
+<li><a href="#継承して使う">継承して使う</a></li>
+<li><a href="#history">更新履歴</a></li>
+</ul>
+</nav>
+<main>
+<h1>PathSearch</h1>
+
+<p class="lead">指定したフォルダ（複数可）以下にあるフォルダとファイルを、名前で検索するクラスです。</p>
+
+<p>複数のスレッドで並行して読み取り、260 文字以上のパス、途中経過の取得、中止に対応しています。Windows の API（<code>FindFirstFileEx</code>）を直接呼び出すので、Windows 7 以降が必要です。画面には依存しません。</p>
+
+<p>同じファイルに、見つかったものを表す <a href="#PathEntry"><code>PathEntry</code></a>、名前を判定する <a href="#NameMatcher"><code>NameMatcher</code></a>、フォルダのパスが正しくないときの例外 <a href="#PathSearchFolderException"><code>PathSearchFolderException</code></a> があります。</p>
+
+<p class="source">ソース: <a href="../../../src/CommonUtil/PathSearch.cs">PathSearch.cs</a></p>
+
+<p class="version">バージョン: 1.0.0（変更点は末尾の「<a href="#history">更新履歴</a>」を参照）</p>
+
+<h2 id="検索の範囲">検索の範囲</h2>
+
+<ul>
+<li>指定したフォルダの下のすべての階層を、隠しファイルやシステム ファイルも含めて調べます。ファイルの内容は読み取りません。</li>
+<li>指定したフォルダ自体は結果に含めません（指定したほかのフォルダの下にある場合を除く）。</li>
+<li>同じフォルダや、指定したほかのフォルダの下にあるフォルダを指定しても、同じものを 2 回返すことはありません。</li>
+<li>ジャンクションとシンボリック リンクは、結果には含めますが、その先は調べません（同じ場所を何度も調べたり、終わらなくなったりするのを防ぐため）。リンクの先のフォルダを直接指定した場合は調べます。</li>
+<li>アクセス権が無いなどの理由で読み取れないフォルダは、例外を投げずに飛ばして続けます（<code>FailedCount</code> と <code>GetRootErrors</code> で確認できます）。</li>
+</ul>
+
+<h2 id="検索文字列">検索文字列</h2>
+
+<p>フォルダとファイルの名前（拡張子を含む）だけを、大文字と小文字を区別しないで調べます。空白（全角を含む）で区切った語のすべてに一致するものを探します。</p>
+
+<div class="table"><table>
+<thead>
+<tr><th>例</th><th>見つかるもの</th></tr>
+</thead>
+<tbody>
+<tr><td><code>見積</code></td><td>名前に「見積」を含むもの</td></tr>
+<tr><td><code>見積 2024</code></td><td>「見積」と「2024」の両方を含むもの（順番は問わない）</td></tr>
+<tr><td><code>*.xlsx</code></td><td>名前が <code>.xlsx</code> で終わるもの</td></tr>
+<tr><td><code>*</code></td><td>すべて</td></tr>
+</tbody>
+</table></div>
+
+<ul>
+<li><code>*</code>（0 文字以上）か <code>?</code>（1 文字）を含む語は、部分一致ではなく名前の全体と比べます。</li>
+<li>空白を含む語をそのまま 1 つの条件にはできません（<code>a?b</code> のように <code>?</code> で代用できます）。</li>
+</ul>
+
+<h2 id="PathSearch"><code>PathSearch</code></h2>
+
+<p>メソッドとプロパティはすべて <code>virtual</code> です。<code>Run</code> の実行中に、ほかのメソッドとプロパティを別のスレッドから呼び出せます。</p>
+
+<div class="table"><table>
+<thead>
+<tr><th>メンバー</th><th>説明</th></tr>
+</thead>
+<tbody>
+<tr><td><code>PathSearch(string[] folderPaths, string searchText)</code></td><td>検索するフォルダの絶対パス（<code>\\サーバー\共有</code> も可）と検索文字列を指定します。フォルダのパスの前後の空白と二重引用符は取り除き、null と空の要素は無視します。<code>folderPaths</code> が null の場合は <code>ArgumentNullException</code>、フォルダが 1 つも無い場合と検索文字列が null・空・空白だけの場合は <code>ArgumentException</code>、絶対パスではない場合などパスが正しくない場合は <code>PathSearchFolderException</code>。フォルダが存在するかどうかは確認しません</td></tr>
+<tr><td><code>List&lt;PathEntry&gt; Run()</code></td><td>検索し、終わるか中止するまで待って、場所、名前の順に並べた結果を返します。中止した場合は、それまでに見つかったものを返します。1 つのインスタンスで 1 回だけ呼び出せます（2 回目は <code>InvalidOperationException</code>）。検索中のスレッドで発生した例外は、このメソッドから投げます</td></tr>
+<tr><td><code>void Cancel()</code></td><td>検索を中止します。<code>Run</code> は、応答の無いネットワークを読み取っている途中でもすぐに戻ります。<code>Run</code> の前に呼び出すと、<code>Run</code> は空の一覧を返します</td></tr>
+<tr><td><code>void CopyNewResults(List&lt;PathEntry&gt; destination)</code></td><td>途中経過を取得します。見つけた順の結果のうち、まだコピーしていないものを <code>destination</code> の末尾に追加します。<code>destination</code> には、最初は空の一覧を、次からは同じ一覧を、ほかの要素を追加・削除せずに渡します。null の場合は <code>ArgumentNullException</code></td></tr>
+<tr><td><code>IList&lt;string&gt; GetRootErrors()</code></td><td>指定したフォルダのうち読み取れなかったもの（存在しない場合など）を、「パス: 理由」の形の一覧で返します。<strong>パスを含む</strong>ので、ログなどに出力するときは注意してください</td></tr>
+<tr><td><code>bool IsCancelled</code></td><td>中止したかどうか</td></tr>
+<tr><td><code>long ScannedCount</code></td><td>調べたフォルダとファイルの数</td></tr>
+<tr><td><code>int FailedCount</code></td><td>読み取れなかったフォルダの数（指定したフォルダ自体は含まない）</td></tr>
+</tbody>
+</table></div>
+
+<p>派生クラス向けのメンバー（<code>protected</code>）:</p>
+
+<div class="table"><table>
+<thead>
+<tr><th>メンバー</th><th>説明</th></tr>
+</thead>
+<tbody>
+<tr><td><code>virtual bool IsMatch(string directoryPath, string name, bool isDirectory)</code></td><td>見つけたものを結果に含めるかどうかを判定します。既定では名前だけを <code>Matcher</code> で判定します。複数のスレッドから同時に呼び出されます。false を返したフォルダも、その下は調べます</td></tr>
+<tr><td><code>NameMatcher Matcher</code></td><td>検索文字列から作成した判定の条件</td></tr>
+<tr><td><code>static string NormalizeRoot(string folderPath)</code></td><td><code>/</code> 区切り、<code>..</code>、末尾の <code>\</code> を含まない絶対パスにします。絶対パスではない場合などは <code>PathSearchFolderException</code>、null・空文字列の場合は <code>ArgumentNullException</code>・<code>ArgumentException</code></td></tr>
+</tbody>
+</table></div>
+
+<p>スレッドの数は CPU の数の 2 倍（4 以上 16 以下）です。索引は作らないので、検索のたびにフォルダを読み取ります。</p>
+
+<h2 id="PathEntry"><code>PathEntry</code></h2>
+
+<p>見つかったフォルダまたはファイルです。プロパティはすべて <code>virtual</code> で、読み取り専用です。</p>
+
+<div class="table"><table>
+<thead>
+<tr><th>メンバー</th><th>説明</th></tr>
+</thead>
+<tbody>
+<tr><td><code>PathEntry(string directoryPath, string name, bool isDirectory)</code></td><td><code>directoryPath</code> か <code>name</code> が null の場合は <code>ArgumentNullException</code>、空文字列の場合は <code>ArgumentException</code></td></tr>
+<tr><td><code>string DirectoryPath</code></td><td>保存されているフォルダのパス</td></tr>
+<tr><td><code>string Name</code></td><td>名前（拡張子を含む）</td></tr>
+<tr><td><code>bool IsDirectory</code></td><td>フォルダかどうか</td></tr>
+<tr><td><code>string FullPath</code></td><td>絶対パス。260 文字以上のこともあり、その場合は <code>File.Exists</code> など .NET Framework 4.5 の API では扱えません</td></tr>
+<tr><td><code>static string Combine(string directoryPath, string name)</code></td><td>フォルダのパスと名前を <code>\</code> でつなげます。<code>Path.Combine</code> と違い、パスの検査はしません。null の場合は <code>ArgumentNullException</code></td></tr>
+<tr><td><code>static int Compare(PathEntry x, PathEntry y)</code></td><td>場所、名前の順に、大文字と小文字を区別しないで比較します。<code>List&lt;PathEntry&gt;.Sort</code> に渡せます。null の場合は <code>ArgumentNullException</code></td></tr>
+</tbody>
+</table></div>
+
+<h2 id="NameMatcher"><code>NameMatcher</code></h2>
+
+<p>名前が<a href="#検索文字列">検索文字列</a>に一致するかどうかを判定します。検索とは別に、単独でも使えます。</p>
+
+<div class="table"><table>
+<thead>
+<tr><th>メンバー</th><th>説明</th></tr>
+</thead>
+<tbody>
+<tr><td><code>NameMatcher(string searchText)</code></td><td>検索文字列が null・空・空白だけの場合は <code>ArgumentException</code></td></tr>
+<tr><td><code>virtual bool IsMatch(string name)</code></td><td>すべての条件に一致する場合は true。<code>name</code> が null の場合は <code>ArgumentNullException</code></td></tr>
+<tr><td><code>protected static bool IsWildcardMatch(string name, string upperPattern)</code></td><td>名前の全体が、大文字にしたパターン（<code>*</code> と <code>?</code> を使える）に一致するかどうかを判定します。null の場合は <code>ArgumentNullException</code></td></tr>
+</tbody>
+</table></div>
+
+<h2 id="PathSearchFolderException"><code>PathSearchFolderException</code></h2>
+
+<p>検索するフォルダのパスが正しくないときの例外（<code>ArgumentException</code> の派生クラス）です。機密情報がログなどに出ないよう、<strong>メッセージにはパスを含めません</strong>。どのパスかを利用者に表示する場合は、<code>FolderPath</code> を使います。</p>
+
+<div class="table"><table>
+<thead>
+<tr><th>メンバー</th><th>説明</th></tr>
+</thead>
+<tbody>
+<tr><td><code>PathSearchFolderException(string message, string folderPath)</code></td><td>メッセージ（パスを含めないこと）と、正しくないパスを指定します</td></tr>
+<tr><td><code>virtual string FolderPath</code></td><td>正しくないパス</td></tr>
+</tbody>
+</table></div>
+
+<h2 id="使用例">使用例</h2>
+
+<pre><code class="language-csharp">var search = new PathSearch(new[] { @"C:\Work", @"\\server\share" }, "見積 *.xlsx");
+foreach (PathEntry entry in search.Run())
+{
+    Console.WriteLine(entry.FullPath);
+}</code></pre>
+
+<p>画面を止めずに検索し、途中経過を表示する例です。</p>
+
+<pre><code class="language-csharp">private readonly List&lt;PathEntry&gt; results = new List&lt;PathEntry&gt;();
+private PathSearch search;
+
+private async void OnSearchClick(object sender, EventArgs e)
+{
+    try
+    {
+        search = new PathSearch(folderBox.Lines, searchBox.Text);
+    }
+    catch (PathSearchFolderException ex)
+    {
+        MessageBox.Show(ex.Message + "\n" + ex.FolderPath);
+        return;
+    }
+    catch (ArgumentException ex)
+    {
+        MessageBox.Show(ex.Message);
+        return;
+    }
+
+    results.Clear();
+    timer.Start();
+    List&lt;PathEntry&gt; found = await Task.Run(() =&gt; search.Run());
+    timer.Stop();
+    statusLabel.Text = "見つかった数: " + found.Count;
+}
+
+private void OnTimerTick(object sender, EventArgs e)
+{
+    search.CopyNewResults(results);
+    statusLabel.Text = "検索中... " + results.Count;
+}
+
+private void OnCancelClick(object sender, EventArgs e)
+{
+    search.Cancel();
+}</code></pre>
+
+<h2 id="継承して使う">継承して使う</h2>
+
+<p>ファイルだけを結果に含める例です。</p>
+
+<pre><code class="language-csharp">public class FileSearch : PathSearch
+{
+    public FileSearch(string[] folderPaths, string searchText)
+        : base(folderPaths, searchText)
+    {
+    }
+
+    protected override bool IsMatch(string directoryPath, string name, bool isDirectory)
+    {
+        return !isDirectory &amp;&amp; base.IsMatch(directoryPath, name, isDirectory);
+    }
+}</code></pre>
+
+<h2 id="history">更新履歴</h2>
+
+<p>新しいバージョンを上に書きます。バージョンの付け方は <a href="../../../README.md">README</a> の「バージョン管理と更新履歴」を参照してください。</p>
+
+<div class="table"><table>
+<thead>
+<tr><th>バージョン</th><th>日付</th><th>変更点</th></tr>
+</thead>
+<tbody>
+<tr><td>1.0.0</td><td>2026-12-31</td><td>新規作成（アプリ <code>PathFinder</code> から移行）。</td></tr>
+</tbody>
+</table></div>
+</main>
+</div>
+</body>
+</html>

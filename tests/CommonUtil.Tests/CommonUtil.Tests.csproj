@@ -42,6 +42,7 @@
     <Compile Include="AssemblyUtilityTests.cs" />
     <Compile Include="Assert.cs" />
     <Compile Include="AssertionException.cs" />
+    <Compile Include="BufferedListViewTests.cs" />
     <Compile Include="ClipboardUtilityTests.cs" />
     <Compile Include="ClipOpenPanelTests.cs" />
     <Compile Include="ConsoleUtilityTests.cs" />
@@ -60,6 +61,7 @@
     <Compile Include="NoWheelComboBoxTests.cs" />
     <Compile Include="NoWheelNumericUpDownTests.cs" />
     <Compile Include="OutlookClientTests.cs" />
+    <Compile Include="PathSearchTests.cs" />
     <Compile Include="PathTypeUtilityTests.cs" />
     <Compile Include="ProcessUtilityTests.cs" />
     <Compile Include="Program.cs" />
