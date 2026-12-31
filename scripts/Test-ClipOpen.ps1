@@ -283,11 +283,11 @@ try {
     }
     Write-Result 'ウィンドウを閉じると終了する' $closed
 
-    # MainForm と ClipTarget を継承したアプリを作り、追加したボタンと差し替えた処理、元のボタンの動作を確認する。
-    # Add-Type は .exe を参照できないので、.NET Framework 付属の C# 5.0 のコンパイラーを使う。設定ファイルは置かず、コピー先は GetCopyDirectory で差し替える
+    # ClipOpenPanel と ClipOpenTarget を継承したアプリを作り、追加したボタンと差し替えた処理、元のボタンの動作を確認する。
+    # Add-Type では .exe のアプリを作りにくいので、.NET Framework 付属の C# 5.0 のコンパイラーを使う。コピー先は CopyDirectory で指定する
     $issueMarker = Join-Path $root 'issue.txt'
     $extendedExe = Join-Path $appDir 'ClipOpenEx.exe'
-    $references = [string[]]@($exe, (Join-Path $appDir 'CommonUtil.dll'), 'System.dll', 'System.Drawing.dll', 'System.Windows.Forms.dll')
+    $references = [string[]]@((Join-Path $appDir 'CommonUtil.dll'), 'System.dll', 'System.Drawing.dll', 'System.Windows.Forms.dll')
     $parameters = New-Object System.CodeDom.Compiler.CompilerParameters -ArgumentList $references, $extendedExe
     $parameters.GenerateExecutable = $true
     $parameters.CompilerOptions = '/target:winexe'
@@ -297,34 +297,42 @@ try {
 using System;
 using System.IO;
 using System.Windows.Forms;
-using ClipOpen;
+using CommonUtil;
 
 namespace ClipOpenEx
 {
-    public class ExtendedProgram : Program
+    public class ExtendedProgram
     {
         [STAThread]
-        public static new void Main()
+        public static void Main()
         {
-            Run(() => new ExtendedForm());
+            var panel = new ExtendedPanel();
+            panel.CopyDirectory = Path.Combine(Environment.GetEnvironmentVariable("CLIPOPEN_TEST_ROOT"), "copy");
+            panel.Dock = DockStyle.Fill;
+
+            var form = new Form();
+            form.Text = "ClipOpen";
+            form.ClientSize = new System.Drawing.Size(480, 96);
+            form.Controls.Add(panel);
+            Application.Run(form);
         }
     }
 
-    public class ExtendedForm : MainForm
+    public class ExtendedPanel : ClipOpenPanel
     {
         private readonly Button issueButton;
 
-        public ExtendedForm()
+        public ExtendedPanel()
         {
             issueButton = AddButton("ISSUE", (sender, e) => Open(OpenIssue));
         }
 
-        protected override ClipTarget CreateTarget()
+        protected override ClipOpenTarget CreateTarget()
         {
             return new ExtendedTarget();
         }
 
-        protected override void ShowTarget(ClipTarget value)
+        protected override void ShowTarget(ClipOpenTarget value)
         {
             base.ShowTarget(value);
             issueButton.Visible = ((ExtendedTarget)value).IssueNumber != null;
@@ -345,11 +353,6 @@ namespace ClipOpenEx
             return "http" + value.Substring(4).Replace("[:]", ":").Replace("[.]", ".");
         }
 
-        protected override string GetCopyDirectory()
-        {
-            return Path.Combine(Environment.GetEnvironmentVariable("CLIPOPEN_TEST_ROOT"), "copy");
-        }
-
         private string OpenIssue()
         {
             string number = ((ExtendedTarget)Target).IssueNumber;
@@ -363,7 +366,7 @@ namespace ClipOpenEx
         }
     }
 
-    public class ExtendedTarget : ClipTarget
+    public class ExtendedTarget : ClipOpenTarget
     {
         public string IssueNumber { get; private set; }
 

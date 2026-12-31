@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>ClipOpenPanel - CommonUtil</title>
+<link rel="stylesheet" href="../../style.css" />
+</head>
+<body>
+<header class="path"><a href="../../index.html">csharp-samples</a> / <a href="../index.html">CommonUtil</a> / ClipOpenPanel</header>
+<div class="page">
+<nav class="toc">
+<h2>目次</h2>
+<ul>
+<li><a href="#表示する内容">表示する内容</a></li>
+<li><a href="#動作">動作</a></li>
+<li><a href="#コンストラクター">コンストラクター</a></li>
+<li><a href="#プロパティ">プロパティ</a></li>
+<li><a href="#派生クラスで使えるメンバー">派生クラスで使えるメンバー</a></li>
+<li><a href="#ClipOpenTarget"><code>ClipOpenTarget</code></a></li>
+<li><a href="#使用例">使用例</a></li>
+<li><a href="#継承して使う">継承して使う</a>
+<ul>
+<li><a href="#事前に変換する">クリップボードの内容を事前に変換する</a></li>
+</ul>
+</li>
+<li><a href="#history">更新履歴</a></li>
+</ul>
+</nav>
+<main>
+<h1>ClipOpenPanel</h1>
+
+<p class="lead">クリップボードにあるファイル・フォルダ・URL を開く Windows フォームのコントロール（<code>UserControl</code>）です。表示している間はクリップボードを監視し、内容に合わせて <code>WEB</code>・<code>FOLDER</code>・<code>FILE</code> のボタンと、クリップボードの内容を表示します。</p>
+
+<p>フォームに置いて <code>CopyDirectory</code> を設定するだけで使えます。そのまま表示するアプリに <a href="../../app/ClipOpen/index.html"><code>ClipOpen</code></a> があります。</p>
+
+<p class="source">ソース: <a href="../../../src/CommonUtil/ClipOpenPanel.cs">ClipOpenPanel.cs</a></p>
+
+<p class="version">バージョン: 1.0.0（変更点は末尾の「<a href="#history">更新履歴</a>」を参照）</p>
+
+<h2 id="表示する内容">表示する内容</h2>
+
+<div class="table"><table>
+<thead>
+<tr><th>クリップボードの内容</th><th>表示するボタン</th></tr>
+</thead>
+<tbody>
+<tr><td>ファイル、ファイルのパス</td><td><code>FILE</code> と <code>FOLDER</code></td></tr>
+<tr><td>フォルダ、フォルダのパス</td><td><code>FOLDER</code></td></tr>
+<tr><td>http・https の URL</td><td><code>WEB</code></td></tr>
+<tr><td>そのほか（存在しないパス、空など）</td><td>なし</td></tr>
+</tbody>
+</table></div>
+
+<div class="table"><table>
+<thead>
+<tr><th>ボタン</th><th>動作</th></tr>
+</thead>
+<tbody>
+<tr><td><code>WEB</code></td><td>URL を既定のブラウザーで開く</td></tr>
+<tr><td><code>FOLDER</code></td><td>フォルダ（ファイルの場合は、そのファイルがあるフォルダ）をエクスプローラーで開く</td></tr>
+<tr><td><code>FILE</code></td><td><code>CopyDirectory</code> のフォルダへファイルをコピーし、コピー先のファイルを既定のアプリで開く</td></tr>
+</tbody>
+</table></div>
+
+<p>いずれかのボタンを表示しているときは、コントロールの下部にクリップボードの内容を表示します。ボタンが無いときは何も表示しません。</p>
+
+<div class="table"><table>
+<thead>
+<tr><th>クリップボードの内容</th><th>下部に表示する内容</th></tr>
+</thead>
+<tbody>
+<tr><td>ファイル、ファイルのパス</td><td>ファイル名</td></tr>
+<tr><td>フォルダ、フォルダのパス</td><td>フォルダ名（ドライブのルートは <code>C:\</code> のように表示）</td></tr>
+<tr><td>http・https の URL</td><td>URL をそのまま表示</td></tr>
+</tbody>
+</table></div>
+
+<h2 id="動作">動作</h2>
+
+<ul>
+<li>クリップボードは約 1 秒ごとに確認します。クリップボードの内容が同じでも、ファイルやフォルダの作成・削除はボタンの表示に反映します。</li>
+<li>監視は、コントロールが最初に表示されたときに始まります。非表示の間（別のタブを表示しているときなど）はクリップボードを読み取らず、表示すると約 1 秒以内に再開します。Visual Studio のデザイナーでは監視しません。</li>
+<li>クリップボードが他のプロセスに使用されていて読み取れない場合は、表示を変えずに次の確認で読み直します。</li>
+<li>ファイルやフォルダの確認は別のスレッドで行うので、接続できないネットワーク パスがあっても画面は固まりません。確認が終わるまで、ボタンは表示しません。</li>
+<li>コピー先に同じ名前のファイルがある場合は<strong>上書き</strong>します（前のコピーに加えた変更は消えます）。前のコピーをアプリが開いたままで上書きできない場合は、メッセージを表示します。コピーしたファイルは終了時にも削除しないので、機密情報を含む場合は、不要になったら手動で削除してください。</li>
+<li>複数のファイルやフォルダがある場合は、先頭の 1 つだけを対象にします。テキストが複数行の場合も、空でない最初の行だけを使います。</li>
+<li>下部に表示する内容が長くて収まらない場合は、末尾を省略します。マウス ポインターを合わせると全体を表示します。</li>
+<li>ファイル名・フォルダ名・URL が画面に表示されるので、画面を共有するときなどは注意してください。</li>
+<li>テキストの前後の空白と、前後を囲む二重引用符は取り除きます。相対パス（<code>C:file.txt</code> や <code>\file.txt</code> のように、カレント ディレクトリやカレント ドライブによって変わるものを含む）は対象にしません。</li>
+<li>実行ファイルやスクリプトも、<code>FILE</code> ボタンでほかのファイルと同じように開く（実行する）ので、信頼できないファイルには使わないでください。</li>
+<li>コピー先のフォルダにあるファイルそのものは、コピーして開けないので、<code>FILE</code> ボタンを押すとメッセージを表示します。</li>
+<li>ボタンを押したときに開けなかった場合は、理由をメッセージで表示します。</li>
+<li><code>CopyDirectory</code> が絶対パスでない場合（既定値の空文字列を含む）は、<code>FILE</code> ボタンを押すと、ファイルを開かずにメッセージを表示します。フォルダが無い場合は作成します。</li>
+<li>ボタンは、コントロールの幅を等分して並べます。</li>
+<li>クリップボードの内容をログなどに出力したり、外部に送信したりしません（<code>WEB</code> ボタンを押したときに、ブラウザーが URL を開く場合を除く）。</li>
+<li>クリップボードを使うので、STA スレッド（<code>[STAThread]</code> を付けた <code>Main</code>）の画面で使ってください。</li>
+</ul>
+
+<h2 id="コンストラクター">コンストラクター</h2>
+
+<div class="table"><table>
+<thead>
+<tr><th>コンストラクター</th><th>説明</th></tr>
+</thead>
+<tbody>
+<tr><td><code>ClipOpenPanel()</code></td><td>コントロールを作成します。既定の大きさは 360 × 96 です</td></tr>
+</tbody>
+</table></div>
+
+<h2 id="プロパティ">プロパティ</h2>
+
+<div class="table"><table>
+<thead>
+<tr><th>プロパティ</th><th>説明</th></tr>
+</thead>
+<tbody>
+<tr><td><code>string CopyDirectory</code></td><td><code>FILE</code> ボタンで開くファイルのコピー先のフォルダ。絶対パスで指定します（環境変数は展開しません）。既定値は空文字列で、null を設定すると空文字列になります。不正な値を設定しても例外は発生せず、<code>FILE</code> ボタンを押したときにメッセージを表示します</td></tr>
+</tbody>
+</table></div>
+
+<h2 id="派生クラスで使えるメンバー">派生クラスで使えるメンバー</h2>
+
+<div class="table"><table>
+<thead>
+<tr><th>メンバー</th><th>説明</th></tr>
+</thead>
+<tbody>
+<tr><td><code>protected Button AddButton(string text, EventHandler onClick)</code></td><td>ボタンを非表示の状態で右端に追加します。派生クラスのコンストラクターから呼べます。コントロールの幅は変えないので、必要なら広げてください。引数が null の場合は <code>ArgumentNullException</code></td></tr>
+<tr><td><code>protected Button WebButton</code>・<code>FolderButton</code>・<code>FileButton</code></td><td>元からあるボタン。表示する文字列などを変えられます</td></tr>
+<tr><td><code>protected ClipOpenTarget Target</code></td><td>表示中のボタンで開くもの。<code>CreateTarget</code> で作成したオブジェクトなので、派生クラスにキャストできます</td></tr>
+<tr><td><code>protected virtual ClipOpenTarget CreateTarget()</code></td><td>空の <code>ClipOpenTarget</code> を作成します。確認のたびに呼ばれるので、毎回新しいオブジェクトを返してください</td></tr>
+<tr><td><code>protected virtual bool TryReadClipboard(out string value, out bool fromFileDrop)</code></td><td>判定に使う内容をクリップボードから読み取ります。false を返すと、表示を変えずに次の確認で読み直します</td></tr>
+<tr><td><code>protected virtual string ConvertContent(string value, bool fromFileDrop)</code></td><td>読み取った内容を判定の前に変換します。既定では何も変換しません。null を返すと空文字列として扱います</td></tr>
+<tr><td><code>protected virtual void ShowTarget(ClipOpenTarget value)</code></td><td>ボタンの表示を切り替えます。内容が変わった直後は、空の <code>ClipOpenTarget</code> で呼ばれます</td></tr>
+<tr><td><code>protected virtual string GetContentText(ClipOpenTarget value, string convertedContent)</code></td><td>下部に表示する文字列を返します。いずれかのボタン（<code>AddButton</code> で追加したものを含む）を表示しているときだけ呼ばれます。既定ではファイル名またはフォルダ名を返し、どちらでもない場合は変換後の内容をそのまま返します</td></tr>
+<tr><td><code>protected virtual void Open(Func&lt;string&gt; open)</code></td><td>開く処理を実行します。処理が文字列を返した場合と、<code>IsExpected</code> が true を返す例外が発生した場合は、<code>ShowError</code> で理由を表示します</td></tr>
+<tr><td><code>protected virtual string OpenUrl(Uri url)</code>・<code>OpenFolder(string path)</code>・<code>OpenFile(string path)</code></td><td><code>WEB</code>・<code>FOLDER</code>・<code>FILE</code> ボタンの処理。開いた場合は null、開けなかった場合は理由を返します</td></tr>
+<tr><td><code>protected virtual void StartProcess(ProcessStartInfo startInfo)</code></td><td>アプリ・ブラウザー・エクスプローラーを起動します</td></tr>
+<tr><td><code>protected virtual void ShowError(string message)</code></td><td>開けなかった理由を、コントロールがあるウィンドウのタイトルを付けたメッセージで表示します</td></tr>
+<tr><td><code>protected virtual bool IsExpected(Exception ex)</code></td><td>理由を表示して続ける例外かどうかを返します。false を返した例外はそのまま投げます。既定では <code>IOException</code>・<code>UnauthorizedAccessException</code>・<code>SecurityException</code>・<code>ArgumentException</code>・<code>NotSupportedException</code>・<code>Win32Exception</code>（派生クラスを含む）で true</td></tr>
+<tr><td><code>protected static string GetFirstLine(string text)</code></td><td>空でない最初の行を、前後の空白と、前後を囲む二重引用符を取り除いて返します。無い場合と null の場合は空文字列</td></tr>
+<tr><td><code>protected static string CreateNotFoundMessage(string path)</code></td><td>見つからない場合のメッセージを作成します。長いパスは末尾を省略します</td></tr>
+</tbody>
+</table></div>
+
+<h2 id="ClipOpenTarget"><code>ClipOpenTarget</code></h2>
+
+<p>クリップボードの内容を判定し、開けるものを保持するクラスです。</p>
+
+<div class="table"><table>
+<thead>
+<tr><th>メンバー</th><th>説明</th></tr>
+</thead>
+<tbody>
+<tr><td><code>virtual void Load(string content, bool isFileDrop)</code></td><td>内容を判定してプロパティに設定します（前の結果は消します）。<code>isFileDrop</code> が true の場合は URL として判定しません。<code>content</code> が null の場合は <code>ArgumentNullException</code>。継承して元の判定も使う場合は <code>base.Load</code> を呼びます</td></tr>
+<tr><td><code>virtual Uri Url</code></td><td>http・https の URL。無い場合は null。派生クラスから設定できます</td></tr>
+<tr><td><code>virtual string FolderPath</code></td><td>存在するフォルダのパス（ファイルの場合は、そのファイルがあるフォルダ）。無い場合は null。派生クラスから設定できます</td></tr>
+<tr><td><code>virtual string FilePath</code></td><td>存在するファイルのパス。無い場合は null。派生クラスから設定できます</td></tr>
+<tr><td><code>static bool IsAbsolutePath(string path)</code></td><td>カレント ディレクトリやカレント ドライブによって指すものが変わらないパスかどうかを返します。<code>C:file.txt</code>・<code>\file.txt</code>・null は false</td></tr>
+<tr><td><code>protected static bool TryCreateWebUrl(string value, out Uri url)</code></td><td>http・https の URL の場合に true を返し、<code>url</code> に設定します。それ以外の場合は false を返し、<code>url</code> は null</td></tr>
+</tbody>
+</table></div>
+
+<h2 id="使用例">使用例</h2>
+
+<pre><code class="language-csharp">public class MainForm : Form
+{
+    public MainForm()
+    {
+        var panel = new ClipOpenPanel();
+        panel.CopyDirectory = Path.Combine(Path.GetTempPath(), "MyApp"); // 絶対パスで指定する
+        panel.Dock = DockStyle.Bottom;
+        Controls.Add(panel);
+    }
+}</code></pre>
+
+<h2 id="継承して使う">継承して使う</h2>
+
+<p><code>ClipOpenPanel</code> と <code>ClipOpenTarget</code> を継承すると、ボタンや判定する内容を追加したり、開く処理を差し替えたりできます。</p>
+
+<p>例: <code>#123</code> のような番号をコピーしたときに、対応する Web ページを開く <code>ISSUE</code> ボタンを追加する</p>
+
+<pre><code class="language-csharp">public class MyPanel : ClipOpenPanel
+{
+    private readonly Button issueButton;
+
+    public MyPanel()
+    {
+        issueButton = AddButton("ISSUE", (sender, e) =&gt; Open(OpenIssue));
+    }
+
+    // 判定に使うクラスを差し替える
+    protected override ClipOpenTarget CreateTarget()
+    {
+        return new MyTarget();
+    }
+
+    // 追加したボタンの表示を切り替える
+    protected override void ShowTarget(ClipOpenTarget value)
+    {
+        base.ShowTarget(value);
+        issueButton.Visible = ((MyTarget)value).IssueNumber != null;
+    }
+
+    // 開いた場合は null、開けなかった場合は表示する理由を返す
+    private string OpenIssue()
+    {
+        string number = ((MyTarget)Target).IssueNumber;
+        return OpenUrl(new Uri("https://example.com/issues/" + number));
+    }
+}
+
+public class MyTarget : ClipOpenTarget
+{
+    public string IssueNumber { get; private set; }
+
+    public override void Load(string content, bool isFileDrop)
+    {
+        base.Load(content, isFileDrop);
+        if (!isFileDrop &amp;&amp; Regex.IsMatch(content, @"\A#[0-9]+\z"))
+        {
+            IssueNumber = content.Substring(1);
+        }
+    }
+}</code></pre>
+
+<ul>
+<li><code>Load</code> は画面とは別のスレッドで、約 1 秒ごとに呼ばれます。画面のコントロールを操作したり、ファイルを開くなどの副作用のある処理をしたりしないでください。例外は処理されないので、<code>Load</code> の中で処理してください。</li>
+<li><code>ConvertContent</code> は画面のスレッドで、約 1 秒ごとに呼ばれます。時間のかかる処理はしないでください。例外は処理されないので、<code>ConvertContent</code> の中で処理してください。</li>
+<li>クリップボードの内容は信頼できない入力です。URL やコマンドに使う場合は、例のように形式を確認してから使ってください。機密情報を含むことがあるので、ログへの出力や外部への送信もしないでください。</li>
+</ul>
+
+<h3 id="事前に変換する">クリップボードの内容を事前に変換する</h3>
+
+<p><code>ConvertContent</code> を差し替えると、クリップボードから読み取った内容を、判定の前に変換できます。判定、ボタンの動作、下部の表示には変換後の内容を使います。クリップボード自体は書き換えません。既定では何も変換しません。</p>
+
+<p>例: <code>hxxps://example[.]com/</code> のように無害化された URL を元に戻し、<code>WEB</code> ボタンで開けるようにする</p>
+
+<pre><code class="language-csharp">public class RefangPanel : ClipOpenPanel
+{
+    protected override string ConvertContent(string value, bool fromFileDrop)
+    {
+        // ファイルのパスと、無害化されていない内容は変換しない
+        if (fromFileDrop || !value.StartsWith("hxxp", StringComparison.OrdinalIgnoreCase))
+        {
+            return value;
+        }
+
+        return "http" + value.Substring(4).Replace("[:]", ":").Replace("[.]", ".");
+    }
+}</code></pre>
+
+<p>無害化された URL は危険なサイトを指すことがあります。変換すると <code>WEB</code> ボタンで実際に開けるようになるので、下部に表示される変換後の URL を確認してから押してください。</p>
+
+<h2 id="history">更新履歴</h2>
+
+<p>新しいバージョンを上に書きます。バージョンの付け方は <a href="../../../README.md">README</a> の「バージョン管理と更新履歴」を参照してください。</p>
+
+<div class="table"><table>
+<thead>
+<tr><th>バージョン</th><th>日付</th><th>変更点</th></tr>
+</thead>
+<tbody>
+<tr><td>1.0.0</td><td>2026-12-31</td><td>新規作成（アプリ <code>ClipOpen</code> の機能を部品にしたもの）。<code>ClipOpen</code> の <code>MainForm</code>・<code>ClipTarget</code> を継承していた場合は、<code>ClipOpenPanel</code>・<code>ClipOpenTarget</code> を継承し、<code>GetCopyDirectory</code> の代わりに <code>CopyDirectory</code> を設定する。</td></tr>
+</tbody>
+</table></div>
+</main>
+</div>
+</body>
+</html>

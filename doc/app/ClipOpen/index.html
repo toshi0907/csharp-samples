@@ -16,13 +16,7 @@
 <li><a href="#設定">設定</a></li>
 <li><a href="#動作">動作</a></li>
 <li><a href="#構成">構成</a></li>
-<li><a href="#継承して機能を追加する">継承して機能を追加する</a>
-<ul>
-<li><a href="#事前に変換する">クリップボードの内容を事前に変換する</a></li>
-<li><a href="#MainForm-のメンバー"><code>MainForm</code> のメンバー</a></li>
-<li><a href="#ClipTarget-のメンバー"><code>ClipTarget</code> のメンバー</a></li>
-</ul>
-</li>
+<li><a href="#機能を追加する">機能を追加する</a></li>
 </ul>
 </nav>
 <main>
@@ -38,7 +32,7 @@
 </thead>
 <tbody>
 <tr><td>種類</td><td>Windows フォーム</td></tr>
-<tr><td>使っているクラス</td><td><a href="../../src/ClipboardUtility/index.html"><code>ClipboardUtility</code></a>、<a href="../../src/PathTypeUtility/index.html"><code>PathTypeUtility</code></a>、<a href="../../src/ProcessUtility/index.html"><code>ProcessUtility</code></a>、<a href="../../src/StringUtility/index.html"><code>StringUtility</code></a></td></tr>
+<tr><td>使っているクラス</td><td><a href="../../src/ClipOpenPanel/index.html"><code>ClipOpenPanel</code></a></td></tr>
 </tbody>
 </table></div>
 
@@ -97,7 +91,7 @@
 <ul>
 <li><code>%TEMP%</code> などの環境変数を使えます。</li>
 <li>既定値は <code>%TEMP%\ClipOpen</code> で、フォルダが無ければ作成します。</li>
-<li>絶対パスでない場合は、<code>FILE</code> ボタンを押したときに、ファイルを開かずにメッセージを表示します。</li>
+<li>絶対パスでない場合や、設定を読み込めない場合は、<code>FILE</code> ボタンを押したときに、ファイルを開かずにメッセージを表示します。</li>
 </ul>
 
 <h2 id="動作">動作</h2>
@@ -118,155 +112,21 @@
 
 <h2 id="構成">構成</h2>
 
+<p>機能はすべて <a href="../../src/ClipOpenPanel/index.html"><code>ClipOpenPanel</code></a> にあり、アプリは設定を読み込んで表示するだけです。</p>
+
 <div class="table"><table>
 <thead>
 <tr><th>クラス</th><th>内容</th></tr>
 </thead>
 <tbody>
-<tr><td><code>Program</code></td><td>アプリの入口。<code>Run</code> に渡した処理でウィンドウを作成して表示する</td></tr>
-<tr><td><code>MainForm</code></td><td>クリップボードを監視してボタンと内容を表示し、押されたボタンに応じて開く。開けなかった理由を表示する</td></tr>
-<tr><td><code>ClipTarget</code></td><td>クリップボードの内容を判定し、開ける URL・フォルダ・ファイルを保持する</td></tr>
-<tr><td><code>FileOpener</code></td><td><code>ProcessUtility</code> を継承したクラス。開けなかった場合が分かるように、ファイルをコピーして開く <code>TryOpenCopy</code> と、URL を開く <code>OpenUrl</code> を提供する</td></tr>
+<tr><td><code>Program</code></td><td>アプリの入口。ウィンドウを表示する</td></tr>
+<tr><td><code>MainForm</code></td><td><code>ClipOpenPanel</code> を表示するウィンドウ。設定ファイルの <code>CopyDirectory</code> を <code>ClipOpenPanel.CopyDirectory</code> に設定する</td></tr>
 </tbody>
 </table></div>
 
-<h2 id="継承して機能を追加する">継承して機能を追加する</h2>
+<h2 id="機能を追加する">機能を追加する</h2>
 
-<p><code>MainForm</code> と <code>ClipTarget</code> を継承すると、<code>ClipOpen.cs</code> を変更せずに、ボタンや判定する内容を追加したり、開く処理を差し替えたりできます。</p>
-
-<ol>
-<li>Windows フォーム アプリのプロジェクト（.NET Framework 4.5 以降）を作り、<code>ClipOpen</code> と <code>CommonUtil</code> のプロジェクト（または <code>ClipOpen.exe</code> と <code>CommonUtil.dll</code>）を参照します。</li>
-<li>派生クラスを作り、<code>Main</code> で <code>ClipOpen.Program.Run</code> に派生したウィンドウを作成する処理を渡します。</li>
-<li>アプリケーション構成ファイル（<code>App.config</code>）に<a href="#設定">設定</a>の <code>CopyDirectory</code> を書きます。設定は <code>ClipOpen.exe.config</code> ではなく、作ったアプリの設定ファイルから読み込みます。</li>
-</ol>
-
-<p>例: <code>#123</code> のような番号をコピーしたときに、対応する Web ページを開く <code>ISSUE</code> ボタンを追加する</p>
-
-<pre><code class="language-csharp">using System;
-using System.Text.RegularExpressions;
-using System.Windows.Forms;
-using ClipOpen;
-
-namespace MyClipOpen
-{
-    public class MyProgram
-    {
-        [STAThread]
-        public static void Main()
-        {
-            ClipOpen.Program.Run(() =&gt; new MyForm());
-        }
-    }
-
-    public class MyForm : MainForm
-    {
-        private readonly Button issueButton;
-
-        public MyForm()
-        {
-            issueButton = AddButton("ISSUE", (sender, e) =&gt; Open(OpenIssue));
-        }
-
-        // 判定に使うクラスを差し替える
-        protected override ClipTarget CreateTarget()
-        {
-            return new MyTarget();
-        }
-
-        // 追加したボタンの表示を切り替える
-        protected override void ShowTarget(ClipTarget value)
-        {
-            base.ShowTarget(value);
-            issueButton.Visible = ((MyTarget)value).IssueNumber != null;
-        }
-
-        // 開いた場合は null、開けなかった場合は表示する理由を返す
-        private string OpenIssue()
-        {
-            string number = ((MyTarget)Target).IssueNumber;
-            return OpenUrl(new Uri("https://example.com/issues/" + number));
-        }
-    }
-
-    public class MyTarget : ClipTarget
-    {
-        public string IssueNumber { get; private set; }
-
-        public override void Load(string content, bool isFileDrop)
-        {
-            base.Load(content, isFileDrop);
-            if (!isFileDrop &amp;&amp; Regex.IsMatch(content, @"\A#[0-9]+\z"))
-            {
-                IssueNumber = content.Substring(1);
-            }
-        }
-    }
-}</code></pre>
-
-<h3 id="事前に変換する">クリップボードの内容を事前に変換する</h3>
-
-<p><code>ConvertContent</code> を差し替えると、クリップボードから読み取った内容を、判定の前に変換できます。判定、ボタンの動作、下部の表示には変換後の内容を使います。クリップボード自体は書き換えません。<code>ClipOpen</code> 本体は何も変換しません。</p>
-
-<p>例: <code>hxxps://example[.]com/</code> のように無害化された URL を元に戻し、<code>WEB</code> ボタンで開けるようにする</p>
-
-<pre><code class="language-csharp">public class RefangForm : MainForm
-{
-    protected override string ConvertContent(string value, bool fromFileDrop)
-    {
-        // ファイルのパスと、無害化されていない内容は変換しない
-        if (fromFileDrop || !value.StartsWith("hxxp", StringComparison.OrdinalIgnoreCase))
-        {
-            return value;
-        }
-
-        return "http" + value.Substring(4).Replace("[:]", ":").Replace("[.]", ".");
-    }
-}</code></pre>
-
-<p>無害化された URL は危険なサイトを指すことがあります。変換すると <code>WEB</code> ボタンで実際に開けるようになるので、下部に表示される変換後の URL を確認してから押してください。</p>
-
-<h3 id="MainForm-のメンバー"><code>MainForm</code> のメンバー</h3>
-
-<div class="table"><table>
-<thead>
-<tr><th>メンバー</th><th>差し替え</th><th>内容</th></tr>
-</thead>
-<tbody>
-<tr><td><code>AddButton(text, onClick)</code></td><td>-</td><td>ボタンを非表示の状態で右端に追加し、ウィンドウの幅を広げる。派生クラスのコンストラクターから呼べる</td></tr>
-<tr><td><code>WebButton</code>・<code>FolderButton</code>・<code>FileButton</code></td><td>-</td><td>元からあるボタン。表示する文字列などを変えられる</td></tr>
-<tr><td><code>Target</code></td><td>-</td><td>表示中のボタンで開くもの。<code>CreateTarget</code> で作成したオブジェクトなので、派生クラスにキャストできる</td></tr>
-<tr><td><code>Open(open)</code></td><td>-</td><td>開く処理を実行する。処理が文字列を返した場合と、<code>IsExpected</code> が true を返す例外が発生した場合は、<code>ShowError</code> で理由を表示する</td></tr>
-<tr><td><code>CreateTarget()</code></td><td>できる</td><td>空の <code>ClipTarget</code> を作成する。確認のたびに呼ばれるので、毎回新しいオブジェクトを返す</td></tr>
-<tr><td><code>TryReadClipboard(out value, out fromFileDrop)</code></td><td>できる</td><td>判定に使う内容をクリップボードから読み取る。false を返すと、表示を変えずに次の確認で読み直す</td></tr>
-<tr><td><code>ConvertContent(value, fromFileDrop)</code></td><td>できる</td><td>読み取った内容を判定の前に変換する。既定では何も変換しない。null を返すと空文字列として扱う</td></tr>
-<tr><td><code>GetContentText(value, convertedContent)</code></td><td>できる</td><td>下部に表示する文字列を返す。いずれかのボタン（<code>AddButton</code> で追加したものを含む）を表示しているときだけ呼ばれる。既定ではファイル名またはフォルダ名を返し、どちらでもない場合は変換後の内容をそのまま返す</td></tr>
-<tr><td><code>ShowTarget(value)</code></td><td>できる</td><td>ボタンの表示を切り替える。内容が変わった直後は、空の <code>ClipTarget</code> で呼ばれる</td></tr>
-<tr><td><code>OpenUrl(url)</code>・<code>OpenFolder(path)</code>・<code>OpenFile(path)</code></td><td>できる</td><td><code>WEB</code>・<code>FOLDER</code>・<code>FILE</code> ボタンの処理。開いた場合は null、開けなかった場合は理由を返す</td></tr>
-<tr><td><code>GetCopyDirectory()</code></td><td>できる</td><td>ファイルのコピー先のフォルダを設定ファイルから取得する。絶対パスを返す</td></tr>
-<tr><td><code>ShowError(message)</code></td><td>できる</td><td>開けなかった理由をメッセージで表示する</td></tr>
-<tr><td><code>IsExpected(ex)</code></td><td>できる</td><td>理由を表示して続ける例外かどうかを判定する。false を返した例外はそのまま投げる</td></tr>
-<tr><td><code>GetFirstLine(text)</code>・<code>CreateNotFoundMessage(path)</code></td><td>-</td><td>空でない最初の行の取得と、見つからない場合のメッセージの作成（静的メソッド）</td></tr>
-</tbody>
-</table></div>
-
-<h3 id="ClipTarget-のメンバー"><code>ClipTarget</code> のメンバー</h3>
-
-<div class="table"><table>
-<thead>
-<tr><th>メンバー</th><th>差し替え</th><th>内容</th></tr>
-</thead>
-<tbody>
-<tr><td><code>Load(content, isFileDrop)</code></td><td>できる</td><td>内容を判定してプロパティに設定する。元の判定も使う場合は <code>base.Load</code> を呼ぶ</td></tr>
-<tr><td><code>Url</code>・<code>FolderPath</code>・<code>FilePath</code></td><td>-</td><td>開けるもの（無い場合は null）。派生クラスから設定できる</td></tr>
-<tr><td><code>IsAbsolutePath(path)</code></td><td>-</td><td>絶対パスかどうかを判定する（静的メソッド）</td></tr>
-</tbody>
-</table></div>
-
-<ul>
-<li><code>Load</code> は画面とは別のスレッドで、約 1 秒ごとに呼ばれます。画面のコントロールを操作したり、ファイルを開くなどの副作用のある処理をしたりしないでください。例外は処理されないので、<code>Load</code> の中で処理してください。</li>
-<li><code>ConvertContent</code> は画面のスレッドで、約 1 秒ごとに呼ばれます。時間のかかる処理はしないでください。例外は処理されないので、<code>ConvertContent</code> の中で処理してください。</li>
-<li>クリップボードの内容は信頼できない入力です。URL やコマンドに使う場合は、例のように形式を確認してから使ってください。機密情報を含むことがあるので、ログへの出力や外部への送信もしないでください。</li>
-</ul>
+<p>ボタンや判定する内容を追加する場合は、このアプリを継承するのではなく、<a href="../../src/ClipOpenPanel/index.html"><code>ClipOpenPanel</code></a> を継承したパネルを作り、自分のアプリのフォームに置いてください。</p>
 </main>
 </div>
 </body>

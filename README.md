@@ -59,6 +59,7 @@ Excel・Outlook を操作するクラスは COM の遅延バインディング�
 | [`HotKey`](doc/src/HotKey/index.html) | グローバル ホットキー（Ctrl+Alt+V などの、修飾キーとキーの組み合わせ）の登録・解除と、押されたときのイベントでの通知。アプリケーションがアクティブでないときも通知し、押し続けたときの連続通知はしない。登録できないときに例外を投げる `Register` と、戻り値で知らせる `TryRegister` がある。修飾キーは同じファイルにある `HotKeyModifiers` 列挙型で指定し、押されたホットキーは `HotKeyEventArgs` クラスで受け取る |
 | [`NoWheelNumericUpDown`](doc/src/NoWheelNumericUpDown/index.html) | マウスホイールで値が変わらない数値入力（Windows フォームのコントロール）。ホイールは親に渡すので、スクロール中に誤って値を変えない |
 | [`NoWheelComboBox`](doc/src/NoWheelComboBox/index.html) | マウスホイールで選択項目が変わらないコンボボックス（Windows フォームのコントロール）。ホイールは親に渡すので、スクロール中に誤って選択を変えない |
+| [`ClipOpenPanel`](doc/src/ClipOpenPanel/index.html) | クリップボードを監視し、内容に合わせてファイル・フォルダ・URL を開くボタンと内容を表示するパネル（Windows フォームのコントロール）。ファイルは指定したフォルダへコピーして開く。継承すると、ボタンや判定の追加、内容の事前変換ができる。クリップボードの内容の判定は同じファイルにある `ClipOpenTarget` クラスで行う |
 | [`SingleSelectCheckBoxGroup`](doc/src/SingleSelectCheckBoxGroup/index.html) | 登録した複数のチェックボックス（Windows フォーム）のうち 1 つだけをチェックできるようにする。チェックを外して 1 つも選ばない状態を許容するかはフラグで切り替え |
 | [`ExcelFile`](doc/src/ExcelFile/index.html) | Excel のブックの操作（作成・開く、シートの追加・削除、セルや範囲の読み書き、最終行の取得、保存、PDF 出力）。列番号と列名の変換も提供。Excel が必要 |
 | [`OutlookClient`](doc/src/OutlookClient/index.html) | Outlook の操作（件名でのメール検索〔部分一致・完全一致、フォルダ指定、サブフォルダを含む検索、最新のメールの検索・表示〕、受信日時と件名の一覧の取得、メールの送信・下書き保存、添付ファイルの保存）。取得したメールの情報（件名、差出人、受信日時、本文など）は同じファイルにある `OutlookMailInfo` クラスで返す。Outlook が必要 |

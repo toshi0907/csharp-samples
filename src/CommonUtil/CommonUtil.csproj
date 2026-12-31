@@ -41,6 +41,7 @@
   <ItemGroup>
     <Compile Include="AssemblyUtility.cs" />
     <Compile Include="ClipboardUtility.cs" />
+    <Compile Include="ClipOpenPanel.cs" />
     <Compile Include="ConsoleUtility.cs" />
     <Compile Include="CsvUtility.cs" />
     <Compile Include="DateTimeUtility.cs" />
