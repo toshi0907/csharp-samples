@@ -258,6 +258,32 @@ namespace CommonUtil.Tests
             }
         }
 
+        [Test]
+        public void Monitor_LoadCompletedWhileHidden_KeepsContent()
+        {
+            using (var gate = new ManualResetEventSlim(true))
+            using (var form = new Form { ShowInTaskbar = false })
+            using (var panel = new TestPanel { Content = "#123", LoadGate = gate })
+            {
+                form.Controls.Add(panel);
+                form.Show();
+                Assert.IsTrue(WaitUntil(() => panel.ContentText == "#123"));
+
+                // 判定の途中で非表示にし、非表示の間に判定を終わらせる
+                gate.Reset();
+                int count = panel.ReadCount;
+                bool started = WaitUntil(() => panel.ReadCount > count);
+                panel.Visible = false;
+                gate.Set();
+                Assert.IsTrue(started);
+                WaitUntil(() => false, 500);
+
+                panel.Visible = true;
+                Assert.AreEqual("ISSUE", panel.VisibleButtons);
+                Assert.AreEqual("#123", panel.ContentText);
+            }
+        }
+
         private static bool WaitUntil(Func<bool> condition, int milliseconds = 10000)
         {
             Stopwatch stopwatch = Stopwatch.StartNew();
@@ -289,6 +315,8 @@ namespace CommonUtil.Tests
             }
 
             public string Content { get; set; }
+
+            public ManualResetEventSlim LoadGate { get; set; }
 
             public int ReadCount { get; private set; }
 
@@ -356,7 +384,7 @@ namespace CommonUtil.Tests
 
             protected override ClipOpenTarget CreateTarget()
             {
-                return new TestTarget();
+                return new TestTarget(LoadGate);
             }
 
             protected override void ShowTarget(ClipOpenTarget value)
@@ -391,10 +419,22 @@ namespace CommonUtil.Tests
 
         private class TestTarget : ClipOpenTarget
         {
+            private readonly ManualResetEventSlim loadGate;
+
+            public TestTarget(ManualResetEventSlim loadGate)
+            {
+                this.loadGate = loadGate;
+            }
+
             public bool IsIssue { get; private set; }
 
             public override void Load(string content, bool isFileDrop)
             {
+                if (loadGate != null)
+                {
+                    loadGate.Wait();
+                }
+
                 base.Load(content, isFileDrop);
                 IsIssue = content.StartsWith("#", StringComparison.Ordinal);
             }

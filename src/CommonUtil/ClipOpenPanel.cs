@@ -242,7 +242,12 @@ namespace CommonUtil
             }
 
             isChecking = false;
-            UpdateTarget(found);
+
+            // 非表示の間はボタンの Visible が常に false で、ラベルだけが消えてしまうので、再び表示されてから確認し直す
+            if (Visible)
+            {
+                UpdateTarget(found);
+            }
         }
 
         private void UpdateTarget(ClipOpenTarget value)
