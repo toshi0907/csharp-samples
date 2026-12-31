@@ -181,7 +181,7 @@ public class TargetProgram
     Set-Active $a1
     Test-Wait '同じアプリのウィンドウだけを表示し、アクティブなものを強調する' 'A1&x*|A2' { Get-ButtonText }
     Test-Wait '対象のウィンドウの上端と幅に合わせる' 'True' { Test-Position $a1 }
-    $bmp = New-Object System.Drawing.Bitmap 700, 500; $g = [System.Drawing.Graphics]::FromImage($bmp); $g.CopyFromScreen(50, 50, 0, 0, $bmp.Size); $bmp.Save((Join-Path $PSScriptRoot '..\TestResults\one.png'))
+    $bmp = New-Object System.Drawing.Bitmap 560, 190; $g = [System.Drawing.Graphics]::FromImage($bmp); $g.CopyFromScreen(80, 80, 0, 0, $bmp.Size); $ms = New-Object System.IO.MemoryStream; $bmp.Save($ms, [System.Drawing.Imaging.ImageFormat]::Png); Write-Host ('PNG:one:' + [Convert]::ToBase64String($ms.ToArray()))
     Test-Equal '1 行の高さ' '28' $form.Height
     Test-Equal '表示してもフォーカスを奪わない' $a1 ([CommonUtil.WindowHandleUtility]::GetActiveWindowHandle())
     Test-Equal '最前面に表示する' '8' ([WindowSwitcherTest.Native]::GetWindowLong($form.Handle, -20) -band 8)
@@ -218,7 +218,7 @@ public class TargetProgram
     Test-Wait '新しいウィンドウを追加する' '6' { @(Get-Buttons).Count }
     $null = Wait-Until { $form.Height -gt 28 -and (Test-Position $a2) }
     Write-Result '収まらないボタンを折り返して上に広げる' ($form.Height -gt 28 -and (Test-Position $a2))
-    $bmp = New-Object System.Drawing.Bitmap 700, 500; $g = [System.Drawing.Graphics]::FromImage($bmp); $g.CopyFromScreen(50, 50, 0, 0, $bmp.Size); $bmp.Save((Join-Path $PSScriptRoot '..\TestResults\wrap.png'))
+    $bmp = New-Object System.Drawing.Bitmap 560, 190; $g = [System.Drawing.Graphics]::FromImage($bmp); $g.CopyFromScreen(80, 80, 0, 0, $bmp.Size); $ms = New-Object System.IO.MemoryStream; $bmp.Save($ms, [System.Drawing.Imaging.ImageFormat]::Png); Write-Host ('PNG:wrap:' + [Convert]::ToBase64String($ms.ToArray()))
     $area = $form.Controls.Find('ButtonPanel', $true)[0].ClientRectangle
     Write-Result 'すべてのボタンが一覧の中に収まる' (@(Get-Buttons | Where-Object { -not $area.Contains($_.Bounds) }).Count -eq 0)
     foreach ($window in $a3, $a4, $a5, $a6, $a1) { $null = [WindowSwitcherTest.Native]::SendMessage($window, 0x10, [IntPtr]::Zero, [IntPtr]::Zero) }
