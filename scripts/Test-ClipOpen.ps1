@@ -16,6 +16,8 @@ public static extern uint GetWindowThreadProcessId(IntPtr window, out uint proce
 public static extern bool PostMessage(IntPtr window, uint message, IntPtr wParam, IntPtr lParam);
 [DllImport("user32.dll")]
 public static extern bool SetWindowPos(IntPtr window, IntPtr insertAfter, int x, int y, int width, int height, uint flags);
+[DllImport("user32.dll", CharSet = CharSet.Unicode)]
+public static extern IntPtr SendMessage(IntPtr window, uint message, IntPtr wParam, System.Text.StringBuilder lParam);
 '@
 $failed = $false
 
@@ -72,7 +74,12 @@ function Get-ContentText {
     foreach ($element in $all) {
         try {
             $current = $element.Current
-            if ($current.ClassName -like '*.STATIC.*') { return $current.Name }
+            if ($current.ClassName -like '*.STATIC.*') {
+                # Name では & が取り除かれるので、ウィンドウの文字列をそのまま読み取る
+                $text = New-Object System.Text.StringBuilder 1024
+                $null = [ClipOpenTest.Native]::SendMessage([IntPtr]$current.NativeWindowHandle, 0x000D, [IntPtr]$text.Capacity, $text) # WM_GETTEXT
+                return $text.ToString()
+            }
             $script:elements += "$($current.ControlType.ProgrammaticName) $($current.ClassName)"
         }
         catch [System.Windows.Automation.ElementNotAvailableException] { }
