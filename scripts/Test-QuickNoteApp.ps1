@@ -210,7 +210,9 @@ try {
     [CommonUtil.ClipboardUtility]::SetImage($picture)
     $picture.Dispose()
     [System.IO.File]::WriteAllText((Join-Path $notes 'broken.png'), 'broken')
+    $textName = (Get-Control 'FileNameLabel').Text
     Invoke-Button (Get-Control 'SaveImageButton')
+    Test-Equal '画像を保存してもテキストのファイル名は変えない' $textName (Get-Control 'FileNameLabel').Text
     $imageName = (Get-FileNames 'ImagePage').Split('|')[0]
     Write-Result '画像を PNG で保存' ((Get-Status) -ceq '画像を保存しました。' -and $imageName -cmatch '^QuickNote_\d{8}_\d{4}_\d{2}_\d{3}\.png$')
     Test-Equal '読み込めない画像があっても一覧を表示' '2|1|1' "$((Get-Rows 'ImagePage' 'FileButton').Count)|$((Get-Rows 'ImagePage' 'NotePicture').Count)|$((Get-Rows 'ImagePage' 'ErrorLabel').Count)"

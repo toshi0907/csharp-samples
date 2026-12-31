@@ -517,9 +517,7 @@ namespace QuickNoteApp
                 }
 
                 statusLabel.Text = "画像を保存しました。";
-
-                // 取り込み元のアプリと同じく、画像を保存した後のテキストは新しいメモとして扱う
-                StartNewNote();
+                ShowImages();
             });
         }
 
