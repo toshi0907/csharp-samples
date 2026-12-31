@@ -42,7 +42,7 @@ Excel・Outlook を操作するクラスは COM の遅延バインディング�
 | [`DateTimeUtility`](doc/src/DateTimeUtility/index.html) | 月初・月末、Unix 時間との変換、満年齢、現在時刻の文字列 |
 | [`GlobalStopWatch`](doc/src/GlobalStopWatch/index.html) | ID（文字列）ごとのストップウォッチの管理（開始・停止・リセット・再開始、経過時間の取得、経過ミリ秒のコンソール出力）。未登録の ID は最初に使った時点で作成して計測を開始する。スレッドセーフ |
 | [`RetryUtility`](doc/src/RetryUtility/index.html) | 失敗した処理（`Action`・`Func<T>`）の、回数と間隔を指定した再試行。再試行の対象にする例外を型または条件で指定できる |
-| [`FileUtility`](doc/src/FileUtility/index.html) | フォルダ作成、共有モードでの読み込み（UTF-8 と Shift_JIS の自動切り替えも可）、一時ファイル経由の安全な保存 |
+| [`FileUtility`](doc/src/FileUtility/index.html) | フォルダ作成、共有モードでの読み込み（UTF-8 と Shift_JIS の自動切り替えも可）、一時ファイル経由の安全な保存、同じ名前のファイルを上書きしない移動 |
 | [`CsvUtility`](doc/src/CsvUtility/index.html) | CSV の 1 行の分割と組み立て、テキスト全体の分割。行番号と項目は同じファイルにある `CsvLine` クラスで返す |
 | [`IniFile`](doc/src/IniFile/index.html) | INI 形式の設定ファイルの読み書き。セクションとキーを指定した値（文字列・整数・小数・真偽値）の取得と設定、一覧の取得、削除ができる。キーが無い場合や変換できない場合は既定値を返す。文字コードを指定でき、保存時に元のファイルのコメント行・空行・並び順を維持する |
 | [`JsonUtility`](doc/src/JsonUtility/index.html) | JSON とクラスの相互変換、型を決めない読み込みと `a.b[0]` のようなパスでの値の取り出し、インデントと改行付きの整形、UTF-8 のファイルの読み書き。不正な JSON のときに例外を投げずに false を返す `Try` 系のメソッドがある。標準の `JavaScriptSerializer` を使うため、`System.Web.Extensions` の参照が必要 |
@@ -57,6 +57,7 @@ Excel・Outlook を操作するクラスは COM の遅延バインディング�
 | [`Logger`](doc/src/Logger/index.html) | 日付別のログファイル（`<名前>_yyyyMMdd.log`）への出力。レベルによる絞り込み、例外の内容の出力、保存日数を過ぎたログファイルの削除ができる。スレッドセーフ。レベルは同じファイルにある `LogLevel` 列挙型（`Debug`・`Info`・`Warn`・`Error`）で指定し、書き込みの失敗は例外を投げずにイベント（`LogErrorEventArgs` クラス）で知らせる |
 | [`ScreenUtility`](doc/src/ScreenUtility/index.html) | 画面（モニター）の情報の取得（モニターの数、すべてのモニター・プライマリ モニターの情報、仮想画面の範囲）と、マルチモニターでのウィンドウ配置の補助（点・範囲・フォームがあるモニターの判定、画面内に表示されるかの確認、作業領域に収める・中央に置く位置の計算）、2 つの矩形の重なりの判定。判定や計算はモニターの一覧を引数で渡しても使える。モニター 1 台分の情報（デバイス名、プライマリかどうか、範囲・作業領域、解像度、色数、表示設定の画素数、リフレッシュレート）は同じファイルにある `ScreenInfo` クラスで返す（作業領域の割合から位置・大きさを取得するメソッドもある） |
 | [`ScreenCapture`](doc/src/ScreenCapture/index.html) | 画面の画像の取得（すべてのモニターを含む仮想画面全体、指定した範囲、ウィンドウ ハンドルで指定したウィンドウ）と、拡張子に合わせた形式（PNG・JPEG・BMP・GIF・TIFF）での保存。ウィンドウは他のウィンドウに隠れた部分も含めて取得する |
+| [`ImageUtility`](doc/src/ImageUtility/index.html) | 画像ファイルをロックしない読み込みと、縦横比を保った縮小 |
 | [`WindowHandleUtility`](doc/src/WindowHandleUtility/index.html) | ウィンドウ ハンドル（HWND）を使ったウィンドウの操作（表示中でタイトルのあるウィンドウの列挙、アクティブなウィンドウのハンドル・情報・位置と大きさの取得、指定したウィンドウの位置と大きさの取得、移動、アクティブ化、最前面表示の切り替え、最小化、ハンドルが有効かの判定、デバッグ用の一覧出力）。ウィンドウの情報（ハンドル、タイトル、プロセス ID・プロセス名）は同じファイルにある `WindowHandleItem` クラス、位置と大きさは `WindowRect` クラスで返す |
 | [`ClipboardUtility`](doc/src/ClipboardUtility/index.html) | クリップボードのテキスト・画像・ファイルのドロップリストの取得・設定・有無の確認と、クリップボードのクリア。他のプロセスが使用している場合は再試行し（回数と間隔は変更可）、失敗したときに例外を投げるメソッドと、戻り値で知らせる `Try～` メソッドがある |
 | [`KeyboardHook`](doc/src/KeyboardHook/index.html) | グローバル キーボード フック（アプリケーションがアクティブでないときも含めたキーの押下・離上の検出、キー入力を捨てる設定）。同じキーの複数回押しやキーの順次押し（Ctrl → Shift など）は、同じファイルにある `KeyboardHookSequence` クラスにキー・回数・間隔の上限を指定するだけで検出できる。ほかに、英字・数字の入力をためる `KeyboardHookTextInput`、独自の検出条件を作るための基底クラス `KeyboardHookItem`、キーの情報を表す `KeyboardHookEventArgs` がある |

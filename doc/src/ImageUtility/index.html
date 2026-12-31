@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>ImageUtility - CommonUtil</title>
+<link rel="stylesheet" href="../../style.css" />
+</head>
+<body>
+<header class="path"><a href="../../index.html">csharp-samples</a> / <a href="../index.html">CommonUtil</a> / ImageUtility</header>
+<div class="page">
+<nav class="toc">
+<h2>目次</h2>
+<ul>
+<li><a href="#メソッド">メソッド</a>
+<ul>
+<li><a href="#LoadWithoutLock"><code>LoadWithoutLock(string path)</code></a></li>
+<li><a href="#CreateThumbnail"><code>CreateThumbnail(Image image, int maxWidth, int maxHeight)</code></a></li>
+</ul>
+</li>
+<li><a href="#派生クラスで使えるメンバー">派生クラスで使えるメンバー</a></li>
+<li><a href="#使用例">使用例</a></li>
+<li><a href="#継承して使う">継承して使う</a></li>
+<li><a href="#history">更新履歴</a></li>
+</ul>
+</nav>
+<main>
+<h1>ImageUtility</h1>
+
+<p class="lead">画像を扱うメソッドを提供します。ファイルをロックしない読み込みと、縦横比を保った縮小ができます。</p>
+
+<p class="source">ソース: <a href="../../../src/CommonUtil/ImageUtility.cs">ImageUtility.cs</a></p>
+
+<p class="version">バージョン: 1.0.0（変更点は末尾の「<a href="#history">更新履歴</a>」を参照）</p>
+
+<h2 id="メソッド">メソッド</h2>
+
+<p>すべて <code>public static</code> です。返した画像は、使い終わったら <code>Dispose</code> してください。</p>
+
+<h3 id="LoadWithoutLock"><code>LoadWithoutLock(string path)</code></h3>
+
+<p>画像ファイルを読み込み、<code>Bitmap</code> で返します。<code>Image.FromFile</code> と違い、読み込んだ後はファイルをロックしないので、画像を表示したままファイルを移動・削除できます。</p>
+
+<ul>
+<li>PNG・JPEG・BMP・GIF・TIFF など、<code>Image.FromStream</code> で読み込める形式に対応します。</li>
+<li>画素だけをコピーします。解像度（DPI）、撮影情報などの付加情報、アニメーションや複数ページの 2 枚目以降は引き継ぎません。</li>
+<li>他のプロセスが開いているファイルも、共有モード（<code>FileShare.ReadWrite | FileShare.Delete</code>）で読み込みます。</li>
+<li><code>path</code> が null の場合は <code>ArgumentNullException</code>、空文字列の場合や画像として読み込めない場合は <code>ArgumentException</code>。ファイルが無い場合などは <code>FileStream</code> の例外をそのまま投げます。</li>
+</ul>
+
+<h3 id="CreateThumbnail"><code>CreateThumbnail(Image image, int maxWidth, int maxHeight)</code></h3>
+
+<p>縦横比を保って、幅 <code>maxWidth</code>・高さ <code>maxHeight</code>（ピクセル）に収まるように縮小した新しい画像を返します。元の画像は変更しません。多くの画像を一覧で表示するときに、使用するメモリを減らせます。</p>
+
+<ul>
+<li>元の画像が上限に収まる場合は、拡大せずに同じ大きさのコピーを返します。</li>
+<li>片方だけを制限する場合は、もう片方に <code>int.MaxValue</code> を指定します。</li>
+<li>極端に細長い画像でも、幅と高さは 1 以上になります。</li>
+<li><code>image</code> が null の場合は <code>ArgumentNullException</code>、<code>maxWidth</code> か <code>maxHeight</code> が 1 未満の場合は <code>ArgumentOutOfRangeException</code>。</li>
+</ul>
+
+<h2 id="派生クラスで使えるメンバー">派生クラスで使えるメンバー</h2>
+
+<div class="table"><table>
+<thead>
+<tr><th>メンバー</th><th>説明</th></tr>
+</thead>
+<tbody>
+<tr><td><code>static Size GetFitSize(Size size, int maxWidth, int maxHeight)</code></td><td><code>CreateThumbnail</code> で作成する画像の大きさを求める。上限が 1 未満の場合は <code>ArgumentOutOfRangeException</code></td></tr>
+</tbody>
+</table></div>
+
+<h2 id="使用例">使用例</h2>
+
+<pre><code class="language-csharp">// ファイルをロックせずに画像を読み込み、高さ 200 ピクセル以下に縮小して表示する
+using (Bitmap image = ImageUtility.LoadWithoutLock(@"C:\data\sample.png"))
+{
+    pictureBox.Image = ImageUtility.CreateThumbnail(image, int.MaxValue, 200);
+}</code></pre>
+
+<h2 id="継承して使う">継承して使う</h2>
+
+<p>インスタンスは作れませんが、継承してメソッドを追加できます。</p>
+
+<pre><code class="language-csharp">public class MyImageUtility : ImageUtility
+{
+    protected MyImageUtility()
+    {
+    }
+
+    public static Bitmap LoadThumbnail(string path, int maxSize)
+    {
+        using (Bitmap image = LoadWithoutLock(path))
+        {
+            return CreateThumbnail(image, maxSize, maxSize);
+        }
+    }
+}</code></pre>
+
+<h2 id="history">更新履歴</h2>
+
+<p>新しいバージョンを上に書きます。バージョンの付け方は <a href="../../../README.md">README</a> の「バージョン管理と更新履歴」を参照してください。</p>
+
+<div class="table"><table>
+<thead>
+<tr><th>バージョン</th><th>日付</th><th>変更点</th></tr>
+</thead>
+<tbody>
+<tr><td>1.0.0</td><td>2027-01-01</td><td>新規作成。</td></tr>
+</tbody>
+</table></div>
+</main>
+</div>
+</body>
+</html>

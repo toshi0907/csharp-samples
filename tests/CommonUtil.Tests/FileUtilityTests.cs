@@ -145,6 +145,55 @@ namespace CommonUtil.Tests
         }
 
         [Test]
+        public void MoveToDirectory_CreatesDirectoryAndMoves()
+        {
+            string path = WriteFile("memo.txt", "a", Encoding.UTF8);
+            string trash = Path.Combine(workDirectory, "sub", "trash");
+
+            string moved = FileUtility.MoveToDirectory(path, trash);
+
+            Assert.AreEqual(Path.Combine(trash, "memo.txt"), moved);
+            Assert.AreEqual("a", File.ReadAllText(moved));
+            Assert.IsFalse(File.Exists(path));
+        }
+
+        [Test]
+        public void MoveToDirectory_SameNameExists_AppendsTimestampWithoutOverwriting()
+        {
+            string trash = Path.Combine(workDirectory, "trash");
+            FileUtility.MoveToDirectory(WriteFile("memo.txt", "1", Encoding.UTF8), trash);
+            string second = FileUtility.MoveToDirectory(WriteFile("memo.txt", "2", Encoding.UTF8), trash);
+            FileUtility.MoveToDirectory(WriteFile("memo.txt", "3", Encoding.UTF8), trash);
+
+            Assert.IsTrue(System.Text.RegularExpressions.Regex.IsMatch(Path.GetFileName(second), @"^memo_\d{8}_\d{9}\.txt$"));
+            Assert.AreEqual("1", File.ReadAllText(Path.Combine(trash, "memo.txt")));
+            Assert.AreEqual("2", File.ReadAllText(second));
+            Assert.AreEqual(3, Directory.GetFiles(trash).Length);
+        }
+
+        [Test]
+        public void MoveToDirectory_InvalidArguments_Throws()
+        {
+            Assert.Throws<ArgumentNullException>(() => FileUtility.MoveToDirectory(null, workDirectory));
+            Assert.Throws<ArgumentException>(() => FileUtility.MoveToDirectory(string.Empty, workDirectory));
+            Assert.Throws<ArgumentNullException>(() => FileUtility.MoveToDirectory("a.txt", null));
+            Assert.Throws<ArgumentException>(() => FileUtility.MoveToDirectory("a.txt", string.Empty));
+            Assert.Throws<FileNotFoundException>(() => FileUtility.MoveToDirectory(Path.Combine(workDirectory, "missing.txt"), workDirectory));
+        }
+
+        [Test]
+        public void GetUnusedPath_ReturnsSamePathOnlyWhenUnused()
+        {
+            string path = Path.Combine(workDirectory, "memo.txt");
+            Assert.AreEqual(path, DerivedFileUtility.GetUnused(path));
+
+            Directory.CreateDirectory(path);
+            string unused = DerivedFileUtility.GetUnused(path);
+            Assert.AreNotEqual(path, unused);
+            Assert.IsFalse(File.Exists(unused) || Directory.Exists(unused));
+        }
+
+        [Test]
         public void CanBeInheritedButNotInstantiated()
         {
             // static class は継承できないため、protected コンストラクターを持つ通常のクラスにしている
@@ -184,6 +233,11 @@ namespace CommonUtil.Tests
             public static void WriteUtf8(string path, string contents)
             {
                 WriteAllTextAtomic(path, contents, Encoding.UTF8);
+            }
+
+            public static string GetUnused(string path)
+            {
+                return GetUnusedPath(path);
             }
         }
     }

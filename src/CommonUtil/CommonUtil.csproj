@@ -52,6 +52,7 @@
     <Compile Include="GlobalStopWatch.cs" />
     <Compile Include="Guard.cs" />
     <Compile Include="HotKey.cs" />
+    <Compile Include="ImageUtility.cs" />
     <Compile Include="IniFile.cs" />
     <Compile Include="JsonUtility.cs" />
     <Compile Include="KeyboardHook.cs" />

@@ -105,6 +105,12 @@ jobs:
         timeout-minutes: 5
         run: ./scripts/Test-ProjectLauncher.ps1
 
+      # サンプルアプリ（Windows フォーム）のメモの保存・読み込み・削除と、クリップボードの画像の保存・コピーを確認する
+      - name: Check QuickNoteApp
+        shell: powershell
+        timeout-minutes: 5
+        run: ./scripts/Test-QuickNoteApp.ps1
+
       - uses: actions/upload-artifact@v4
         if: always()
         with:
