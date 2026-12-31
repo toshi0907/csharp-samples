@@ -55,7 +55,7 @@ namespace ClipOpen
     }
 
     /// <summary>
-    /// クリップボードの内容を監視し、開くボタンを表示するウィンドウです。
+    /// クリップボードの内容を監視し、開くボタンと内容を表示するウィンドウです。
     /// </summary>
     [DesignerCategory("Code")]
     public class MainForm : Form
@@ -64,6 +64,8 @@ namespace ClipOpen
         private const int MaxPathLengthInMessage = 300;
         private const int MonitorInterval = 1000;
         private const int ButtonWidth = 120;
+        private const int ButtonAreaHeight = 72;
+        private const int ContentHeight = 24;
 
         // 使用中のクリップボードを待って画面が固まらないよう、監視では再試行を少なくする（次の監視で読み直す）
         private const int ReadRetryCount = 2;
@@ -73,6 +75,7 @@ namespace ClipOpen
         private readonly Button webButton;
         private readonly Button folderButton;
         private readonly Button fileButton;
+        private readonly Label contentLabel;
         private readonly Timer timer;
 
         private ClipTarget target;
@@ -99,11 +102,23 @@ namespace ClipOpen
             folderButton = AddColumn("FOLDER", OnFolderClick);
             fileButton = AddColumn("FILE", OnFileClick);
 
+            // 長い内容は末尾を省略する（マウス ポインターを合わせると全体が表示される）
+            contentLabel = new Label
+            {
+                Dock = DockStyle.Bottom,
+                Height = ContentHeight,
+                Padding = new Padding(6, 0, 6, 6),
+                TextAlign = ContentAlignment.MiddleLeft,
+                AutoEllipsis = true,
+                UseMnemonic = false
+            };
+
             Text = "ClipOpen";
-            ClientSize = new Size(ButtonWidth * panel.ColumnCount, 72);
+            ClientSize = new Size(ButtonWidth * panel.ColumnCount, ButtonAreaHeight + ContentHeight);
             FormBorderStyle = FormBorderStyle.FixedSingle;
             MaximizeBox = false;
             Controls.Add(panel);
+            Controls.Add(contentLabel);
 
             timer = new Timer { Interval = MonitorInterval };
             timer.Tick += OnMonitor;
@@ -212,6 +227,7 @@ namespace ClipOpen
                 return;
             }
 
+            newContent = ConvertContent(newContent, newIsFileDrop) ?? string.Empty;
             if (newContent != content || newIsFileDrop != isFileDrop)
             {
                 content = newContent;
@@ -246,6 +262,21 @@ namespace ClipOpen
         {
             target = value;
             ShowTarget(value);
+            contentLabel.Text = HasVisibleButton() ? GetContentText(value, content) : string.Empty;
+        }
+
+        private bool HasVisibleButton()
+        {
+            // 派生クラスで追加したボタンも対象にする
+            foreach (Control button in panel.Controls)
+            {
+                if (button.Visible)
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         /// <summary>
@@ -290,6 +321,34 @@ namespace ClipOpen
 
             value = GetFirstLine(text);
             return true;
+        }
+
+        /// <summary>
+        /// クリップボードから読み取った内容を、判定の前に変換します（既定では何も変換しません）。
+        /// </summary>
+        /// <param name="value">TryReadClipboard で読み取った内容。</param>
+        /// <param name="fromFileDrop">ドロップ リストのパスの場合は true。</param>
+        /// <returns>判定と表示に使う内容。</returns>
+        protected virtual string ConvertContent(string value, bool fromFileDrop)
+        {
+            return value;
+        }
+
+        /// <summary>
+        /// いずれかのボタンを表示しているときに、ウィンドウの下部に表示する文字列を取得します。
+        /// </summary>
+        /// <param name="value">開けるもの（CreateTarget で作成したもの）。</param>
+        /// <param name="convertedContent">ConvertContent で変換した後の内容。</param>
+        /// <returns>ファイル名またはフォルダ名（どちらでもない場合は変換した後の内容）。</returns>
+        protected virtual string GetContentText(ClipTarget value, string convertedContent)
+        {
+            if (value.FilePath != null)
+            {
+                return Path.GetFileName(value.FilePath);
+            }
+
+            // Path.GetFileName は、末尾に区切り文字があるパスやドライブのルートで空文字列になるので使わない
+            return value.FolderPath != null ? new DirectoryInfo(value.FolderPath).Name : convertedContent;
         }
 
         /// <summary>

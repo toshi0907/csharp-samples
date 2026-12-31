@@ -18,6 +18,7 @@
 <li><a href="#構成">構成</a></li>
 <li><a href="#継承して機能を追加する">継承して機能を追加する</a>
 <ul>
+<li><a href="#事前に変換する">クリップボードの内容を事前に変換する</a></li>
 <li><a href="#MainForm-のメンバー"><code>MainForm</code> のメンバー</a></li>
 <li><a href="#ClipTarget-のメンバー"><code>ClipTarget</code> のメンバー</a></li>
 </ul>
@@ -27,7 +28,7 @@
 <main>
 <h1>ClipOpen</h1>
 
-<p class="lead">クリップボードにあるファイル・フォルダ・URL を開く Windows フォーム アプリです。起動している間はクリップボードを監視し、内容に合わせて <code>WEB</code>・<code>FOLDER</code>・<code>FILE</code> のボタンを表示します。</p>
+<p class="lead">クリップボードにあるファイル・フォルダ・URL を開く Windows フォーム アプリです。起動している間はクリップボードを監視し、内容に合わせて <code>WEB</code>・<code>FOLDER</code>・<code>FILE</code> のボタンと、クリップボードの内容を表示します。</p>
 
 <p class="source">ソース: <a href="../../../app/ClipOpen/ClipOpen.cs">ClipOpen.cs</a></p>
 
@@ -72,6 +73,19 @@
 </tbody>
 </table></div>
 
+<p>いずれかのボタンを表示しているときは、ウィンドウの下部にクリップボードの内容を表示します。ボタンが無いときは何も表示しません。</p>
+
+<div class="table"><table>
+<thead>
+<tr><th>クリップボードの内容</th><th>下部に表示する内容</th></tr>
+</thead>
+<tbody>
+<tr><td>ファイル、ファイルのパス</td><td>ファイル名</td></tr>
+<tr><td>フォルダ、フォルダのパス</td><td>フォルダ名（ドライブのルートは <code>C:\</code> のように表示）</td></tr>
+<tr><td>http・https の URL</td><td>URL をそのまま表示</td></tr>
+</tbody>
+</table></div>
+
 <h2 id="設定">設定</h2>
 
 <p>コピー先のフォルダは、<code>ClipOpen.exe</code> と同じフォルダの <code>ClipOpen.exe.config</code> にある <code>CopyDirectory</code> に絶対パスで指定します。</p>
@@ -94,6 +108,8 @@
 <li>ファイルやフォルダの確認は別のスレッドで行うので、接続できないネットワーク パスがあっても画面は固まりません。確認が終わるまで、ボタンは表示しません。</li>
 <li>コピー先に同じ名前のファイルがある場合は<strong>上書き</strong>します（前のコピーに加えた変更は消えます）。前のコピーをアプリが開いたままで上書きできない場合は、メッセージを表示します。コピーしたファイルは終了時にも削除しないので、機密情報を含む場合は、不要になったら手動で削除してください。</li>
 <li>複数のファイルやフォルダがある場合は、先頭の 1 つだけを対象にします。テキストが複数行の場合も、空でない最初の行だけを使います。</li>
+<li>下部に表示する内容が長くて収まらない場合は、末尾を省略します。マウス ポインターを合わせると全体を表示します。</li>
+<li>ファイル名・フォルダ名・URL が画面に表示されるので、画面を共有するときなどは注意してください。</li>
 <li>テキストの前後の空白と、前後を囲む二重引用符は取り除きます。相対パス（<code>C:file.txt</code> や <code>\file.txt</code> のように、カレント ディレクトリやカレント ドライブによって変わるものを含む）は対象にしません。</li>
 <li>実行ファイルやスクリプトも、<code>FILE</code> ボタンでほかのファイルと同じように開く（実行する）ので、信頼できないファイルには使わないでください。</li>
 <li>コピー先のフォルダにあるファイルそのものは、コピーして開けないので、<code>FILE</code> ボタンを押すとメッセージを表示します。</li>
@@ -108,7 +124,7 @@
 </thead>
 <tbody>
 <tr><td><code>Program</code></td><td>アプリの入口。<code>Run</code> に渡した処理でウィンドウを作成して表示する</td></tr>
-<tr><td><code>MainForm</code></td><td>クリップボードを監視してボタンを表示し、押されたボタンに応じて開く。開けなかった理由を表示する</td></tr>
+<tr><td><code>MainForm</code></td><td>クリップボードを監視してボタンと内容を表示し、押されたボタンに応じて開く。開けなかった理由を表示する</td></tr>
 <tr><td><code>ClipTarget</code></td><td>クリップボードの内容を判定し、開ける URL・フォルダ・ファイルを保持する</td></tr>
 <tr><td><code>FileOpener</code></td><td><code>ProcessUtility</code> を継承したクラス。開けなかった場合が分かるように、ファイルをコピーして開く <code>TryOpenCopy</code> と、URL を開く <code>OpenUrl</code> を提供する</td></tr>
 </tbody>
@@ -187,6 +203,28 @@ namespace MyClipOpen
     }
 }</code></pre>
 
+<h3 id="事前に変換する">クリップボードの内容を事前に変換する</h3>
+
+<p><code>ConvertContent</code> を差し替えると、クリップボードから読み取った内容を、判定の前に変換できます。判定、ボタンの動作、下部の表示には変換後の内容を使います。クリップボード自体は書き換えません。<code>ClipOpen</code> 本体は何も変換しません。</p>
+
+<p>例: <code>hxxps://example[.]com/</code> のように無害化された URL を元に戻し、<code>WEB</code> ボタンで開けるようにする</p>
+
+<pre><code class="language-csharp">public class RefangForm : MainForm
+{
+    protected override string ConvertContent(string value, bool fromFileDrop)
+    {
+        // ファイルのパスと、無害化されていない内容は変換しない
+        if (fromFileDrop || !value.StartsWith("hxxp", StringComparison.OrdinalIgnoreCase))
+        {
+            return value;
+        }
+
+        return "http" + value.Substring(4).Replace("[:]", ":").Replace("[.]", ".");
+    }
+}</code></pre>
+
+<p>無害化された URL は危険なサイトを指すことがあります。変換すると <code>WEB</code> ボタンで実際に開けるようになるので、下部に表示される変換後の URL を確認してから押してください。</p>
+
 <h3 id="MainForm-のメンバー"><code>MainForm</code> のメンバー</h3>
 
 <div class="table"><table>
@@ -200,6 +238,8 @@ namespace MyClipOpen
 <tr><td><code>Open(open)</code></td><td>-</td><td>開く処理を実行する。処理が文字列を返した場合と、<code>IsExpected</code> が true を返す例外が発生した場合は、<code>ShowError</code> で理由を表示する</td></tr>
 <tr><td><code>CreateTarget()</code></td><td>できる</td><td>空の <code>ClipTarget</code> を作成する。確認のたびに呼ばれるので、毎回新しいオブジェクトを返す</td></tr>
 <tr><td><code>TryReadClipboard(out value, out fromFileDrop)</code></td><td>できる</td><td>判定に使う内容をクリップボードから読み取る。false を返すと、表示を変えずに次の確認で読み直す</td></tr>
+<tr><td><code>ConvertContent(value, fromFileDrop)</code></td><td>できる</td><td>読み取った内容を判定の前に変換する。既定では何も変換しない。null を返すと空文字列として扱う</td></tr>
+<tr><td><code>GetContentText(value, convertedContent)</code></td><td>できる</td><td>下部に表示する文字列を返す。いずれかのボタン（<code>AddButton</code> で追加したものを含む）を表示しているときだけ呼ばれる。既定ではファイル名またはフォルダ名を返し、どちらでもない場合は変換後の内容をそのまま返す</td></tr>
 <tr><td><code>ShowTarget(value)</code></td><td>できる</td><td>ボタンの表示を切り替える。内容が変わった直後は、空の <code>ClipTarget</code> で呼ばれる</td></tr>
 <tr><td><code>OpenUrl(url)</code>・<code>OpenFolder(path)</code>・<code>OpenFile(path)</code></td><td>できる</td><td><code>WEB</code>・<code>FOLDER</code>・<code>FILE</code> ボタンの処理。開いた場合は null、開けなかった場合は理由を返す</td></tr>
 <tr><td><code>GetCopyDirectory()</code></td><td>できる</td><td>ファイルのコピー先のフォルダを設定ファイルから取得する。絶対パスを返す</td></tr>
@@ -224,6 +264,7 @@ namespace MyClipOpen
 
 <ul>
 <li><code>Load</code> は画面とは別のスレッドで、約 1 秒ごとに呼ばれます。画面のコントロールを操作したり、ファイルを開くなどの副作用のある処理をしたりしないでください。例外は処理されないので、<code>Load</code> の中で処理してください。</li>
+<li><code>ConvertContent</code> は画面のスレッドで、約 1 秒ごとに呼ばれます。時間のかかる処理はしないでください。例外は処理されないので、<code>ConvertContent</code> の中で処理してください。</li>
 <li>クリップボードの内容は信頼できない入力です。URL やコマンドに使う場合は、例のように形式を確認してから使ってください。機密情報を含むことがあるので、ログへの出力や外部への送信もしないでください。</li>
 </ul>
 </main>
