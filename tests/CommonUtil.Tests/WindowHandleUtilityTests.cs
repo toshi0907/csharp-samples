@@ -150,6 +150,62 @@ namespace CommonUtil.Tests
         }
 
         [Test]
+        public void SetWindowBounds_ChangesBoundsWithoutActivating()
+        {
+            using (var front = new Form())
+            {
+                front.Text = form.Text + " front";
+                front.ShowInTaskbar = false;
+                front.Show();
+                IntPtr active = GetActiveWindow();
+                Assert.AreEqual(front.Handle, active);
+                Assert.IsTrue(IsInFrontOf(front.Handle, form.Handle));
+
+                Assert.IsTrue(WindowHandleUtility.SetWindowBounds(form.Handle, 100, 120, 320, 240));
+                Assert.AreEqual(new Rectangle(100, 120, 320, 240), WindowHandleUtility.GetWindowRect(form.Handle).ToRectangle());
+                Assert.AreEqual(active, GetActiveWindow());
+                Assert.IsTrue(IsInFrontOf(front.Handle, form.Handle));
+            }
+        }
+
+        [Test]
+        public void SetWindowBounds_InvalidHandle_ReturnsFalse()
+        {
+            Assert.IsFalse(WindowHandleUtility.SetWindowBounds(IntPtr.Zero, 0, 0, 100, 100));
+
+            IntPtr handle = form.Handle;
+            form.Dispose();
+            Assert.IsFalse(WindowHandleUtility.SetWindowBounds(handle, 0, 0, 100, 100));
+        }
+
+        [Test]
+        public void RestoreWindow_RestoresMinimizedAndMaximizedWindow()
+        {
+            Rectangle bounds = form.Bounds;
+            Assert.IsFalse(WindowHandleUtility.RestoreWindow(form.Handle));
+
+            form.WindowState = FormWindowState.Minimized;
+            Assert.IsTrue(WindowHandleUtility.RestoreWindow(form.Handle));
+            Assert.AreEqual(FormWindowState.Normal, form.WindowState);
+            Assert.AreEqual(bounds, form.Bounds);
+
+            form.WindowState = FormWindowState.Maximized;
+            Assert.IsTrue(WindowHandleUtility.RestoreWindow(form.Handle));
+            Assert.AreEqual(FormWindowState.Normal, form.WindowState);
+            Assert.AreEqual(bounds, form.Bounds);
+        }
+
+        [Test]
+        public void RestoreWindow_InvalidHandle_ReturnsFalse()
+        {
+            Assert.IsFalse(WindowHandleUtility.RestoreWindow(IntPtr.Zero));
+
+            IntPtr handle = form.Handle;
+            form.Dispose();
+            Assert.IsFalse(WindowHandleUtility.RestoreWindow(handle));
+        }
+
+        [Test]
         public void ActivateWindow_InvalidHandle_ReturnsFalse()
         {
             Assert.IsFalse(WindowHandleUtility.ActivateWindow(IntPtr.Zero));
@@ -251,6 +307,23 @@ namespace CommonUtil.Tests
 
             return null;
         }
+
+        /// <summary>一覧は手前から順に並ぶので、先に見つかった方を手前とみなす。</summary>
+        private static bool IsInFrontOf(IntPtr front, IntPtr back)
+        {
+            foreach (WindowHandleItem item in WindowHandleUtility.GetWindows())
+            {
+                if (item.Handle == front || item.Handle == back)
+                {
+                    return item.Handle == front;
+                }
+            }
+
+            return false;
+        }
+
+        [DllImport("user32.dll")]
+        private static extern IntPtr GetActiveWindow();
 
         [DllImport("user32.dll")]
         [return: MarshalAs(UnmanagedType.Bool)]

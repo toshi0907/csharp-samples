@@ -1,4 +1,4 @@
-﻿// バージョン: 1.0.1（変更点は doc/src/WindowHandleUtility/index.html の「更新履歴」を参照）
+﻿// バージョン: 1.1.0（変更点は doc/src/WindowHandleUtility/index.html の「更新履歴」を参照）
 
 using System;
 using System.Collections.Generic;
@@ -36,6 +36,11 @@ namespace CommonUtil
         /// SetWindowPos で位置を変えないことを表すフラグです。
         /// </summary>
         private const int SwpNoMove = 0x0002;
+
+        /// <summary>
+        /// SetWindowPos で Z オーダーを変えないことを表すフラグです。
+        /// </summary>
+        private const int SwpNoZOrder = 0x0004;
 
         /// <summary>
         /// SetWindowPos でウィンドウをアクティブにしないことを表すフラグです。
@@ -155,10 +160,7 @@ namespace CommonUtil
             }
 
             // 最小化・最大化のままだと位置と大きさが反映されないため、先に同期的に元に戻す
-            if (NativeMethods.IsIconic(hWnd) || NativeMethods.IsZoomed(hWnd))
-            {
-                NativeMethods.ShowWindow(hWnd, SwRestore);
-            }
+            RestoreWindow(hWnd);
 
             if (!NativeMethods.MoveWindow(hWnd, x, y, width, height, true))
             {
@@ -169,6 +171,41 @@ namespace CommonUtil
             NativeMethods.SetWindowPos(hWnd, HwndTopMost, 0, 0, 0, 0, SwpNoMove | SwpNoSize);
             NativeMethods.SetWindowPos(hWnd, HwndNoTopMost, 0, 0, 0, 0, SwpNoMove | SwpNoSize);
             ActivateWindow(hWnd);
+            return true;
+        }
+
+        /// <summary>
+        /// Z オーダーとアクティブなウィンドウを変えずに、ウィンドウの位置と大きさを変えます。
+        /// </summary>
+        /// <param name="hWnd">ウィンドウ ハンドル。</param>
+        /// <param name="x">左端の X 座標。</param>
+        /// <param name="y">上端の Y 座標。</param>
+        /// <param name="width">幅。</param>
+        /// <param name="height">高さ。</param>
+        /// <returns>位置と大きさの変更を要求できた場合は true。</returns>
+        public static bool SetWindowBounds(IntPtr hWnd, int x, int y, int width, int height)
+        {
+            if (hWnd == IntPtr.Zero)
+            {
+                return false;
+            }
+
+            return NativeMethods.SetWindowPos(hWnd, IntPtr.Zero, x, y, width, height, SwpNoZOrder | SwpNoActivate);
+        }
+
+        /// <summary>
+        /// ウィンドウが最小化・最大化されている場合に、元に戻します。
+        /// </summary>
+        /// <param name="hWnd">ウィンドウ ハンドル。</param>
+        /// <returns>最小化・最大化されていて、元に戻す操作をした場合は true。</returns>
+        public static bool RestoreWindow(IntPtr hWnd)
+        {
+            if (hWnd == IntPtr.Zero || (!NativeMethods.IsIconic(hWnd) && !NativeMethods.IsZoomed(hWnd)))
+            {
+                return false;
+            }
+
+            NativeMethods.ShowWindow(hWnd, SwRestore);
             return true;
         }
 
