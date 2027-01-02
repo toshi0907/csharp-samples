@@ -49,7 +49,7 @@
 
 <p class="source">ソース: <a href="../../../src/CommonUtil/WindowHandleUtility.cs">WindowHandleUtility.cs</a>（<code>WindowHandleItem</code> クラスと <code>WindowRect</code> クラスも同じファイルに含みます）</p>
 
-<p class="version">バージョン: 1.0.1（変更点は末尾の「<a href="#history">更新履歴</a>」を参照）</p>
+<p class="version">バージョン: 1.1.0（変更点は末尾の「<a href="#history">更新履歴</a>」を参照）</p>
 
 <h2 id="前提と注意点">前提と注意点</h2>
 
@@ -90,6 +90,8 @@
 </thead>
 <tbody>
 <tr><td><code>MoveWindow(IntPtr hWnd, int x, int y, int width, int height)</code></td><td>ウィンドウが最小化・最大化されている場合は元に戻してから、位置と大きさを変えます。その後、Z オーダーの先頭に出し（一度最前面にしてから解除する）、アクティブにします。位置と大きさを変えられた場合は true、<code>hWnd</code> が <code>IntPtr.Zero</code> や存在しないウィンドウの場合は false を返します。アクティブにできたかどうかは戻り値に含みません</td></tr>
+<tr><td><code>SetWindowBounds(IntPtr hWnd, int x, int y, int width, int height)</code></td><td>Z オーダーとアクティブなウィンドウを変えずに、位置と大きさを変えます。最小化・最大化は解除しないので、先に <code>RestoreWindow</code> を呼び出してください。変更を要求できた場合は true、<code>hWnd</code> が <code>IntPtr.Zero</code> や存在しないウィンドウ、操作できないウィンドウの場合は false を返します。ウィンドウ側が位置や大きさを制限することがあるので、結果は <code>GetWindowRect</code> で確認してください</td></tr>
+<tr><td><code>RestoreWindow(IntPtr hWnd)</code></td><td>ウィンドウが最小化・最大化されている場合に元に戻し、true を返します（戻したウィンドウはアクティブになることがあります）。最小化・最大化されていない場合や、<code>hWnd</code> が <code>IntPtr.Zero</code> や存在しないウィンドウの場合は、何もせず false を返します。最大化した状態から最小化されたウィンドウは、最大化された状態に戻ります</td></tr>
 <tr><td><code>ActivateWindow(IntPtr hWnd)</code></td><td>ウィンドウが最小化されている場合は元に戻し、アクティブ（フォアグラウンド）にします。アクティブにできた場合は true。Windows の制限により、呼び出し元のプロセスがフォアグラウンドでない場合などは、アクティブにならず（タスク バーのボタンが点滅するだけ）false になることがあります</td></tr>
 <tr><td><code>SetTopMost(IntPtr hWnd, bool isTopMost)</code></td><td><code>isTopMost</code> が true の場合はウィンドウを最前面に表示し、false の場合は解除します。ウィンドウはアクティブにしません。切り替えられた場合は true、<code>hWnd</code> が <code>IntPtr.Zero</code> の場合は false</td></tr>
 <tr><td><code>MinimizeWindow(IntPtr hWnd)</code></td><td>ウィンドウを最小化します。<code>hWnd</code> が <code>IntPtr.Zero</code> の場合は何もしません</td></tr>
@@ -140,6 +142,18 @@ foreach (WindowHandleItem item in WindowHandleUtility.GetWindows())
     {
         WindowHandleUtility.MoveWindow(item.Handle, 100, 100, 800, 600);
         break;
+    }
+}
+
+// メモ帳のウィンドウを、前面に出さずに並べる
+int x = 0;
+foreach (WindowHandleItem item in WindowHandleUtility.GetWindows())
+{
+    if (item.ProcessName == "notepad")
+    {
+        WindowHandleUtility.RestoreWindow(item.Handle);
+        WindowHandleUtility.SetWindowBounds(item.Handle, x, 0, 400, 600);
+        x += 400;
     }
 }
 
@@ -296,6 +310,7 @@ Rectangle bounds = rect.ToRectangle();</code></pre>
 <tr><th>バージョン</th><th>日付</th><th>変更点</th></tr>
 </thead>
 <tbody>
+<tr><td>1.1.0</td><td>2027-01-02</td><td><code>SetWindowBounds(IntPtr hWnd, int x, int y, int width, int height)</code> と <code>RestoreWindow(IntPtr hWnd)</code> を追加。</td></tr>
 <tr><td>1.0.1</td><td>2026-12-26</td><td>ドキュメントを <code>WindowHandleUtility.md</code> から HTML（<code>doc/src/WindowHandleUtility/index.html</code>）に移し、1 行目のコメントの参照先を変更（動作の変更なし）。</td></tr>
 <tr><td>1.0.0</td><td>2026-12-18</td><td>新規作成。</td></tr>
 </tbody>

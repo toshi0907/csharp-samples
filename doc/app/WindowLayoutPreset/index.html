@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>WindowLayoutPreset - アプリ</title>
+<link rel="stylesheet" href="../../style.css" />
+</head>
+<body>
+<header class="path"><a href="../../index.html">csharp-samples</a> / <a href="../index.html">アプリ</a> / WindowLayoutPreset</header>
+<div class="page">
+<nav class="toc">
+<h2>目次</h2>
+<ul>
+<li><a href="#使い方">使い方</a></li>
+<li><a href="#プリセット">プリセット</a></li>
+<li><a href="#動作">動作</a></li>
+<li><a href="#注意">注意</a></li>
+</ul>
+</nav>
+<main>
+<h1>WindowLayoutPreset</h1>
+
+<p class="lead">保存したプリセットに従って、ウィンドウの位置と大きさを並べ替えるコンソール アプリです。</p>
+
+<p class="source">ソース: <a href="../../../app/WindowLayoutPreset/WindowLayoutPreset.cs">WindowLayoutPreset.cs</a></p>
+
+<div class="table"><table>
+<thead>
+<tr><th>項目</th><th>内容</th></tr>
+</thead>
+<tbody>
+<tr><td>種類</td><td>コンソール</td></tr>
+<tr><td>使っているクラス</td><td><a href="../../src/WindowHandleUtility/index.html"><code>WindowHandleUtility</code></a></td></tr>
+</tbody>
+</table></div>
+
+<h2 id="使い方">使い方</h2>
+
+<pre><code class="language-text">WindowLayoutPreset.exe [プリセット名]</code></pre>
+
+<div class="table"><table>
+<thead>
+<tr><th>引数</th><th>動作</th></tr>
+</thead>
+<tbody>
+<tr><td>あり</td><td>指定したプリセットを適用し、3 秒待って終了する（2 つ目以降の引数は無視する）</td></tr>
+<tr><td>なし</td><td>現在のウィンドウの一覧と保存済みのプリセットの一覧を表示し、プリセット名の入力を求める。入力するとプリセットを適用し、Enter を押すと終了する。何も入力せずに Enter を押すと、何もせずに終了する</td></tr>
+</tbody>
+</table></div>
+
+<p>ウィンドウの一覧は <code>プロセス名,ウィンドウ名,Size_W,Size_H,Pos_X,Pos_Y</code> の形式で、プリセットの行と同じ並びです。プロセス名を取得できないウィンドウは <code>(unknown)</code> と表示します。</p>
+
+<h2 id="プリセット">プリセット</h2>
+
+<p>プリセットは <code>%USERPROFILE%\.windowlayoutpreset\&lt;プリセット名&gt;.txt</code> に、テキスト エディターなどで作成します（文字コードは UTF-8）。フォルダが無い場合は、起動したときに作成します。</p>
+
+<p>1 行に 1 つの指定を、カンマ区切りで書きます。</p>
+
+<pre><code class="language-text">プロセス名,ウィンドウ名の一部,幅,高さ,X,Y[,grid,X最大値]</code></pre>
+
+<pre><code class="language-text"># メモ帳を左上から少しずつずらして並べる
+notepad,,800,600,0,0
+# タイトルに「資料」を含むエクスプローラーを、横 1920 までの範囲に敷き詰める
+explorer,資料,640,500,0,0,grid,1920</code></pre>
+
+<div class="table"><table>
+<thead>
+<tr><th>項目</th><th>内容</th></tr>
+</thead>
+<tbody>
+<tr><td>プロセス名</td><td>対象のプロセス名（拡張子なし）。全体が一致するものを対象にする。大文字と小文字は区別しない</td></tr>
+<tr><td>ウィンドウ名の一部</td><td>タイトルに含まれる文字列。大文字と小文字は区別しない。空の場合は、プロセス名が一致するすべてのウィンドウを対象にする</td></tr>
+<tr><td>幅・高さ</td><td>ウィンドウの大きさ</td></tr>
+<tr><td>X・Y</td><td>ウィンドウの左端と上端の位置</td></tr>
+<tr><td><code>grid</code></td><td>複数のウィンドウをグリッド状に並べる。項目がちょうど 8 個の場合だけ有効で、<code>grid</code> の前後に空白は入れられない</td></tr>
+<tr><td>X最大値</td><td>グリッド配置で、右端がこの値を超える場合に次の段へ移る</td></tr>
+</tbody>
+</table></div>
+
+<ul>
+<li>空の行、<code>#</code> で始まる行、項目が 6 個未満の行は無視します。</li>
+<li>数値が正しくない行は、行番号を警告として表示して無視し、次の行から続けます。</li>
+<li>項目の中にカンマは書けません（<code>"</code> で囲んでも区切りとして扱います）。</li>
+</ul>
+
+<h2 id="動作">動作</h2>
+
+<ul>
+<li>対象は、表示されていてタイトルが空でないウィンドウです。プリセットを適用する直前に取得するので、一覧を表示した後に開閉したウィンドウも反映します。</li>
+<li>最小化・最大化されているウィンドウは元に戻し、100 ミリ秒待ってから移動します。元に戻したウィンドウはアクティブになることがあります。</li>
+<li>移動では、ウィンドウの重なりの順番とアクティブなウィンドウを変えません。</li>
+<li>左端と上端が指定した位置から 1 ピクセル以内であれば成功とします（大きさは確認しません）。失敗した場合は、200 ミリ秒の間隔で 3 回まで再試行します。</li>
+<li>1 つの指定に複数のウィンドウが該当する場合は、移動に成功するたびに次の位置をずらします。
+<ul>
+<li>通常: X と Y をそれぞれ 20 増やします。</li>
+<li><code>grid</code>: X に幅を加えます。次のウィンドウの右端が X最大値を超える場合は、X を最初の値に戻し、Y に高さを加えます。</li>
+</ul>
+</li>
+<li>プリセットが無い場合は、探したファイルのパスを表示して 3 秒待ちます。</li>
+<li>プリセット名に <code>\</code>・<code>/</code>・<code>:</code> を含む場合や、<code>CON</code> などのデバイス名の場合は、保存先のフォルダの外を読まないように適用しません。</li>
+<li>ファイルを読めないなどのエラーが発生した場合は、メッセージを表示して Enter を待ちます。</li>
+</ul>
+
+<h2 id="注意">注意</h2>
+
+<ul>
+<li>管理者権限で動いているアプリのウィンドウは、このアプリも管理者権限で実行しないと移動できないことがあります。</li>
+<li>表示スケールが 100% でない場合、座標と大きさは Windows が変換した値になります。プリセットには、このアプリの一覧に表示された値を使ってください。</li>
+<li>ウィンドウのタイトルには、ファイル名などの機密情報が含まれることがあります。引数なしで起動するとすべてのウィンドウのタイトルを、適用中は対象のウィンドウのタイトルとプリセットの行をコンソールに表示するので、画面を共有するときや、出力をファイルに保存するときは注意してください。</li>
+<li>ウィンドウの情報やプリセットを、ファイルやログに記録したり、外部に送信したりすることはありません。</li>
+</ul>
+</main>
+</div>
+</body>
+</html>

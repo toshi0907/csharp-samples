@@ -117,6 +117,12 @@ jobs:
         timeout-minutes: 5
         run: ./scripts/Test-SimpleNotify.ps1
 
+      # サンプルアプリ（コンソール）を実行し、プリセットに従ったウィンドウの移動と、プリセット名・書式の誤りの扱いを確認する
+      - name: Check WindowLayoutPreset
+        shell: powershell
+        timeout-minutes: 5
+        run: ./scripts/Test-WindowLayoutPreset.ps1
+
       # サンプルアプリ（Windows フォーム）のウィンドウの一覧の表示・切り替えと、設定・終了の動作を確認する
       - name: Check WindowSwitcher
         shell: powershell
