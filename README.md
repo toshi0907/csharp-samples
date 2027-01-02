@@ -52,6 +52,7 @@ Excel・Outlook を操作するクラスは COM の遅延バインディング�
 | [`FileIconUtility`](doc/src/FileIconUtility/index.html) | ファイル・フォルダ・拡張子に関連付けられた Windows のアイコンの取得。大きさは同じファイルにある `FileIconSize` 列挙型（`Small`・`Large`）で指定する |
 | [`AssemblyUtility`](doc/src/AssemblyUtility/index.html) | アセンブリのビルド日付・ビルド日時（ファイルの最終書き込み日時）の文字列 |
 | [`ProcessUtility`](doc/src/ProcessUtility/index.html) | フォルダをエクスプローラーで開く、ファイルを選択した状態でエクスプローラーを開く、ファイルをコピーしてから既定のアプリで開く、URL を開く、ワークスペース ファイルを VSCode で開く、コマンドを実行して標準出力・標準エラー・終了コードを取得する（タイムアウト・作業フォルダ・文字コードを指定可）。実行した結果は同じファイルにある `ProcessRunResult` クラスで返す |
+| [`GitUtility`](doc/src/GitUtility/index.html) | インストール済みの `git.exe` を使った、リポジトリの情報（ルート・現在のブランチ・HEAD のコミット ID・リモート）、変更状態と差分、コミット ログ・ブランチ・タグの一覧の取得と、add・commit・checkout・fetch・pull・push。強制プッシュなどのデータを失う操作は含まない。fetch・pull・push はリモートと通信する。結果を表すクラス（`GitRepositoryInfo`・`GitRemoteInfo`・`GitStatusEntry`・`GitCommitInfo`・`GitBranchInfo`・`GitTagInfo`・`GitCommandResult`）、列挙型（`GitDiffTarget`・`GitChangeKind`）、例外 `GitException` は同じファイルにある |
 | [`SingleInstance`](doc/src/SingleInstance/index.html) | 名前付きの `Mutex` を使ったアプリの二重起動の判定。破棄するか、プロセスが終了（異常終了を含む）すると、次のプロセスが起動できる。判定する範囲（ログオン中のセッション内・PC 全体）は同じファイルにある `SingleInstanceScope` 列挙型で指定する |
 | [`ConsoleUtility`](doc/src/ConsoleUtility/index.html) | コンソールの標準出力をファイルへの出力に切り替える |
 | [`Logger`](doc/src/Logger/index.html) | 日付別のログファイル（`<名前>_yyyyMMdd.log`）への出力。レベルによる絞り込み、例外の内容の出力、保存日数を過ぎたログファイルの削除ができる。スレッドセーフ。レベルは同じファイルにある `LogLevel` 列挙型（`Debug`・`Info`・`Warn`・`Error`）で指定し、書き込みの失敗は例外を投げずにイベント（`LogErrorEventArgs` クラス）で知らせる |
@@ -270,6 +271,8 @@ NUnit に似た書き方の簡易テストランナーを `tests/CommonUtil.Test
 | `Assert.IsInheritable` | クラスが継承を前提にした作りか（sealed・static class でなく、公開するインスタンス メンバーが virtual か）の確認 |
 
 テストはすべて STA スレッドで実行するので、Windows フォームのコントロールもそのまま扱えます。Visual Studio のテスト エクスプローラーには表示されません。
+
+`GitUtilityTests` の実行には Git for Windows のインストールが必要です（一時フォルダに作ったダミーのリポジトリだけを使い、ネットワークと利用者の git の設定は使いません）。
 
 ## GitHub Actions
 

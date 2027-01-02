@@ -51,6 +51,7 @@
     <Compile Include="ExcelFileTests.cs" />
     <Compile Include="FileIconUtilityTests.cs" />
     <Compile Include="FileUtilityTests.cs" />
+    <Compile Include="GitUtilityTests.cs" />
     <Compile Include="GlobalStopWatchTests.cs" />
     <Compile Include="GuardTests.cs" />
     <Compile Include="HotKeyTests.cs" />
