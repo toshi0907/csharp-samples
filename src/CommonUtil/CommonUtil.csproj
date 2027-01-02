@@ -49,6 +49,7 @@
     <Compile Include="ExcelFile.cs" />
     <Compile Include="FileIconUtility.cs" />
     <Compile Include="FileUtility.cs" />
+    <Compile Include="GitUtility.cs" />
     <Compile Include="GlobalStopWatch.cs" />
     <Compile Include="Guard.cs" />
     <Compile Include="HotKey.cs" />

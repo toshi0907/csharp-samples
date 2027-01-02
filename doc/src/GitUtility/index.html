@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>GitUtility - CommonUtil</title>
+<link rel="stylesheet" href="../../style.css" />
+</head>
+<body>
+<header class="path"><a href="../../index.html">csharp-samples</a> / <a href="../index.html">CommonUtil</a> / GitUtility</header>
+<div class="page">
+<nav class="toc">
+<h2>目次</h2>
+<ul>
+<li><a href="#前提">前提と注意点</a></li>
+<li><a href="#共通の動作">共通の動作</a>
+<ul>
+<li><a href="#起動">git の起動</a></li>
+<li><a href="#失敗とタイムアウト">失敗とタイムアウト</a></li>
+<li><a href="#認証">認証</a></li>
+<li><a href="#文字コード">文字コード</a></li>
+</ul>
+</li>
+<li><a href="#コンストラクター">コンストラクター</a></li>
+<li><a href="#プロパティ">プロパティ</a></li>
+<li><a href="#静的メソッド">静的メソッド</a>
+<ul>
+<li><a href="#FindGitPath"><code>FindGitPath()</code></a></li>
+<li><a href="#RemoveCredentials"><code>RemoveCredentials(string text)</code></a></li>
+</ul>
+</li>
+<li><a href="#情報の取得">リポジトリの情報</a>
+<ul>
+<li><a href="#IsRepository"><code>IsRepository()</code></a></li>
+<li><a href="#GetRepositoryInfo"><code>GetRepositoryInfo()</code></a></li>
+</ul>
+</li>
+<li><a href="#変更状態と差分">変更状態と差分</a>
+<ul>
+<li><a href="#GetStatus"><code>GetStatus()</code></a></li>
+<li><a href="#HasUncommittedChanges"><code>HasUncommittedChanges()</code></a></li>
+<li><a href="#GetDiff"><code>GetDiff</code></a></li>
+<li><a href="#GetDiffBetween"><code>GetDiffBetween</code></a></li>
+</ul>
+</li>
+<li><a href="#履歴と一覧">履歴・ブランチ・タグの一覧</a>
+<ul>
+<li><a href="#GetLog"><code>GetLog</code></a></li>
+<li><a href="#GetBranches"><code>GetBranches()</code></a></li>
+<li><a href="#GetTags"><code>GetTags()</code></a></li>
+</ul>
+</li>
+<li><a href="#更新する操作">更新する操作</a>
+<ul>
+<li><a href="#Add"><code>Add(params string[] paths)</code></a></li>
+<li><a href="#AddAll"><code>AddAll()</code></a></li>
+<li><a href="#Commit"><code>Commit(string message)</code></a></li>
+<li><a href="#Checkout"><code>Checkout(string revision)</code></a></li>
+<li><a href="#CheckoutNewBranch"><code>CheckoutNewBranch(string branchName)</code></a></li>
+<li><a href="#Fetch"><code>Fetch</code></a></li>
+<li><a href="#Pull"><code>Pull()</code></a></li>
+<li><a href="#Push"><code>Push</code></a></li>
+</ul>
+</li>
+<li><a href="#派生クラス向けのメンバー">派生クラス向けのメンバー</a></li>
+<li><a href="#GitRepositoryInfo"><code>GitRepositoryInfo</code></a></li>
+<li><a href="#GitRemoteInfo"><code>GitRemoteInfo</code></a></li>
+<li><a href="#GitStatusEntry"><code>GitStatusEntry</code></a></li>
+<li><a href="#GitCommitInfo"><code>GitCommitInfo</code></a></li>
+<li><a href="#GitBranchInfo"><code>GitBranchInfo</code></a></li>
+<li><a href="#GitTagInfo"><code>GitTagInfo</code></a></li>
+<li><a href="#GitDiffTarget"><code>GitDiffTarget</code></a></li>
+<li><a href="#GitChangeKind"><code>GitChangeKind</code></a></li>
+<li><a href="#GitCommandResult"><code>GitCommandResult</code></a></li>
+<li><a href="#GitException"><code>GitException</code></a></li>
+<li><a href="#使用例">使用例</a></li>
+<li><a href="#継承して使う">継承して使う</a></li>
+<li><a href="#history">更新履歴</a></li>
+</ul>
+</nav>
+<main>
+<h1>GitUtility</h1>
+
+<p class="lead">インストール済みの <code>git.exe</code> を実行して、リポジトリの情報・変更状態・差分・履歴・ブランチとタグの一覧の取得と、add・commit・checkout・fetch・pull・push を行います。</p>
+
+<p>リポジトリのフォルダを指定してインスタンスを作り、メソッドを呼び出します。同じファイルに、結果を表すクラス・列挙型と、例外 <code>GitException</code> があります。</p>
+
+<p class="source">ソース: <a href="../../../src/CommonUtil/GitUtility.cs">GitUtility.cs</a></p>
+
+<p class="version">バージョン: 1.0.0（変更点は末尾の「<a href="#history">更新履歴</a>」を参照）</p>
+
+<h2 id="前提">前提と注意点</h2>
+
+<ul>
+<li>Git for Windows（<code>git.exe</code>）のインストールが必要です。<code>git remote get-url</code> を使うので、git 2.7 以降が必要です。</li>
+<li><code>Fetch</code>・<code>Pull</code>・<code>Push</code> は、<strong>リモート（外部のサーバーなど）と通信します</strong>。<code>Push</code> はコミットの内容をリモートに送信します。送信してよいリモートかどうかを確認してから呼び出してください。リモート名を指定するメソッドは、リポジトリに登録されているリモートだけと通信します。引数なしの <code>Fetch</code> と <code>Pull</code> は、git の設定（<code>branch.&lt;名前&gt;.remote</code> など）にある取得元と通信します（partial clone やサブモジュールの設定があるリポジトリでは、ほかの操作でも git が不足しているデータを取得するために通信することがあります）。</li>
+<li>強制プッシュ、<code>reset --hard</code>、<code>clean</code>、ブランチの削除など、データを失う操作はありません。</li>
+<li>リポジトリに設定されたフック・フィルター・ssh のコマンドなどは、git の通常の動作どおりに実行されます。信頼できないリポジトリには使わないでください。</li>
+<li>差分・コミット メッセージ・ファイル名は機密情報を含むことがあります。このクラスはログやコンソールに出力せず、一時ファイルも作りません。取得した値の扱いは呼び出し側で注意してください。コミット メッセージとパスは git のコマンド ライン引数で渡すので、実行中は同じコンピューターのプロセスの一覧から見えることがあります。</li>
+</ul>
+
+<h2 id="共通の動作">共通の動作</h2>
+
+<h3 id="起動">git の起動</h3>
+
+<ul>
+<li><code>git.exe</code> は、コンストラクターで指定した場合はそのファイル、指定しない場合は <code>FindGitPath</code> で見つけたファイルを使います。無い場合は、各メソッドが <code>FileNotFoundException</code> を投げます。</li>
+<li>リポジトリのフォルダが存在しない場合は <code>DirectoryNotFoundException</code>（<code>IsRepository</code> だけは false）。</li>
+<li>コンソール ウィンドウは表示しません。メソッドは git が終了するまで戻らないので、画面のあるアプリでは別のスレッド（<code>Task.Run</code> など）で呼び出してください。</li>
+<li>引数は 1 つずつ引用符で囲んで渡すので、空白・引用符を含む値も使えます。NUL 文字を含む場合は <code>ArgumentException</code>。</li>
+<li>パスは <code>--</code> の後に渡し、<code>*</code> などの記号もそのままの文字として扱います（ワイルドカードは使えません）。</li>
+<li>ブランチ名・リモート名・コミットの指定は、null の場合は <code>ArgumentNullException</code>、空文字列・<code>-</code> で始まる場合（git のオプションとして解釈されるため）・制御文字を含む場合は <code>ArgumentException</code>。</li>
+<li>リポジトリを切り替える環境変数（<code>GIT_DIR</code> など）は、呼び出し元から引き継ぎません。</li>
+<li>git の自動のメンテナンス（<code>gc</code>）は、処理が残り続けないように、このクラスからの実行では行いません。利用者の設定は変更しません。</li>
+</ul>
+
+<h3 id="失敗とタイムアウト">失敗とタイムアウト</h3>
+
+<ul>
+<li>git の終了コードが 0 以外の場合は <a href="#GitException"><code>GitException</code></a> を投げます。リポジトリではないフォルダの場合も同じです（<code>IsRepository</code> は false）。</li>
+<li>git のコマンド 1 回が <code>TimeoutMilliseconds</code> 以内に終わらない場合は、git とその子孫のプロセスを強制終了して、<code>TimedOut</code> が true の <code>GitException</code> を投げます。後始末を最大 5 秒（ジョブを入れ子にできない Windows 7 などでは約 10 秒）待つので、戻るまでの時間は少し長くなることがあります。複数のコマンドを実行するメソッドでは、コマンドごとに時間を数えます。</li>
+<li>更新する操作をタイムアウトで強制終了すると、途中の状態や <code>.git\index.lock</code> が残ることがあります。ほかの git が動いていないことを確認してから <code>index.lock</code> を削除してください。</li>
+</ul>
+
+<h3 id="認証">認証</h3>
+
+<ul>
+<li>ユーザー名やパスワードの入力は待たずに失敗させます（<code>GIT_TERMINAL_PROMPT=0</code>、<code>GCM_INTERACTIVE=never</code>、askpass の無効化、ssh の <code>BatchMode</code>）。資格情報マネージャーや ssh-agent などで、入力なしで認証できるようにしておいてください。</li>
+<li><code>GIT_SSH_COMMAND</code>・<code>GIT_SSH</code>・<code>core.sshCommand</code> が設定されている場合は、そのまま使うので <code>BatchMode</code> は指定しません。この場合と、コミットの署名（<code>commit.gpgSign</code>）やフックが入力を待つ場合は、タイムアウトまで戻らないことがあります。</li>
+</ul>
+
+<h3 id="文字コード">文字コード</h3>
+
+<ul>
+<li>ファイル名・コミット メッセージは UTF-8 で扱うので、日本語も文字化けしません。</li>
+<li>差分の内容は、指定した文字コード（既定は UTF-8）で読み取ります。Shift_JIS のファイルは <code>Encoding.GetEncoding(932)</code> を指定します（この場合、差分の中の日本語のファイル名は文字化けします）。</li>
+</ul>
+
+<h2 id="コンストラクター">コンストラクター</h2>
+
+<div class="table"><table>
+<thead>
+<tr><th>コンストラクター</th><th>説明</th></tr>
+</thead>
+<tbody>
+<tr><td><code>GitUtility(string repositoryPath)</code></td><td>操作するリポジトリのフォルダ（中のサブフォルダでもよい）を指定します。<code>git.exe</code> は自動で探します</td></tr>
+<tr><td><code>GitUtility(string repositoryPath, string gitPath)</code></td><td><code>git.exe</code> のパスも指定します。null の場合は自動で探します。<code>.cmd</code>・<code>.bat</code> は、引数が別のコマンドとして解釈されるおそれがあるので <code>ArgumentException</code></td></tr>
+</tbody>
+</table></div>
+
+<ul>
+<li><code>repositoryPath</code> が null の場合は <code>ArgumentNullException</code>、空文字列の場合は <code>ArgumentException</code>（<code>gitPath</code> が空文字列の場合も同じ）。相対パスは、この時点のカレント ディレクトリを基準に絶対パスにします。</li>
+<li>フォルダや <code>git.exe</code> があるかどうかは、コンストラクターでは確認しません。</li>
+</ul>
+
+<h2 id="プロパティ">プロパティ</h2>
+
+<div class="table"><table>
+<thead>
+<tr><th>プロパティ</th><th>説明</th></tr>
+</thead>
+<tbody>
+<tr><td><code>string RepositoryPath</code></td><td>コンストラクターで指定したフォルダの絶対パス（取得のみ）</td></tr>
+<tr><td><code>int TimeoutMilliseconds</code></td><td>git のコマンド 1 回の終了を待つ時間の上限（ミリ秒）。既定は 300000（5 分）、-1 は無制限。-1 より小さい値を設定すると <code>ArgumentOutOfRangeException</code></td></tr>
+</tbody>
+</table></div>
+
+<h2 id="静的メソッド">静的メソッド</h2>
+
+<h3 id="FindGitPath"><code>FindGitPath()</code></h3>
+
+<p><code>git.exe</code> を、環境変数 <code>PATH</code> のフォルダ、既定のインストール先（<code>Program Files</code> と、ユーザーごとのインストール先の <code>Git\cmd</code>）の順に探し、絶対パスを返します。見つからない場合は null です。カレント ディレクトリにある別の <code>git.exe</code> を実行しないよう、<code>PATH</code> の相対パスは無視します。</p>
+
+<h3 id="RemoveCredentials"><code>RemoveCredentials(string text)</code></h3>
+
+<p>文字列の中の <code>https://ユーザー名:パスワード@ホスト</code> の形の URL から、<code>ユーザー名:パスワード@</code> を取り除きます。トークンだけの場合も取り除きます。ssh の URL はパスワードだけを取り除きます。null の場合は null を返します。クエリ文字列など、この形以外の認証情報は取り除きません。</p>
+
+<h2 id="情報の取得">リポジトリの情報</h2>
+
+<p>リポジトリの内容は変更しません。</p>
+
+<h3 id="IsRepository"><code>IsRepository()</code></h3>
+
+<p>git がリポジトリとして扱えるフォルダの場合に true を返します。フォルダが無い場合や、所有者が異なるために git が拒否した場合（<code>safe.directory</code>）は false です。</p>
+
+<h3 id="GetRepositoryInfo"><code>GetRepositoryInfo()</code></h3>
+
+<p>次の 4 つのメソッドの結果をまとめて、<a href="#GitRepositoryInfo"><code>GitRepositoryInfo</code></a> で返します。</p>
+
+<div class="table"><table>
+<thead>
+<tr><th>メソッド</th><th>説明</th></tr>
+</thead>
+<tbody>
+<tr><td><code>GetRootPath()</code></td><td>作業ツリーのルート フォルダの絶対パス。bare リポジトリの場合は <code>GitException</code></td></tr>
+<tr><td><code>GetCurrentBranchName()</code></td><td>現在のブランチ名。ブランチ以外をチェックアウトしている（detached HEAD）場合は null</td></tr>
+<tr><td><code>GetHeadCommitId()</code></td><td>HEAD のコミット ID（省略なし）。まだコミットが無い場合は null</td></tr>
+<tr><td><code>GetRemotes()</code></td><td>リモートの一覧（<a href="#GitRemoteInfo"><code>GitRemoteInfo</code></a>）。無い場合は空の一覧。URL の認証情報は <code>RemoveCredentials</code> で取り除きます</td></tr>
+</tbody>
+</table></div>
+
+<h2 id="変更状態と差分">変更状態と差分</h2>
+
+<p>リポジトリの内容は変更しません。</p>
+
+<h3 id="GetStatus"><code>GetStatus()</code></h3>
+
+<p>変更されたファイルの一覧を <a href="#GitStatusEntry"><code>GitStatusEntry</code></a> で返します。管理対象外のファイルも 1 つずつ含みます（<code>.gitignore</code> で無視するファイルは含みません）。変更が無い場合は空の一覧です。</p>
+
+<h3 id="HasUncommittedChanges"><code>HasUncommittedChanges()</code></h3>
+
+<p><code>GetStatus</code> の結果が 1 件以上ある場合に true を返します。管理対象外のファイルだけの場合も true です。</p>
+
+<h3 id="GetDiff"><code>GetDiff</code></h3>
+
+<div class="table"><table>
+<thead>
+<tr><th>メソッド</th><th>説明</th></tr>
+</thead>
+<tbody>
+<tr><td><code>GetDiff(GitDiffTarget target)</code></td><td>コミットしていない変更の差分を、unified 形式の文字列で返します</td></tr>
+<tr><td><code>GetDiff(GitDiffTarget target, string path, Encoding encoding)</code></td><td><code>path</code>（ファイルまたはフォルダ）の差分だけを返します。<code>path</code> が null の場合はすべて、<code>encoding</code> が null の場合は UTF-8</td></tr>
+</tbody>
+</table></div>
+
+<ul>
+<li>差分が無い場合は空文字列。管理対象外のファイルは含みません。</li>
+<li><code>path</code> はルートからの相対パスか絶対パスです。空文字列の場合は <code>ArgumentException</code>。</li>
+<li>まだコミットが無い場合に <code>GitDiffTarget.Head</code> を指定すると <code>GitException</code>。</li>
+<li><code>target</code> が定義されていない値の場合は <code>ArgumentOutOfRangeException</code>。</li>
+</ul>
+
+<h3 id="GetDiffBetween"><code>GetDiffBetween</code></h3>
+
+<div class="table"><table>
+<thead>
+<tr><th>メソッド</th><th>説明</th></tr>
+</thead>
+<tbody>
+<tr><td><code>GetDiffBetween(string fromRevision, string toRevision)</code></td><td>2 つのコミット（コミット ID・ブランチ名・タグ名など）の間の差分を返します</td></tr>
+<tr><td><code>GetDiffBetween(string fromRevision, string toRevision, string path, Encoding encoding)</code></td><td>パスと文字コードも指定します（<code>GetDiff</code> と同じ）</td></tr>
+</tbody>
+</table></div>
+
+<h2 id="履歴と一覧">履歴・ブランチ・タグの一覧</h2>
+
+<p>リポジトリの内容は変更しません。</p>
+
+<h3 id="GetLog"><code>GetLog</code></h3>
+
+<div class="table"><table>
+<thead>
+<tr><th>メソッド</th><th>説明</th></tr>
+</thead>
+<tbody>
+<tr><td><code>GetLog(int maxCount)</code></td><td>現在のコミットからさかのぼって、新しい順に最大 <code>maxCount</code> 件のコミットを <a href="#GitCommitInfo"><code>GitCommitInfo</code></a> で返します</td></tr>
+<tr><td><code>GetLog(int maxCount, string revision, string path)</code></td><td>起点（コミット ID・ブランチ名・タグ名）か範囲（<code>A..B</code>）と、変更を調べるパスも指定します。それぞれ null の場合は、現在のコミットとすべてのファイル</td></tr>
+</tbody>
+</table></div>
+
+<ul>
+<li>まだコミットが無い場合（<code>revision</code> が null のとき）は空の一覧。</li>
+<li><code>maxCount</code> が 1 より小さい場合は <code>ArgumentOutOfRangeException</code>。<code>path</code> が空文字列の場合は <code>ArgumentException</code>。</li>
+</ul>
+
+<h3 id="GetBranches"><code>GetBranches()</code></h3>
+
+<p>ローカル ブランチとリモート追跡ブランチ（最後に取得した時点の内容）の一覧を <a href="#GitBranchInfo"><code>GitBranchInfo</code></a> で返します。<code>origin/HEAD</code> のような別名は含みません。リモートとは通信しません。</p>
+
+<h3 id="GetTags"><code>GetTags()</code></h3>
+
+<p>タグの一覧を <a href="#GitTagInfo"><code>GitTagInfo</code></a> で返します。</p>
+
+<h2 id="更新する操作">更新する操作</h2>
+
+<h3 id="Add"><code>Add(params string[] paths)</code></h3>
+
+<p>指定したファイル・フォルダの変更（追加・変更・削除）をステージします。パスはルートからの相対パスか絶対パスです。</p>
+
+<ul>
+<li>null の場合は <code>ArgumentNullException</code>、1 つも指定しない場合や、null・空文字列を含む場合は <code>ArgumentException</code>。</li>
+<li>存在しないパスや、<code>.gitignore</code> で無視するファイルを指定した場合は <code>GitException</code>。</li>
+<li>Windows のコマンド ラインの長さの上限（約 32,000 文字）を超えると <code>Win32Exception</code> になります。多数のファイルは、分けて呼び出すか、フォルダか <code>AddAll</code> を使ってください。</li>
+</ul>
+
+<h3 id="AddAll"><code>AddAll()</code></h3>
+
+<p>管理対象外のファイルと削除も含めて、リポジトリ全体の変更をステージします。機密情報のファイルを意図せず含めないよう、先に <code>GetStatus</code> で確認してください。</p>
+
+<h3 id="Commit"><code>Commit(string message)</code></h3>
+
+<p>ステージされている変更をコミットし、作成したコミットの ID を返します。</p>
+
+<ul>
+<li>作成者は git の設定（<code>user.name</code>・<code>user.email</code>）を使います。設定されていない場合は <code>GitException</code>。</li>
+<li>ステージされている変更が無い場合は <code>GitException</code>（終了コード 1）。</li>
+<li>メッセージは、前後の空行と行末の空白を除き、連続する空行を 1 行にまとめて使います（<code>#</code> で始まる行も残ります）。null の場合は <code>ArgumentNullException</code>、空文字列の場合は <code>ArgumentException</code>、空白だけの場合は <code>GitException</code>。</li>
+</ul>
+
+<h3 id="Checkout"><code>Checkout(string revision)</code></h3>
+
+<p>ブランチ・タグ・コミットをチェックアウトします。ブランチ以外の場合は detached HEAD になります。</p>
+
+<ul>
+<li>コミットしていない変更や、無視しているファイルが上書きされる場合は、何も変更せずに <code>GitException</code>。</li>
+<li>ファイルの変更を破棄する使い方（<code>git checkout ファイル名</code>）はできません。</li>
+<li>ローカルに無く、1 つのリモートにだけある名前のブランチを指定すると、git の既定の動作で、そのブランチを追跡するローカル ブランチを作ります。</li>
+</ul>
+
+<h3 id="CheckoutNewBranch"><code>CheckoutNewBranch(string branchName)</code></h3>
+
+<p>現在のコミットからブランチを作成し、チェックアウトします。コミットしていない変更は引き継ぎます。同じ名前のブランチがある場合は <code>GitException</code>。空白・<code>:</code>・<code>*</code>・<code>?</code>・<code>[</code>・<code>\</code>・<code>^</code>・<code>~</code> を含む場合は <code>ArgumentException</code>。</p>
+
+<h3 id="Fetch"><code>Fetch</code></h3>
+
+<div class="table"><table>
+<thead>
+<tr><th>メソッド</th><th>説明</th></tr>
+</thead>
+<tbody>
+<tr><td><code>Fetch()</code></td><td>既定のリモートから取得します</td></tr>
+<tr><td><code>Fetch(string remoteName)</code></td><td>指定したリモートから取得します。登録されていない名前（URL を含む）の場合は、通信せずに <code>ArgumentException</code></td></tr>
+</tbody>
+</table></div>
+
+<p><strong>リモートと通信します。</strong>作業ツリーは変更しません。</p>
+
+<h3 id="Pull"><code>Pull()</code></h3>
+
+<p><strong>リモートと通信します。</strong>上流ブランチから取得し、早送り（fast-forward）できる場合だけ現在のブランチに取り込みます。</p>
+
+<ul>
+<li>ローカルとリモートの両方にコミットがあって早送りできない場合は、ブランチを変更せずに <code>GitException</code>。マージもリベースもしないので、競合の状態にはなりません。</li>
+<li>コミットしていない変更が上書きされる場合も <code>GitException</code>。ただし、<code>.gitignore</code> で無視しているファイルと同じ名前のファイルをリモートで追加していた場合は、git の既定の動作で上書きされます。</li>
+<li>上流ブランチが設定されていない場合は <code>GitException</code>。</li>
+</ul>
+
+<h3 id="Push"><code>Push</code></h3>
+
+<div class="table"><table>
+<thead>
+<tr><th>メソッド</th><th>説明</th></tr>
+</thead>
+<tbody>
+<tr><td><code>Push()</code></td><td>現在のブランチを、上流に設定されているリモートの同じ名前のブランチへプッシュします</td></tr>
+<tr><td><code>Push(string remoteName, string branchName, bool setUpstream)</code></td><td>ローカル ブランチ <code>branchName</code> を、リモート <code>remoteName</code> の同じ名前のブランチへプッシュします（無い場合は作成します）。<code>setUpstream</code> が true の場合は、プッシュ先を上流ブランチに設定します</td></tr>
+</tbody>
+</table></div>
+
+<p><strong>リモートと通信し、コミットの内容を送信します。</strong></p>
+
+<ul>
+<li>指定したブランチだけをプッシュします。利用者の設定（<code>push.default</code>、<code>remote.&lt;名前&gt;.push</code>）には従いません。</li>
+<li>強制プッシュはしません。リモートに、ローカルに無いコミットがある場合は <code>GitException</code>。</li>
+<li><code>Push()</code> は、ブランチをチェックアウトしていない場合、上流ブランチが設定されていない場合、上流ブランチの名前が異なる場合（作業ブランチの上流が <code>origin/main</code> の場合など）は、通信せずに <code>InvalidOperationException</code>。</li>
+<li>登録されていないリモート（URL を含む）の場合は、通信せずに <code>ArgumentException</code>。ブランチ名に使えない文字は <code>CheckoutNewBranch</code> と同じ。</li>
+</ul>
+
+<h2 id="派生クラス向けのメンバー">派生クラス向けのメンバー</h2>
+
+<div class="table"><table>
+<thead>
+<tr><th>メンバー</th><th>説明</th></tr>
+</thead>
+<tbody>
+<tr><td><code>const int DefaultTimeoutMilliseconds</code></td><td><code>TimeoutMilliseconds</code> の既定値</td></tr>
+<tr><td><code>virtual GitCommandResult Execute(string workingDirectory, params string[] arguments)</code></td><td>git を実行します。終了コードが 0 以外の場合は <code>GitException</code>。<code>arguments</code> の先頭はサブコマンド名にします（例外のメッセージに入ります）</td></tr>
+<tr><td><code>virtual GitCommandResult TryExecute(string workingDirectory, params string[] arguments)</code></td><td>git を実行し、終了コードが 0 以外でも例外を投げずに返します。タイムアウトの場合は <code>GitException</code></td></tr>
+<tr><td><code>virtual GitCommandResult ExecuteNetwork(params string[] arguments)</code></td><td>リモートと通信するコマンドを実行します。ssh の設定が無い場合に <code>BatchMode</code> を指定します。失敗した場合は <code>GitException</code></td></tr>
+<tr><td><code>virtual ProcessStartInfo CreateStartInfo(string workingDirectory, params string[] arguments)</code></td><td>git の起動情報を作ります。環境変数を追加したい場合などに <code>override</code> します</td></tr>
+<tr><td><code>static string JoinArguments(IEnumerable&lt;string&gt; arguments)</code></td><td>引数を引用符で囲んで連結します。null や NUL 文字を含む引数がある場合は <code>ArgumentException</code></td></tr>
+<tr><td><code>static IList&lt;GitStatusEntry&gt; ParseStatus(string output)</code></td><td><code>git status --porcelain -z</code> の出力を解析します</td></tr>
+</tbody>
+</table></div>
+
+<p><code>Execute</code> などは任意の git のコマンドを実行できます。外部から受け取った値を渡す場合は、<code>-</code> で始まる値がオプションとして解釈されないように確認してください。</p>
+
+<h2 id="GitRepositoryInfo"><code>GitRepositoryInfo</code></h2>
+
+<div class="table"><table>
+<thead>
+<tr><th>プロパティ</th><th>説明</th></tr>
+</thead>
+<tbody>
+<tr><td><code>string RootPath</code></td><td>ルート フォルダの絶対パス</td></tr>
+<tr><td><code>string BranchName</code></td><td>現在のブランチ名。detached HEAD の場合は null</td></tr>
+<tr><td><code>string HeadCommitId</code></td><td>HEAD のコミット ID。まだコミットが無い場合は null</td></tr>
+<tr><td><code>IList&lt;GitRemoteInfo&gt; Remotes</code></td><td>リモートの一覧</td></tr>
+</tbody>
+</table></div>
+
+<h2 id="GitRemoteInfo"><code>GitRemoteInfo</code></h2>
+
+<div class="table"><table>
+<thead>
+<tr><th>プロパティ</th><th>説明</th></tr>
+</thead>
+<tbody>
+<tr><td><code>string Name</code></td><td>リモート名</td></tr>
+<tr><td><code>string FetchUrl</code></td><td>取得に使う URL。認証情報は除きます。取得できない場合は null</td></tr>
+<tr><td><code>string PushUrl</code></td><td>プッシュに使う URL。扱いは <code>FetchUrl</code> と同じ</td></tr>
+</tbody>
+</table></div>
+
+<h2 id="GitStatusEntry"><code>GitStatusEntry</code></h2>
+
+<div class="table"><table>
+<thead>
+<tr><th>プロパティ</th><th>説明</th></tr>
+</thead>
+<tbody>
+<tr><td><code>string Path</code></td><td>ルートからの相対パス。区切りは <code>/</code> です。<code>Add</code> などにそのまま渡せます</td></tr>
+<tr><td><code>string OriginalPath</code></td><td>名前の変更・コピーの場合の元のパス。それ以外は null</td></tr>
+<tr><td><code>GitChangeKind IndexStatus</code></td><td>ステージした変更の種類</td></tr>
+<tr><td><code>GitChangeKind WorkTreeStatus</code></td><td>まだステージしていない変更の種類。管理対象外のファイルは、<code>IndexStatus</code> とこの値の両方が <code>Untracked</code></td></tr>
+<tr><td><code>bool IsConflicted</code></td><td>マージの競合が未解決かどうか</td></tr>
+</tbody>
+</table></div>
+
+<h2 id="GitCommitInfo"><code>GitCommitInfo</code></h2>
+
+<div class="table"><table>
+<thead>
+<tr><th>プロパティ</th><th>説明</th></tr>
+</thead>
+<tbody>
+<tr><td><code>string CommitId</code></td><td>コミット ID</td></tr>
+<tr><td><code>IList&lt;string&gt; ParentIds</code></td><td>親のコミット ID。最初のコミットは空、マージ コミットは 2 つ以上</td></tr>
+<tr><td><code>string AuthorName</code>・<code>string AuthorEmail</code>・<code>DateTimeOffset AuthorDate</code></td><td>作成者の名前・メール アドレス・作成日時</td></tr>
+<tr><td><code>string CommitterName</code>・<code>string CommitterEmail</code>・<code>DateTimeOffset CommitDate</code></td><td>コミッターの名前・メール アドレス・コミット日時</td></tr>
+<tr><td><code>string Subject</code></td><td>メッセージの件名</td></tr>
+<tr><td><code>string Message</code></td><td>件名を含むメッセージ全体。末尾の改行は除きます</td></tr>
+</tbody>
+</table></div>
+
+<p>日時は、コミットに記録された時差のままです。日本時間にするには <code>ToOffset(TimeSpan.FromHours(9))</code> を使います。</p>
+
+<h2 id="GitBranchInfo"><code>GitBranchInfo</code></h2>
+
+<div class="table"><table>
+<thead>
+<tr><th>プロパティ</th><th>説明</th></tr>
+</thead>
+<tbody>
+<tr><td><code>string Name</code></td><td>ブランチ名。リモート追跡ブランチは <code>origin/main</code> の形</td></tr>
+<tr><td><code>string CommitId</code></td><td>先頭のコミット ID</td></tr>
+<tr><td><code>string UpstreamName</code></td><td>上流ブランチの名前（<code>origin/main</code> の形）。設定されていない場合は null</td></tr>
+<tr><td><code>bool IsCurrent</code></td><td>現在のブランチかどうか</td></tr>
+<tr><td><code>bool IsRemote</code></td><td>リモート追跡ブランチかどうか</td></tr>
+</tbody>
+</table></div>
+
+<h2 id="GitTagInfo"><code>GitTagInfo</code></h2>
+
+<div class="table"><table>
+<thead>
+<tr><th>プロパティ</th><th>説明</th></tr>
+</thead>
+<tbody>
+<tr><td><code>string Name</code></td><td>タグ名</td></tr>
+<tr><td><code>string CommitId</code></td><td>タグが指すコミットの ID。コミット以外を指すタグの場合は、その対象の ID</td></tr>
+<tr><td><code>bool IsAnnotated</code></td><td>注釈付きのタグかどうか</td></tr>
+</tbody>
+</table></div>
+
+<h2 id="GitDiffTarget"><code>GitDiffTarget</code></h2>
+
+<div class="table"><table>
+<thead>
+<tr><th>値</th><th>説明</th></tr>
+</thead>
+<tbody>
+<tr><td><code>WorkingTree</code></td><td>まだステージしていない変更（<code>git diff</code>）</td></tr>
+<tr><td><code>Staged</code></td><td>ステージした変更（<code>git diff --cached</code>）</td></tr>
+<tr><td><code>Head</code></td><td>コミットしていないすべての変更（<code>git diff HEAD</code>）</td></tr>
+</tbody>
+</table></div>
+
+<h2 id="GitChangeKind"><code>GitChangeKind</code></h2>
+
+<div class="table"><table>
+<thead>
+<tr><th>値</th><th>説明</th></tr>
+</thead>
+<tbody>
+<tr><td><code>None</code></td><td>変更なし</td></tr>
+<tr><td><code>Modified</code></td><td>内容の変更</td></tr>
+<tr><td><code>TypeChanged</code></td><td>ファイルの種類の変更（通常のファイルとシンボリック リンクなど）</td></tr>
+<tr><td><code>Added</code></td><td>追加</td></tr>
+<tr><td><code>Deleted</code></td><td>削除</td></tr>
+<tr><td><code>Renamed</code></td><td>名前の変更</td></tr>
+<tr><td><code>Copied</code></td><td>コピー</td></tr>
+<tr><td><code>Unmerged</code></td><td>マージの競合が未解決</td></tr>
+<tr><td><code>Untracked</code></td><td>管理対象外のファイル</td></tr>
+<tr><td><code>Unknown</code></td><td>上記以外</td></tr>
+</tbody>
+</table></div>
+
+<h2 id="GitCommandResult"><code>GitCommandResult</code></h2>
+
+<p>派生クラスから git を実行した結果です。</p>
+
+<div class="table"><table>
+<thead>
+<tr><th>プロパティ</th><th>説明</th></tr>
+</thead>
+<tbody>
+<tr><td><code>int ExitCode</code></td><td>終了コード</td></tr>
+<tr><td><code>byte[] StandardOutput</code></td><td>標準出力の内容</td></tr>
+<tr><td><code>string StandardError</code></td><td>標準エラーの文字列。URL の認証情報は除きます</td></tr>
+</tbody>
+</table></div>
+
+<h2 id="GitException"><code>GitException</code></h2>
+
+<p>git が失敗したか、タイムアウトしたことを表す例外です。例外のメッセージ（<code>ToString()</code> を含む）には、サブコマンド名と終了コードだけが入り、URL・ファイル名・差分などは入りません。</p>
+
+<div class="table"><table>
+<thead>
+<tr><th>プロパティ</th><th>説明</th></tr>
+</thead>
+<tbody>
+<tr><td><code>string CommandName</code></td><td>失敗したサブコマンド名（<code>push</code> など）</td></tr>
+<tr><td><code>int? ExitCode</code></td><td>終了コード。タイムアウトした場合は null</td></tr>
+<tr><td><code>bool TimedOut</code></td><td>タイムアウトして強制終了したかどうか</td></tr>
+<tr><td><code>string StandardError</code></td><td>git の標準エラーの文字列。URL の認証情報は除きますが、ファイル名やリモートの URL を含むことがあるので、ログに出す場合は注意してください</td></tr>
+</tbody>
+</table></div>
+
+<p><code>GitException(string commandName, int? exitCode, string standardError)</code> で作成できます。</p>
+
+<h2 id="使用例">使用例</h2>
+
+<pre><code class="language-csharp">var git = new GitUtility(@"C:\Work\repo");
+if (!git.IsRepository())
+{
+    Console.WriteLine("git のリポジトリではありません。");
+    return;
+}
+
+// リポジトリの情報
+GitRepositoryInfo info = git.GetRepositoryInfo();
+Console.WriteLine("{0} {1} {2}", info.RootPath, info.BranchName ?? "(detached)", info.HeadCommitId);
+
+// 変更されたファイルの一覧と差分
+foreach (GitStatusEntry entry in git.GetStatus())
+{
+    Console.WriteLine("{0} / {1}: {2}", entry.IndexStatus, entry.WorkTreeStatus, entry.Path);
+}
+
+string diff = git.GetDiff(GitDiffTarget.Head);
+string shiftJisDiff = git.GetDiff(GitDiffTarget.Head, "data/sample.csv", Encoding.GetEncoding(932));
+
+// 最新の 10 件のコミット（日本時間で表示する）
+foreach (GitCommitInfo commit in git.GetLog(10))
+{
+    DateTimeOffset date = commit.CommitDate.ToOffset(TimeSpan.FromHours(9));
+    Console.WriteLine("{0:yyyy-MM-dd HH:mm} {1}", date, commit.Subject);
+}
+
+// ブランチを作ってコミットし、リモートへプッシュする
+try
+{
+    git.CheckoutNewBranch("feature/sample");
+    git.Add("src/Sample.cs", "README.md");
+    git.Commit("サンプルを追加");
+    git.Push("origin", "feature/sample", true);
+}
+catch (GitException ex)
+{
+    // 詳しい内容は ex.StandardError で確認する
+    Console.WriteLine(ex.Message);
+}</code></pre>
+
+<h2 id="継承して使う">継承して使う</h2>
+
+<pre><code class="language-csharp">public class MyGitUtility : GitUtility
+{
+    public MyGitUtility(string repositoryPath)
+        : base(repositoryPath)
+    {
+    }
+
+    // 機能を追加する
+    public virtual void CreateTag(string name)
+    {
+        if (string.IsNullOrEmpty(name) || name[0] == '-')
+        {
+            throw new ArgumentException("タグ名が正しくありません。", "name");
+        }
+
+        Execute(RepositoryPath, "tag", "--", name);
+    }
+
+    // git に渡す環境変数を追加する
+    protected override ProcessStartInfo CreateStartInfo(string workingDirectory, params string[] arguments)
+    {
+        ProcessStartInfo startInfo = base.CreateStartInfo(workingDirectory, arguments);
+        startInfo.EnvironmentVariables["GIT_AUTHOR_NAME"] = "サンプル 太郎";
+        return startInfo;
+    }
+}</code></pre>
+
+<h2 id="history">更新履歴</h2>
+
+<p>新しいバージョンを上に書きます。バージョンの付け方は <a href="../../../README.md">README</a> の「バージョン管理と更新履歴」を参照してください。</p>
+
+<div class="table"><table>
+<thead>
+<tr><th>バージョン</th><th>日付</th><th>変更点</th></tr>
+</thead>
+<tbody>
+<tr><td>1.0.0</td><td>2027-01-02</td><td>新規作成。</td></tr>
+</tbody>
+</table></div>
+</main>
+</div>
+</body>
+</html>
